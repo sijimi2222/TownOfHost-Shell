@@ -71,4 +71,12 @@ public sealed class Express : RoleBase
         // Queue the existing options sync; never send a new RPC during teardown.
         PlayerGameOptionsSender.SetDirty(appliedPlayerId);
     }
+
+    // 試合中に本人が切断した時も、その時点で加算分を戻す(以前は試合終了の破棄まで残っていた)。
+    // 戻す処理は OnDestroy と同じもの。試合終了で OnDestroy が呼ばれても、二重には戻さない。
+    public override void OnLeftPlayer(PlayerControl player)
+    {
+        if (player == null || appliedSpeeds == null || player.PlayerId != appliedPlayerId) return;
+        OnDestroy();
+    }
 }
