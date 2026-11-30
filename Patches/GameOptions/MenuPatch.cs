@@ -298,6 +298,10 @@ namespace TownOfHost
                     {
 
                         option.OptionBehaviour = null;
+                        // 見出し(OptionHedder)も一緒に破棄されるので参照を戻す。残すと、次にメニューを開いた時に
+                        // まだ作り直していない見出し(TOWNOFHOST-SHELLタブの「Role Setting」)を役職設定から触って例外になり、
+                        // 「最大数」より後ろの設定が表示されなくなっていた(2026-12-01 報告)。
+                        option.OptionHedder = null;
 
                     }
 
