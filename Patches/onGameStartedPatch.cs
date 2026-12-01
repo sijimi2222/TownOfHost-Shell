@@ -149,6 +149,9 @@ namespace TownOfHost
 
             ReportDeadBodyPatch.ChengeMeetingInfo = new();
 
+            // 前の試合で会議開始待ちが中断された場合に通報待ち状態が残らないよう、試合ごとに初期化する。
+            ReportDeadBodyPatch.Wait = false;
+
 
 
             Options.UsedButtonCount = 0;

@@ -38,7 +38,7 @@ namespace TownOfHost
 
         public static Dictionary<byte, List<NetworkedPlayerInfo>> WaitReport = new();
 
-        static bool Wait;
+        internal static bool Wait;
 
         public static uint reporternetid;
 
