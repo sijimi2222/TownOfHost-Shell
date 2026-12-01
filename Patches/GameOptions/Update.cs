@@ -222,7 +222,8 @@ namespace TownOfHost
 
                     {
 
-                        if (option?.OptionHedder is not null)
+                        // 破棄済みの見出しは触らない(Unityの == null で判定する)
+                        if (option?.OptionHedder != null)
 
                         {
 
@@ -486,7 +487,8 @@ namespace TownOfHost
 
                         var optionrp = OptionItem.AllOptions.FirstOrDefault(op => op.Name == "RoleOption");
 
-                        if (optionrp?.OptionHedder is not null)
+                        // 「Role Setting」見出しはTOWNOFHOST-SHELLタブを開いた時に作られる。まだ無い・破棄済みなら飛ばす
+                        if (optionrp?.OptionHedder != null)
 
                         {
 

@@ -23,6 +23,6 @@ namespace TownOfHost.Roles.Core {
  public abstract partial class RoleBase {
   public PlayerControl Player {get;set;}
   protected RoleBase(SimpleRoleInfo info,PlayerControl player){Player=player;CustomRoleManager.AllActiveRoles[player.PlayerId]=this;}
-  public virtual void Add(){} public virtual void ChengeRoleAdd(){} public virtual void OnDestroy(){}
+  public virtual void Add(){} public virtual void ChengeRoleAdd(){} public virtual void OnDestroy(){} public virtual void OnLeftPlayer(PlayerControl player){}
  }
 }
