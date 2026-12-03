@@ -24,10 +24,10 @@ TOH-Shellで起きたバグは本家や他MODには報告しないでまずはTO
 
 
 
-**現在のバージョン v2.2.5**<br>
-製品バージョン: `2.2.5`<br>
-[v2.2.5 リリースノート](docs/releases/v2.2.5.md) / [配布ページ](https://github.com/sijimi2222/TownOfHost-Shell/releases/tag/v2.2.5)<br>
-新役職マッドアルターネイト、ロビーのバグ報告フォーム、役職の修正と処理負荷の改善を含みます。<br>
+**現在のバージョン v2.2.7**<br>
+製品バージョン: `2.2.7`<br>
+[v2.2.7 リリースノート](docs/releases/v2.2.7.md) / [配布ページ](https://github.com/sijimi2222/TownOfHost-Shell/releases/tag/v2.2.7)<br>
+役職設定の一部が表示されない不具合、試合を重ねるとキルや会議のボタンが効かなくなる不具合、エクスプレスの切断時の速度の修正を含みます。<br>
 過去の変更記録は既存のリリースノートを参照してください。<br>
 マッチメイキング機能は現在メンテナンス中です。<re><br>
 過去バージョンは[こちら](https://github.com/sijimi2222/TownOfHost-Shell/releases)<re>
