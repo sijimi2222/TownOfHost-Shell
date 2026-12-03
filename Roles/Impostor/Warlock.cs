@@ -7,7 +7,6 @@ using TMPro;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Core.Interfaces;
 using UnityEngine;
-using static Sentry.MeasurementUnit;
 using static UnityEngine.GraphicsBuffer;
 
 namespace TownOfHost.Roles.Impostor;

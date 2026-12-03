@@ -15,6 +15,7 @@ internal static class RoleSettingsReadings
         ["EvilHermit"] = "いびるはーみっと",
         ["NiceHermit"] = "ないすはーみっと",
         ["Butcher"] = "ぶっちゃー",
+        ["Busker"] = "ばすかー",
         ["MadSeer"] = "まっどしーあ",
         ["Germaphobia"] = "じゃーまふぉびあ",
         ["Pusher"] = "つきおとしし",
