@@ -305,6 +305,15 @@ public sealed class SwitchSheriff : RoleBase, IKiller, ISchrodingerCatOwner
 
     }
 
+    // 能力モードのまま死ぬと霊界でタスクできないため、タスクモードに戻してクルーのゴーストにする
+    public override void OnDead(PlayerControl player)
+    {
+        if (!AmongUsClient.Instance.AmHost || !Is(player) || !(!Taskmode)) return;
+        Taskmode = true;
+        SendRPC();
+        CrewModeSwitchGhost.RestoreTaskGhost(Player);
+    }
+
     private void SendRPC()
 
     {

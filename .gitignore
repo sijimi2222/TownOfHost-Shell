@@ -25,3 +25,6 @@ memo.md
 **/oauth.dpapi
 **/oauth.disabled
 **/.client-secret-*.tmp
+
+# Public bug-report intake key: embedded into the DLL at build time, never committed.
+Resources/BugReportPublicKey.txt

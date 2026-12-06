@@ -321,6 +321,15 @@ public sealed class Police : RoleBase, IKiller, IUsePhantomButton
         SendRpc();
     }
 
+    // 能力モードのまま死ぬと霊界でタスクできないため、タスクモードに戻してクルーのゴーストにする
+    public override void OnDead(PlayerControl player)
+    {
+        if (!AmongUsClient.Instance.AmHost || !Is(player) || !(handcuffMode)) return;
+        handcuffMode = false;
+        SendRpc();
+        CrewModeSwitchGhost.RestoreTaskGhost(Player);
+    }
+
     void SendRpc()
     {
         using var sender = CreateSender();

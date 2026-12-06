@@ -1856,7 +1856,9 @@ public static partial class RoleGuideButtonPatch
 
         activeListWidth = ListW;
 
+#if !SHELL_ANDROID
         CreateRoleSearchBox();
+#endif
 
 
 
@@ -2402,6 +2404,7 @@ public static partial class RoleGuideButtonPatch
 
 
 
+#if !SHELL_ANDROID
     private static void CreateRoleSearchBox()
 
     {
@@ -2642,6 +2645,7 @@ public static partial class RoleGuideButtonPatch
 
 
 
+#endif
     private static void MakeScrollArrowButton(string name, Vector3 pos, Vector3 scale,
 
         string label, float scrollDir)
@@ -3953,7 +3957,9 @@ public static partial class RoleGuideButtonPatch
 
 
 
+#if !SHELL_ANDROID
         UpdateRoleSearchCaret();
+#endif
 
 
 

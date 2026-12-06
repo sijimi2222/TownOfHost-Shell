@@ -199,11 +199,12 @@ public static partial class RoleGuideButtonPatch
         var chatInput = hud.Chat?.freeChatField?.textArea;
         if (chatInput != null && chatInput.hasFocus) chatInput.LoseFocus();
 
-        var config = Main.Instance.Config;
-        view.AccessKey = config.Bind("Bug Reports", "AccessKey", "", "Private intake key supplied by the report operator.").Value;
-        var endpoint = config.Bind("Bug Reports", "EndpointUrl", "", "HTTPS address of the Shell report intake.").Value;
-        if (BugReportSubmission.TryConfigure(endpoint, view.AccessKey, out var uri))
+        // 個人設定が無ければ、DLLに組み込んだ公開用の送信先を使う
+        if (BugReportEndpoint.TryResolve(out var uri, out var accessKey))
+        {
             view.Endpoint = uri;
+            view.AccessKey = accessKey;
+        }
 
         ReportSurface(root, "Backdrop", 0, 0, 7.6f, 4.8f, new Color(0.08f, 0.09f, 0.12f), 61);
         ReportLabel(root, "Heading", "バグ報告", 0, 2.02f, 6.9f, 0.4f, 2.05f);

@@ -10,6 +10,13 @@ namespace TownOfHost
 {
     public static class NumericOptionInput
     {
+#if SHELL_ANDROID
+        // Android TextBoxTMP does not expose caretPos. Keep step buttons as the input path.
+        public static void Attach(OptionItem option, StringOption stringOption) { }
+        public static void Attach(NumberOption numberOption) { }
+        public static void Tick() { }
+        public static void Close(bool commit = true) { }
+#else
         private static TextBoxTMP activeInput;
         private static TextMeshPro activeOutput;
         private static TextMeshPro activeValueText;
@@ -487,5 +494,6 @@ namespace TownOfHost
             sanitizing = false;
             dirty = false;
         }
+#endif
     }
 }

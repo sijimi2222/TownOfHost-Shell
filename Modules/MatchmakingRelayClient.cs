@@ -172,7 +172,8 @@ internal sealed class MatchmakingRelayClient
                     var text = await ReadBody(response, deadline.Token).ConfigureAwait(false);
                     using var error = JsonDocument.Parse(text);
                     if (error.RootElement.TryGetProperty("error", out var code) &&
-                        code.ValueKind == JsonValueKind.String && code.GetString() == "maintenance")
+                        code.ValueKind == JsonValueKind.String &&
+                        (code.GetString() == "maintenance" || code.GetString() == "new_recruitment_paused"))
                         return new Reply { Status = Outcome.Maintenance };
                 }
                 catch (JsonException) { }

@@ -1105,6 +1105,7 @@ namespace TownOfHost
         public static OptionItem OptionCommandAco;
 
         public static OptionItem OptionCommandAcl;
+        public static OptionItem OptionCommandBug;
 
         public static OptionItem OptionShowCoRoleWithRole;
 
@@ -3108,6 +3109,12 @@ namespace TownOfHost
 
                 .SetOptionName(() => "COした属性をマークで表示する");
 
+            // モデレーター用のチャットバグ報告(/cmd bug)。ホストは禁止中でも使える。
+            OptionCommandBug = BooleanOptionItem.Create(1_601_330, "DisableCommandBug", false, TabGroup.Other2, true)
+                .SetParent(OptionCommandSetting)
+                .SetColorcode("#00c1ff")
+                .SetOptionName(() => "/bug - モデレーターのバグ報告");
+
 
 
             OptionUltraLightweightMode = BooleanOptionItem.Create(1_400_140, "UltraLightweightMode", false, TabGroup.Other2, true)
@@ -3179,7 +3186,10 @@ namespace TownOfHost
 
             Modules.MvpAnnouncer.Enabled = BooleanOptionItem.Create(1_400_183, "MvpAnnounce", false, TabGroup.Other2, true)
                 .SetParent(extraHeader).SetColorcode("#7fd8ff")
-                .SetOptionName(() => "試合が終わったらMVPを知らせる");
+                .SetOptionName(() => "試合が終わったら表彰式をする(MVPと賞)");
+            Modules.MvpAnnouncer.LobbyMark = BooleanOptionItem.Create(1_400_184, "MvpLobbyMark", true, TabGroup.Other2, true)
+                .SetParent(Modules.MvpAnnouncer.Enabled).SetColorcode("#7fd8ff")
+                .SetOptionName(() => "前回のMVPの名前に♛を付ける");
 
             OptionAutoFunction = BooleanOptionItem.Create(1_400_150, "AutoFunction", false, TabGroup.Other2, true)
 

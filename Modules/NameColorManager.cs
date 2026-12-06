@@ -106,7 +106,7 @@ namespace TownOfHost
 
                         colorCode = Roles.Vanilla.Impostor.RoleInfo.RoleColorCode;
 
-                    if ((seerRole.GetRoleInfo()?.IsCantSeeTeammates == true && !(roleClass as Amnesiac).Realized) || seer.Is(CustomRoles.OneWolf) || target.Is(CustomRoles.OneWolf))
+                    if ((seerRole.GetRoleInfo()?.IsCantSeeTeammates == true && !(roleClass is Amnesiac { Realized: true })) || seer.Is(CustomRoles.OneWolf) || target.Is(CustomRoles.OneWolf))
 
                         colorCode = "#ffffff"; //white
 

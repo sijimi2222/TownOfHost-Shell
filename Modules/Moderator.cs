@@ -110,6 +110,14 @@ public static class Moderator
             case "/mn":
                 HandleSetMinAssignCount(player, args);
                 break;
+            case "/bug":
+                if (!IsHostPlayer(player) && (Options.OptionCommandBug?.GetBool() ?? false))
+                {
+                    SendMessage("<color=#ff0000>現在このコマンドはホストによって無効化されています。</color>", player.PlayerId);
+                    break;
+                }
+                ModeratorBugReport.HandleCommand(player, args);
+                break;
         }
 
         return true;
@@ -144,7 +152,7 @@ public static class Moderator
     }
 
     private static bool IsManagedCommand(string command)
-        => command is "/kick" or "/ban" or "/kill" or "/say" or "/fe" or "/forceend" or "/sw" or "/start" or "/kf" or "/mf" or "/ms" or "/cs" or "/fm" or "/ma" or "/mn";
+        => command is "/kick" or "/ban" or "/kill" or "/say" or "/fe" or "/forceend" or "/sw" or "/start" or "/kf" or "/mf" or "/ms" or "/cs" or "/fm" or "/ma" or "/mn" or "/bug";
 
     private static bool CanUseModeratorCommand(PlayerControl player)
         => IsHostPlayer(player) || IsModerator(player);
@@ -664,7 +672,14 @@ public static class Moderator
             return;
         }
 
-        ReportDeadBodyPatch.ExReportDeadBody(sender, sender.Data, false, "MI.force", Main.ModColor);
+        // 霊界(死亡中)から使う場合は、自分の死体を通報対象にしない。
+        // 死体がタイガー・マッドクリーナー等で消えていると ExReportDeadBody が黙って中断するため、
+        // 死体なしの強制会議として開く(Cancelcheck=false なのでサボ中でもキャンセルされない)。
+        var target = sender.IsAlive() ? sender.Data : null;
+        ReportDeadBodyPatch.ExReportDeadBody(sender, target, false, "MI.force", Main.ModColor);
+
+        if (!GameStates.CalledMeeting && !ReportDeadBodyPatch.Wait && !GameStates.IsMeeting)
+            SendMessage("会議開始に失敗しました。", sender.PlayerId);
     }
 
     private static PlayerControl FindTarget(string mode, string key)
@@ -800,6 +815,9 @@ public static class Moderator
     public static void StripModeratorDisplayNamesForGame()
     {
         if (!AmongUsClient.Instance.AmHost) return;
+
+        // 前回MVPの印(名前の後ろの♛)も、ここで先に外す
+        MvpLobbyMark.StripForGame();
 
         IsNameStrippedForStart = true;
         ChatSendingOriginalNames.Clear();

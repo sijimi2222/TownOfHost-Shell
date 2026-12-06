@@ -26,6 +26,19 @@ Test("MVP votes reset between games",()=>{MvpAnnouncer.OnGameEnd();Check(!Utils.
 Test("MVP draw excluded",()=>{CustomWinnerHolder.WinnerTeam=CustomWinner.Draw;MvpAnnouncer.OnGameEnd();Check(Utils.Sent.Count==0);CustomWinnerHolder.WinnerTeam=CustomWinner.Crewmate;});
 Test("MVP custom modes excluded",()=>{GameModeManager.Standard=false;MvpAnnouncer.OnGameEnd();Check(Utils.Sent.Count==0);GameModeManager.Standard=true;});
 Test("MVP not sent by nonhost",()=>{AmongUsClient.Instance.AmHost=false;MvpAnnouncer.OnGameEnd();Check(Utils.Sent.Count==0);AmongUsClient.Instance.AmHost=true;});
+Test("awards remember MVP for lobby mark",()=>{MvpAnnouncer.OnGameEnd();Check(MvpAnnouncer.LastMvpId==1&&MvpAnnouncer.LastMvpName=="Crew"&&Utils.Sent.Single().Title.Contains("表彰"));});
+Test("draw clears lobby MVP",()=>{CustomWinnerHolder.WinnerTeam=CustomWinner.Draw;MvpAnnouncer.OnGameEnd();Check(MvpAnnouncer.LastMvpId==255);CustomWinnerHolder.WinnerTeam=CustomWinner.Crewmate;});
+Fresh();var names=new[]{"","Crew","Imp","Crew2","Crew3","Quiet"};for(byte i=1;i<=5;i++)TownOfHost.Main.AllPlayerNames[i]=names[i];
+PlayerState.AllPlayerStates[1]=new(){MainRole=CustomRoles.Crewmate,taskState=new(){hasTasks=true,AllTasksCount=5,CompletedTasksCount=5}};
+PlayerState.AllPlayerStates[2]=new(){MainRole=CustomRoles.Impostor,Kills=2};
+PlayerState.AllPlayerStates[5]=new(){MainRole=CustomRoles.Crewmate,taskState=new(){hasTasks=true,AllTasksCount=5,CompletedTasksCount=0}};
+TownOfHost.Main.winnerList.Add(2);
+void Setup(){MvpAnnouncer.OnIntroEnd();var t0=DateTime.Now;PlayerState.AllPlayerStates[3]=new(){MainRole=CustomRoles.Crewmate,IsDead=true,RealKiller=(t0.AddSeconds(30.5),2),taskState=new(){hasTasks=true,AllTasksCount=5,CompletedTasksCount=2}};PlayerState.AllPlayerStates[4]=new(){MainRole=CustomRoles.Crewmate,IsDead=true,RealKiller=(t0.AddSeconds(50.5),2),taskState=new(){hasTasks=true,AllTasksCount=5,CompletedTasksCount=1}};MvpAnnouncer.OnMeetingEnd(new[]{((byte)1,(byte)2),((byte)2,(byte)1),((byte)3,(byte)253)});}
+Test("awards MVP is top score and first two awards",()=>{Setup();MvpAnnouncer.Pick=n=>0;MvpAnnouncer.OnGameEnd();var t=Utils.Sent.Single().Text;Check(t.Contains("♛MVP")&&t.Contains("Imp（Impostor）")&&t.Contains("最速キル　Imp（Impostor）（開始から30秒）")&&t.Contains("キル王　Imp（Impostor）（2キル）")&&!t.Contains("タスク王"),t);Check(MvpAnnouncer.LastMvpId==2);});
+Test("awards pick task, vote and quiet awards",()=>{Setup();MvpAnnouncer.Pick=n=>n-1;MvpAnnouncer.OnGameEnd();var t=Utils.Sent.Single().Text;Check(t.Contains("影の薄い人　Quiet（Crewmate）")&&t.Contains("名推理　Crew（Crewmate）（正しい投票1回）")&&!t.Contains("最速キル"),t);});
+Test("awards at most two extra lines",()=>{Setup();MvpAnnouncer.Pick=n=>0;MvpAnnouncer.OnGameEnd();Check(Utils.Sent.Single().Text.Split((char)10).Count(l=>l.StartsWith("・"))==2);});
+Test("awards tie gives no king",()=>{Setup();PlayerState.AllPlayerStates[3].RealKiller=(DateTime.MinValue,255);PlayerState.AllPlayerStates[3].IsDead=false;PlayerState.AllPlayerStates[3].Kills=2;MvpAnnouncer.Pick=n=>1;MvpAnnouncer.OnGameEnd();Check(!Utils.Sent.Single().Text.Contains("キル王"),Utils.Sent[0].Text);});
+Test("quiet award needs a meeting",()=>{MvpAnnouncer.OnIntroEnd();PlayerState.AllPlayerStates[3].Kills=0;MvpAnnouncer.Pick=n=>n-1;MvpAnnouncer.OnGameEnd();Check(!Utils.Sent.Single().Text.Contains("影の薄い人"),Utils.Sent[0].Text);});
 PlayerControl a=new PlayerControl{PlayerId=1,Data=new(){FriendCode="synthetic-a",PlayerName="A"}},b=new PlayerControl{PlayerId=2,Data=new(){FriendCode="synthetic-b",PlayerName="B"}};var candidates=new List<PlayerControl>{a,b};PlayerControl.AllPlayerControls=new(){a,b};
 Test("repeat avoidance OFF preserves RNG",()=>{RoleRepeatAvoid.Enabled=null;Check(RoleRepeatAvoid.Pick(candidates,CustomRoles.Crewmate,new())==a);});
 Test("repeat avoidance chooses eligible fresh player",()=>{RoleRepeatAvoid.OnGameEnd();RoleRepeatAvoid.Enabled=new(){Value=true};Check(RoleRepeatAvoid.Pick(candidates,CustomRoles.Crewmate,new())==b);});

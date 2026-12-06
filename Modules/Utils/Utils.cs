@@ -1473,6 +1473,9 @@ namespace TownOfHost
 
                 {
 
+                    // 前回MVPの印(ホスト自身がMVPの時)
+                    name += Modules.MvpLobbyMark.SuffixForLocalHost();
+
                     switch (Options.GetSuffixMode())
 
                     {
@@ -2528,7 +2531,9 @@ namespace TownOfHost
 
 
 
+#if !SHELL_ANDROID
         [HarmonyPatch(typeof(IntroCutscene), nameof(IntroCutscene.OnDestroy))]
+#endif
 
         public static class IntroCutsceneOnDestroyPatchForChat
 

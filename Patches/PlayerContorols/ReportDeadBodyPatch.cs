@@ -815,7 +815,9 @@ namespace TownOfHost
 
             {
 
-                UtilsNotifyRoles.NotifyMeetingRoles();
+                // 名前の更新で例外が出ても会議開始まで進める(止まると以降の通報も受け付けられず廃村になる)
+                try { UtilsNotifyRoles.NotifyMeetingRoles(); }
+                catch (System.Exception ex) { Logger.Error($"NotifyMeetingRolesで例外: {ex}", "WaitMeeting"); }
 
 
 

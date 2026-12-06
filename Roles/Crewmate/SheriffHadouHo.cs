@@ -556,6 +556,15 @@ public sealed class SheriffHadouHo : RoleBase, IUsePhantomButton
         return true;
     }
 
+    // 能力モードのまま死ぬと霊界でタスクできないため、タスクモードに戻してクルーのゴーストにする
+    public override void OnDead(PlayerControl player)
+    {
+        if (!AmongUsClient.Instance.AmHost || !Is(player) || !(beamMode)) return;
+        beamMode = false;
+        SendRpc();
+        CrewModeSwitchGhost.RestoreTaskGhost(Player);
+    }
+
     void SendRpc()
     {
         using var sender = CreateSender();

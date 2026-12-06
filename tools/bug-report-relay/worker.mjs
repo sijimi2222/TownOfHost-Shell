@@ -66,7 +66,11 @@ export async function handleReport(request, env, discordFetch = (url, options) =
         || !env.DISCORD_BOT_TOKEN || !accessKeyFormat.test(env.REPORT_ACCESS_KEY ?? "")
         || !env.REPORTS_PER_IP || !env.REPORTS_GLOBAL)
         return reply(503, { error: "not_configured" });
-    if (!authHeaderMatches(request, env.REPORT_ACCESS_KEY)) return reply(401, { error: "unauthorized" });
+    // REPORT_ACCESS_KEY: 運用者の試験用キー。REPORT_PUBLIC_KEY: 公開DLLに組み込む全員用キー(任意)。
+    // 公開キーはDLLから取り出せる前提で、送信数は下のIP単位・全体のレート制限で抑える。
+    const publicKey = accessKeyFormat.test(env.REPORT_PUBLIC_KEY ?? "") ? env.REPORT_PUBLIC_KEY : null;
+    if (!authHeaderMatches(request, env.REPORT_ACCESS_KEY) && !(publicKey && authHeaderMatches(request, publicKey)))
+        return reply(401, { error: "unauthorized" });
     if (!checkOnly && !/^application\/json(?:\s*;|$)/i.test(request.headers.get("Content-Type") ?? ""))
         return reply(415, { error: "unsupported_content_type" });
     if (Number(request.headers.get("Content-Length")) > maxRequestBytes)

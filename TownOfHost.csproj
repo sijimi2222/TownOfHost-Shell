@@ -2,7 +2,11 @@
 
 	<PropertyGroup>
 
-		<TargetFramework>net6.0</TargetFramework>
+        <ShellPlatform Condition="'$(ShellPlatform)' == ''">Windows</ShellPlatform>
+		<TargetFramework Condition="'$(ShellPlatform)' == 'Windows'">net6.0</TargetFramework>
+        <TargetFramework Condition="'$(ShellPlatform)' == 'Android'">net10.0</TargetFramework>
+        <DefineConstants Condition="'$(ShellPlatform)' == 'Android'">$(DefineConstants);SHELL_ANDROID</DefineConstants>
+        <CopyToAmongUs Condition="'$(ShellPlatform)' == 'Android' And '$(CopyToAmongUs)' == ''">false</CopyToAmongUs>
         <Configurations>Debug;Release;ShellDevelopment</Configurations>
         <ShellDebugController Condition="'$(ShellDebugController)' == '' And '$(Configuration)' == 'ShellDevelopment'">true</ShellDebugController>
         <ShellDebugController Condition="'$(ShellDebugController)' == ''">false</ShellDebugController>
@@ -62,9 +66,11 @@
 
 	<ItemGroup>
 
-		<Reference Include="$(AmongUs)\BepInEx\core\*.dll" />
+		<Reference Include="$(AmongUs)\BepInEx\core\*.dll" Condition="'$(ShellPlatform)' == 'Windows'" />
 
-		<Reference Include="$(AmongUs)\BepInEx\interop\*.dll" />
+		<Reference Include="$(AmongUs)\BepInEx\interop\*.dll" Condition="'$(ShellPlatform)' == 'Windows'" />
+        <Reference Include="$(ShellAndroidRefs)\core\*.dll" Condition="'$(ShellPlatform)' == 'Android'" Private="false" />
+        <Reference Include="$(ShellAndroidRefs)\interop\*.dll" Condition="'$(ShellPlatform)' == 'Android'" Private="false" />
 
 		<EmbeddedResource Include=".\Resources\**" />
 
@@ -146,6 +152,13 @@
 
 
 
+    <Target Name="ValidateShellAndroidBuild" BeforeTargets="PrepareForBuild" Condition="'$(ShellPlatform)' == 'Android'">
+        <Error Condition="'$(Configuration)' != 'Release'" Text="The Android build requires Release configuration." />
+        <Error Condition="'$(CopyToAmongUs)' != 'false'" Text="The Android build must never install into Among Us." />
+        <Error Condition="'$(ShellAndroidRefs)' == '' Or !Exists('$(ShellAndroidRefs)/interop/Assembly-CSharp.dll') Or !Exists('$(ShellAndroidRefs)/core/BepInEx.Unity.IL2CPP.dll')"
+               Text="Set ShellAndroidRefs to the Android reference directory with core and interop subdirectories." />
+    </Target>
+
     <Target Name="ValidateShellDebugFlavor" BeforeTargets="PrepareForBuild">
         <Error Condition="'$(ShellDebugController)' == 'true' And '$(Configuration)' != 'ShellDevelopment'" Text="Debug controller is only permitted in ShellDevelopment, never public Release." />
         <Error Condition="'$(ShellDebugController)' != 'true' And $([System.String]::Copy('$(DefineConstants)').Contains('SHELL_DEBUG_CONTROLLER'))" Text="Debug symbol cannot be injected into a public build." />
@@ -154,7 +167,7 @@
         <Error Condition="'$(Configuration)' == 'ShellDevelopment' And '$(CopyToAmongUs)' != 'false'" Text="ShellDevelopment must never auto-install into Among Us." />
     </Target>
 
-	<Target Name="Copy" AfterTargets="Build" Condition="'$(CopyToAmongUs)' == 'true' And '$(AmongUs)' != ''">
+	<Target Name="Copy" AfterTargets="Build" Condition="'$(ShellPlatform)' == 'Windows' And '$(CopyToAmongUs)' == 'true' And '$(AmongUs)' != ''">
 
 		<Copy SourceFiles="$(OutputPath)$(AssemblyName).dll" DestinationFolder="$(AmongUs)/BepInEx/plugins/" />
 

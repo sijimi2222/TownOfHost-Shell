@@ -68,6 +68,20 @@ test("missing and incorrect access keys stop before Discord is contacted", async
     assert.equal(calls.length, 0);
 });
 
+test("optional public key is accepted alongside the operator key and can be withdrawn", async () => {
+    const publicKey = "p".repeat(40);
+    const { calls, route, configuredEnv } = fixture();
+    assert.equal((await route(validReport, { auth: publicKey })).status, 401);
+    configuredEnv.REPORT_PUBLIC_KEY = publicKey;
+    assert.equal((await route(validReport, { auth: publicKey })).status, 201);
+    assert.equal((await route(validReport)).status, 201);
+    configuredEnv.REPORT_PUBLIC_KEY = "short";
+    assert.equal((await route(validReport, { auth: "short" })).status, 401);
+    delete configuredEnv.REPORT_PUBLIC_KEY;
+    assert.equal((await route(validReport, { auth: publicKey })).status, 401);
+    assert.equal(calls.filter(call => call.method === "POST").length, 2);
+});
+
 test("authenticated readiness checks use DiscordBot identity without creating a post", async () => {
     const { calls, route } = fixture();
     const result = await route(validReport, { method: "GET" });

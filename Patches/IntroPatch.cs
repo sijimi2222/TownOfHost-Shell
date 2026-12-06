@@ -745,7 +745,9 @@ namespace TownOfHost
 
                 __instance.BeginCrewmate(yourTeam);
 
+#if !SHELL_ANDROID
                 __instance.overlayHandle.color = Palette.CrewmateBlue;
+#endif
 
                 return false;
 
@@ -811,7 +813,9 @@ namespace TownOfHost
 
     }
 
-    [HarmonyPatch(typeof(IntroCutscene), nameof(IntroCutscene.OnDestroy))]//android、このPatch適応されないっぽい。
+#if !SHELL_ANDROID
+    [HarmonyPatch(typeof(IntroCutscene), nameof(IntroCutscene.OnDestroy))]
+#endif
 
     class IntroCutsceneDestroyPatch
 

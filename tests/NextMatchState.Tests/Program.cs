@@ -1,0 +1,21 @@
+using TownOfHost.Modules;
+var count = 0;
+void Check(bool ok) { if (!ok) throw new Exception("Next match state regression"); count++; }
+var s = new NextMatchState();
+s.Observe("Lobby", 100); Check(s.ReadyAt == 0);
+s.Observe("InGame", 101); s.Observe("InGame", 102); Check(s.Round == 1 && s.ReadyAt == 0);
+s.Observe("Ended", 110); s.Observe("Ended", 111); Check(s.ReadyAt == 0);
+s.Observe("Lobby", 120); Check(s.ReadyRound == 1 && s.ReadyAt == 120);
+s.Observe("Lobby", 125); Check(s.ReadyAt == 120);
+s.Observe("InGame", 130); s.Observe("Ended", 140); s.Observe("Lobby", 150); Check(s.ReadyRound == 2 && s.ReadyAt == 150);
+var guest = new NextMatchState();
+guest.Observe("Guest", 100); guest.Observe("Ended", 110); guest.Observe("Lobby", 120); Check(guest.ReadyAt == 0);
+var disconnected = new NextMatchState();
+disconnected.Observe("InGame", 100); disconnected.Observe("Offline", 110); disconnected.Observe("Lobby", 120); Check(disconnected.ReadyAt == 0);
+var rehost = new NextMatchState();
+rehost.Observe("InGame", 100); rehost.Observe("Ended", 110); rehost.Observe("Offline", 111); rehost.Observe("Lobby", 140); Check(rehost.ReadyAt == 140);
+var expired = new NextMatchState();
+expired.Observe("InGame", 100); expired.Observe("Ended", 110); expired.Observe("Lobby", 240); Check(expired.ReadyAt == 0);
+var switchedToGuest = new NextMatchState();
+switchedToGuest.Observe("InGame", 100); switchedToGuest.Observe("Ended", 110); switchedToGuest.Observe("Guest", 111); switchedToGuest.Observe("Lobby", 120); Check(switchedToGuest.ReadyAt == 0);
+Console.WriteLine($"Next match state: {count} assertions passed.");

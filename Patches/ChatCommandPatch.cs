@@ -955,6 +955,12 @@ namespace TownOfHost
                 __instance.freeChatField.textArea.Clear();
                 return false;
             }
+            // バグ報告(/cmd bug)の回答は全体に送らない
+            if (ModeratorBugReport.TryInterceptChat(PlayerControl.LocalPlayer, text))
+            {
+                __instance.freeChatField.textArea.Clear();
+                return false;
+            }
             ChatManager.SendMessage(PlayerControl.LocalPlayer, text);
             if (text.StartsWith("/") && !text.Contains("cmd"))
 
@@ -4808,6 +4814,13 @@ namespace TownOfHost
             if (text.IsSystemMessage() || (senderNameIsSystem && !Moderator.IsModerator(player))) return;//システムメッセージなら処理しない
             // センダー: 相手にだけ送り、全体に出たメッセージは流して隠す
             if (UserRoles2026.TryInterceptChat(player, text))
+            {
+                canceled = true;
+                ChatManager.SendPreviousMessagesToAll();
+                return;
+            }
+            // モデレーターのバグ報告(/cmd bug)の回答: 本人とホスト以外には残さない
+            if (ModeratorBugReport.TryInterceptChat(player, text))
             {
                 canceled = true;
                 ChatManager.SendPreviousMessagesToAll();

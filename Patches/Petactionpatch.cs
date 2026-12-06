@@ -202,7 +202,9 @@ public static class PetActionManager
     }
 }
 
+#if !SHELL_ANDROID
 [HarmonyPatch(typeof(IntroCutscene), nameof(IntroCutscene.OnDestroy))]
+#endif
 internal static class AutoPetAssignPatch
 {
     public static void Postfix()

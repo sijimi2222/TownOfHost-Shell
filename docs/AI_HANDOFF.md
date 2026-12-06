@@ -4,6 +4,150 @@
 
 ## 最初に確認すること
 
+### 最新統合DLLをSteamに配置済み（2026-12-06 20:15）
+
+- ユーザーの「配置して」により、Among Us終了と配置先（csprojの `AmongUs` と一致）を確認し、下記の統合DLL（`C:/Users/Owner/Downloads/TOH-Shell-配置待ち/2026-12-06-最新統合（通知連携＋修正）/TownOfHost-Shell.dll`）だけを `C:/Program Files (x86)/Steam/steamapps/common/Among Us/BepInEx/plugins/TownOfHost-Shell.dll` へコピー。配置後SHA-256 `4FC4AB10845ECBA35082853F3C33EDF957FEEB93867EBBA626567202C38136DB` で保存品と一致。
+- 配置前のDLL（`0B7BC550…A2D0`、12/5配置品）は同フォルダーの `backup/` にあり、配置直前の実物とハッシュ一致を確認済み。戻す時はこれを同じ場所へコピーする。
+- 未確認：実ゲームでの動作全般。次は、sijimiBOT通知（実際に1試合終えて通知が来るか）と、キー未設定のPCからのバグ報告1件を確認する。commit/pushは未実施。
+
+### 最新統合DLLの内容（2026-12-06 20:12ビルド）
+
+- 依頼：今回の修正とCodexの「sijimiBOTの試合終了通知連携」（`Modules/NextMatchState.cs`、`Modules/SijimiNextMatchBridge.cs`）を両方含む最新DLLをビルドし、配信中なので別フォルダーに保存。配置はユーザーの配信終了後の指示を待つ。**以前保管した通知用DLL（`../../sijimi-next-match-20261206/release/` と `C:/Users/Owner/Downloads/TOH-Shell-配置待ち/2026-12-06-次試合通知/`、SHA `89E89D34…E632`）ではなく、この統合DLLを配置対象にする。**
+- 共通開発元 `codex/mad-alternate`・HEAD `3ec4c0a` のまま、作業ツリーの未コミット変更をすべて保持してビルド（Git操作なし）。`dotnet build -c Release -p:CopyToAmongUs=false`：エラー0、警告24件（C#警告は既存ファイルのみ、通知連携・バグ報告・クルー切替由来なし。うち1件はNiceHermit.csの改行に関するGit通知）。
+- テスト：`tests/NextMatchState.Tests` 11アサーション成功、`tests/BugReportInterview.Tests` 11件成功、`tools/bug-report-relay` の `node --test` 9件成功。
+- DLLに含まれることを型名・リソース名で確認：SijimiNextMatchBridge、NextMatchState、ModeratorBugReport、BugReportInterview、BugReportEndpoint、公開用受付キー（`TownOfHost.Resources.BugReportPublicKey.txt`）、CrewModeSwitchGhost、MvpLobbyMark。内容：霊界からの `/cmd fm`、初手ボタン不具合（孤独な狼）、`/cmd bug` と禁止設定、モード切替クルーの霊界タスク、全員用バグ報告（公開用キー）、sijimiBOT通知連携、他作業の未コミット変更（MVP表彰・マッチメイキング停止通知など）。
+- 保存先：`C:/Users/Owner/Downloads/TOH-Shell-配置待ち/2026-12-06-最新統合（通知連携＋修正）/TownOfHost-Shell.dll`、SHA-256 `4FC4AB10845ECBA35082853F3C33EDF957FEEB93867EBBA626567202C38136DB`（ビルド品と一致。直前の `bug-report-public-key-20261206/release/` と同一ハッシュ＝その後ソース変更なし）。同フォルダーの `backup/` に現在のSteam DLL（`0B7BC550679A882DD45E3FB8AA0BB0A41BE32D5170BDE836F7014885DCA7A2D0`、12/5配置品）、`build.log` にビルドログ。
+- ゲームのDLLは置き換えていない（Steamは `0B7BC550…` のまま）。配置時は、Among Us終了と配置先を確認し、上記保存品をコピーしてSHA-256一致を確認する。その後、通知連携は実際の1試合終了で通知を、バグ報告はキー未設定のPCから1件の送信を確認する。
+
+### バグ報告を全員が送れるようにする（2026-12-06・未コミット・中継未更新）
+
+- 経緯：DiscordでDLL利用者から「ゲーム内のバグ報告が『報告先が未設定』で送れない」と報告。原因は不具合ではなく設計で、受付キーを運用者（ユーザー）のPCの BepInEx 設定 `[Bug Reports]` にだけ入れる試験運用だったため、他の人は送信先が未設定になる。ユーザーが「DLLに入れて配布」方式を選択（キーはDLLから取り出せる前提で、送信数は中継のレート制限 IP単位2件/分・全体8件/分で抑える）。
+- 中継：`tools/bug-report-relay/worker.mjs` で、従来の `REPORT_ACCESS_KEY` に加え、任意のSecret `REPORT_PUBLIC_KEY` でも受け付ける（未設定・形式不正なら無効）。`worker.test.mjs` にテスト追加、`node --test` 9件成功。**Cloudflareへの反映は未実施。**
+- DLL：新規 `Modules/BugReportEndpoint.cs`。個人設定に有効な EndpointUrl/AccessKey があればそれを使い、無ければ組み込みの送信先 `https://toh-shell-bug-report-relay.toh-shell.workers.dev/v1/bug-reports` と、ビルド時に埋め込む `Resources/BugReportPublicKey.txt`（`.gitignore` 済み、Gitに入れない）の公開用キーを使う。ファイルが無いビルドは従来どおり「報告先は未設定」。`Patches/BugReportPanel.cs` と `Modules/ModeratorBugReport.cs` をこの共通処理に変更。Releaseビルド成功（エラー0、警告24件）、`tests/BugReportInterview.Tests` 11件成功。
+- 反映手順：`python tools/bug-report-relay/enable-public-key.py`（確認のみ）→ `--apply` で、中継コードを稼働中と同じ変数・レート制限で更新（既存Secret維持を前後で確認）→ 公開用キーを生成してSecret登録 → キーファイル作成 → 公開用キーで受付確認（投稿なし）。その後にDLLをビルドすると公開用キー入りになる。変数は親の `bug-report-form-20261124/cloudflare-deploy/wrangler.jsonc`（稼働中の値）を使う。認証はwranglerのログイン情報。
+- **中継へ反映済み（2026-12-06 20:0x JST、ユーザーの「登録して」）**：wranglerのログインが07:09Zで期限切れだったため `npx wrangler@4.143.0 whoami`（PCにキャッシュ済み）で更新後、`enable-public-key.py --apply` を実行。中継コードを更新し、既存Secret（DISCORD_BOT_TOKEN / REPORT_ACCESS_KEY）が残ることを確認、`REPORT_PUBLIC_KEY` を登録、`Resources/BugReportPublicKey.txt`（48文字、Git対象外）を作成。スクリプト内の受付確認はPython標準のUser-AgentがCloudflareに弾かれ403（error 1010）になったが、User-Agentを付けた再確認で公開用キー200 `{"ready":true}`、従来の試験用キー200、偽キー401を確認（投稿はしていない）。スクリプトの受付確認にUser-Agentを付けるよう修正済み。
+- 公開用キー入りのReleaseビルド：エラー0、DLLにリソース `TownOfHost.Resources.BugReportPublicKey.txt` を確認。SHA-256 `4FC4AB10845ECBA35082853F3C33EDF957FEEB93867EBBA626567202C38136DB`。配置用は親の `bug-report-public-key-20261206/release/`、現在のSteam版のバックアップは同 `backup/`。未配置・未配布。**注意：このPCの repo でビルドすると今後は常に公開用キーが入る。** キーファイルを消すと、未設定のDLLに戻る。キーを作り直すときは `enable-public-key.py --apply` を再実行し、DLLを配り直す。
+- **未確認**：中継更新後に、キー未設定の別PC（または設定を空にした状態）からボタン・`/cmd bug` で送れるか。公開後にスパムが来た場合は、中継のSecret `REPORT_PUBLIC_KEY` を削除・再生成すれば旧DLLからの送信を止められる（DLLの再配布が必要）。
+
+### モード切り替え系クルーが能力モードで死ぬと霊界でタスクできない問題（2026-12-06・未コミット・未配置）
+
+- 依頼：ジェイラーのように「タスクモード／能力モード」を切り替えるクルーが能力モード中に死ぬと、霊界でタスクができない。切り替え系のクルーは死亡時に強制的にタスクモードへ戻す。
+- 原因：能力モード中は `RpcSetRoleDesync` で本人視点の役職がインポスター／ファントムになっているため、死亡時に本人がインポスターゴーストになり、タスクが出ない。
+- 対象（能力モードで本人をImpostor/Phantomにするクルー）：ジェイラー（位置設定・拘禁選択）、ミルクマン、ポリス、サンタ、波動砲シェリフ、村長、ナイスハーミット、スイッチシェリフ。フォーチュナーは全タスク完了後にだけインポスター化するため対象外。
+- 修正：新規 `Roles/Crewmate/CrewModeSwitchGhost.cs`。死亡0.5秒後に、生存していない・役職が同じ・幽霊役職なし（GA/SpiritGuideでもない）・会議中でない・決着前を確認して `RpcSetRole(CrewmateGhost, true)`。既存の「サボ可能役職をImpostorGhostにする（Fix sabotage）」と同じ方式。上記8役職に `OnDead` を追加し、本人が能力モードで死んだ時だけ、モードをタスクに戻してRPC同期し、上記を呼ぶ。タスクモードで死んだ場合は何もしない。
+- Releaseビルド（`-p:CopyToAmongUs=false`）エラー0、警告24件（増えた1件はNiceHermit.csの改行に関するGit通知で、C#警告ではない）。DLL SHA-256 `9C74C2503608F3B801E5D5CB2F2552A46C6F3E80FD2B42EAA32E8C4EB1777A0C`。配置用は親の `crew-mode-ghost-20261206/release/`、現在のSteam版（`0B7BC550…A2D0`、12/5配置分）のバックアップは同 `backup/`。未配置。このDLLには他セッションの未コミット変更（NextMatchState等）も含まれる。
+- **未確認**：実ゲームで、能力モードで死んだ時に霊界でタスクが出るか・タスクバーに反映されるか。会議（追放）での死亡は、従来どおり会議明けのAntiBlackoutの役職再設定でクルーゴーストになる想定で、今回は変更していない。死亡時にタスクモードへ戻すことで、拘禁中の相手など他の状態に影響がないかは未確認（モードの値だけ戻している）。
+
+### 「全員回線落ち」Bot失敗通知の調査（2026-12-06・Codex内限定）
+
+- ユーザーがTOH-ShellBOTの資料不足通知を提示。保存済み報告にはv2.2.7/エアシップ/ホスト/パブロフの犬/エラー表示なしが既に回答済み。ログ1件・返信5件・未読添付0。原本ログをローカルで照合した。
+- 約345秒後に11人がほぼ同時に退出（Android5/Switch5/IPhone1、受信理由ExitGame）。その前後のGetClientId欠損・PlayerControl null・ERR-010-000-2は後始末エラーの可能性があり原因未確定。開始約30秒後に別のHUD NullReferenceException。ノヴァの準備記録はあるが当該ラウンドのチャージ/発射ログはなし。個人名/フレンドコード/識別情報は記録しない。
+- Bot側の確認できた不具合を修正：`../../nightly-repair-command-20261125/repair_worker.py` で、ログのFile.cs:行番号を正規の選択済みファイルに照合し、該当箇所/catch以前の周辺コードを優先して渡す。回線落ち時の共通通信処理を候補に追加し、原因と結果の混同/既存回答の再質問を避けるプロンプトを補足。パス/サイズ/資格情報/候補編集の制限を維持。
+- `test_repair_worker.py` に3件追加。関連する受付/質問/結果/承認を含む67件成功。最初の1件は既存テストの暗黙cp932読込で失敗し、UTF-8指定で全成功。実依頼の8資料にHUD/切断の該当箇所が含まれることもローカル確認した。
+- 実行中の仕事/質問の再開待ちがないことを確認してTOH-ShellBOTだけ正常再起動。新ログは `../../nightly-repair-command-20261125/listener-repair-log-lines-20261206.stdout.log`。当該報告はdoneのまま再投入なし。sijimiBOTとゲームは操作していない。
+- Claude再調査の実行は自動承認レビューが外部送信の明示許可不足として拒否し、起動していない。その後ユーザーが **「外部送信せずCodexだけで調べる」** と明示。未実行の再調査スクリプトは削除。今回の報告を外部AIに再送しない。既存の他の依頼や将来のAI選択を勝手に変更してはいない。
+- 根本原因は未確定。ゲームコード修正/ビルド/DLL配置/外部通知/Git操作なし。保管中の次試合通知DLLは切断修正版ではない。詳細と次の確認は [ALL-DISCONNECT-20261206-ja.md](ALL-DISCONNECT-20261206-ja.md)。次は参加者側のエラー/ログか、別途許可された診断で通信内容を絞る。既存回答は再質問しない。
+
+### sijimiBOTの次試合通知（2026-12-06・登録稼働中・DLL配置延期）
+
+- 試合終了後も通知が来ないとの再問い合わせで再確認。使用中DLLは依然として旧SHA-256 `0B7BC550679A882DD45E3FB8AA0BB0A41BE32D5170BDE836F7014885DCA7A2D0`、終了信号snapshotなし、登録4人を保持。Bot起動エラーなし。単に試合が終了しても、未配置の通知用DLLの機能は動かない。本人の「DLL配置はあとで」「配信中」を維持し、置換していない。次の必要作業は配信後のゲーム完全終了と本人の配置指示を受けてホストPCのDLLを更新すること。参加者側の追加アプリは通知に不要。
+- 「通知が来ない、アプリ不要では」と問い合わせ。参加者は通知の登録/受信に追加アプリ不要で、Android補助はコピー＋起動用の任意機能と説明。通常環境で登録4人・期限内4人・受付ON・通知記録0・リスナー正常・snapshot未生成を確認。ホスト側DLLが未配置で試合終了を受信できない状態であり、参加者アプリとは無関係。`../../sijimi-next-match-20261206/next_match_bot.py` の登録パネルにアプリ不要と「自動通知は準備中（しじみ側のゲーム連携待ち）」を明記。ダミーテスト25件成功後、専用リスナーだけ正常再起動し、登録4人と同じパネルを保持。配信中のゲーム/DLLは変更せず、実メンションも送っていない。
+- 配信中のため「DLLを別の場所に」と追加指示があり、新DLLのみを `C:/Users/Owner/Downloads/TOH-Shell-配置待ち/2026-12-06-次試合通知/TownOfHost-Shell.dll` に保管した。コピー元・保管品のSHA-256は `89E89D34BB2BA0C8FD4AAAC74BDFDC1692A60B5CE39A6ECC49521B77F812E632` で一致。ゲームへの配置ではない。元のビルド品も保持し、配信・ゲーム・稼働Botは操作していない。今後のSteam配置は本人の指示とゲーム終了確認後に行う。
+- 依頼：sijimi専用。Discordで参加希望とメンション同意を登録し、試合終了後に通知、部屋コードをコピーしてPC/AndroidのAmong Usを開く。TOH-ShellBOTではなく別の `sijimiBOT` に追加すること、両プラットフォーム対応を本人に確認済み。
+- 指定テキストチャンネル `1579022989893312682` を通常Bot認証で検証し、同意付き登録パネルを1件設置した。[パネル](https://discord.com/channels/1412006145232474186/1579022989893312682/1579030112433868802)。通知登録/取消/本人専用受付切替の3ボタンをDiscordから再取得して確認。専用リスナー稼働・READY確認。既存Bot本体・TOH-ShellBOTは変更/停止していない。
+- 登録は1回・24時間・最大50人。明示同意者だけをallowed_mentionsに指定。本人の取消は本人の登録だけ。本人限定操作はDiscord IDで検証。送信結果不明時は自動再送せず、次の試合でもその同意を再利用しない。登録・配信記録はLocalAppDataのSQLiteで保持し、ソースや公開ページへ出さない。
+- 新規ソース：`Modules/NextMatchState.cs`、`Modules/SijimiNextMatchBridge.cs`、`tests/NextMatchState.Tests/`。本人のWindowsユーザー領域の明示opt-inがあるPCでだけ試合中→終了→ロビーを検出。ゲスト・切断のみ・古い記録では通知しない。コード/サーバー/状態だけを小さなローカルファイルでBotへ渡し、トークン・プレイヤー一覧・会話・ログは渡さない。Androidビルドでは当該フックを除外。
+- Bot/参加用画面/補助APKのソースと運用記録は `../../sijimi-next-match-20261206/README-ja.md`。既存HTTPS Workerに `/join` と `/join/helper.apk` を追加し、募集APIと全設定を維持。コードはURLフラグメントで渡す。PCはコピー成功後にSteam起動、Androidは独立した小さな補助APK（通信権限なし、正規Among Usのコピーと起動のみ）を初回導入する設計。自動入室・席確保は行わない。
+- 検証：Python25件、状態遷移11アサーション、Androidチケット10ケース、起動画面20ケース成功。Windows Releaseは0エラー/23警告、追加コード由来警告なし。補助APKのビルド/署名検証成功。ページとAPKのHTTPS200、配信APKのハッシュ一致。登録パネル以外の実通知・メンション・DMやテスト募集は送っていない。
+- **ユーザーが「DLL配置はあとで」と明示したため未配置**。新DLLは `../../sijimi-next-match-20261206/release/TownOfHost-Shell.dll`、SHA-256 `89E89D34BB2BA0C8FD4AAAC74BDFDC1692A60B5CE39A6ECC49521B77F812E632`。共通作業ツリーの既存未コミット変更も含むビルド。現在のSteam DLLは下記12/5品 `0B7BC550...` のまま。登録は可能だが、自動終了通知はゲーム連携待ちとパネルへ表示している。
+- **未検証**：実際の1試合終了→通知→端末起動→入室。PixelはUSB未接続で、補助APKの実機インストール/起動は未実施。PCの実ゲーム起動・実クリップボード操作もしていない。リスナーは現在PC稼働中のみ。PC再起動後の自動起動は未設定で、再開用スクリプトを同フォルダーに用意。
+- 次は本人のDLL配置指示後にゲーム終了・使用先・ハッシュを再確認してShell DLLだけを配置し、本人の登録と実際の試合で1回通知を確認。Androidは接続後に補助APKを検証する。本番への合成イベント投入はしない。既存の未コミット変更、Windows/Android/Managerを保持。ブランチ `codex/mad-alternate`、HEAD `3ec4c0a3d99c46ff7868ce00d910d65aebb17456` は不変、commit/push/タグ/Release公開なし。
+
+### マッチメイキング受付を復旧（2026-12-06）
+
+- ユーザーの「使えるようにして」で本番の復旧を実施。運営キーは既存のDPAPI保管品を通常認証に使用し、表示・転記しない。運営集計で新規受付OFF・現存セッションなし・過去のunknown_creates1を確認。元WebhookはDiscord側404で無効だった（無効化の経緯は不明）。
+- 現在の本番コードを小容量で保存し、認証済み運営Webhook GETに固定エラー種別/HTTPステータスだけを返す診断を追加。content APIでコードのみ反映し、既存Bindings・保存データ・認証・Rate Limit等の設定一致を確認。診断で404を確定。
+- 既存Botで設定済みShellサーバーの「マッチメイキング」テキストチャンネルを一意に確認、Webhook管理権限・既存の同名Bot所有Webhookなし・直近50件に募集名義の残留投稿なしを確認。そのチャンネルに募集用Webhookを1個作成し、本番のDISCORD_WEBHOOK_URL Secretだけ更新。URL/トークンは保存・表示せずCLI標準入力で渡した。
+- Webhook200・有効、未解決/削除失敗セッションなし、バックオフなしを確認して新規受付を再開。公開APIの部屋情報なしstart→endは各200。updateは呼ばず、Discordへの募集・DM・その他メッセージは送っていない。最終確認で受付ON、Webhook正常、終了済み接続1件。success25→27、service_error97・unknown_creates1は増加なし。過去履歴と安全停止機構を維持。
+- ソース修正：`Modules/MatchmakingRelayClient.cs` の503 `new_recruitment_paused` を既存Maintenance扱いへ変更。停止時は再試行を終了して既存の停止通知/非公開表示へ進む。`tests/MatchmakingRelay.Tests/Program.cs` に開始時・更新時の停止の2件を追加。
+- テスト：通信18件、ライフサイクル17件、運営診断6ケース成功（計41）。ライフサイクルは既存のサービス写しとUnity/HTTP代替を使うPC試験。差分空白検査成功。初回no-restoreはassets未生成で失敗し、復元後成功。通信テストの復元でNU1900（脆弱性情報取得失敗）あり。
+- 本体DLLの再ビルド・配置、Git commit/pushは未実施。現在のSteam DLL（下記12/5配置品）でサーバー再開を利用できる。停止通知のクライアント改善は次回ビルドから。既存の他作業の変更は保持。HEAD/ブランチ変更なし。
+- 詳細・小容量保存・復旧用スクリプト：`../../matchmaking-recovery-20261206/README-ja.md`。旧分離開発領域は読み取りのみ。次はユーザーが募集を一旦OFF→15秒後ONで確認する。実ゲームからの募集作成/更新/退出時削除は未検証。再停止時は運営Webhook/statusを確認し、障害を直す前に単純解除しない。
+
+### マッチメイキングが「募集準備中」で止まる調査（2026-12-06）
+
+- 依頼は原因確認。ゲームコード、DLL、サーバー設定は変更していない。開始時のブランチは `codex/mad-alternate`、HEAD は `3ec4c0a3d99c46ff7868ce00d910d65aebb17456`。既存の変更20ファイル・未追跡6エントリーを保持。
+- 本番中継はルートGETにHTTP 200、`protocol_version: 2` を返した。一方、部屋情報を含まない接続開始POST `/v2/sessions/start` は HTTP 503、エラーコード `new_recruitment_paused`。接続セッションは発行されず、updateは呼んでいない。募集投稿、Discordメッセージ送信、部屋コード送信は行っていない。応答トークン等の保存なし。
+- `Modules/MatchmakingRelayClient.cs` は503の `maintenance` だけを停止通知に分類し、`new_recruitment_paused` は通常のRetryに分類する。`Patches/MakePublicDiscordPatch.cs` は初回送信成功まで「募集準備中」を表示し、Retryは最大5回。そのためサーバーの新規募集停止が準備中表示として見える構成。サーバーが停止設定になった経緯は未確認で、勝手に解除しない。
+- 最新ゲームログには当該募集操作の診断記録がなく、ユーザー操作時のHTTP応答自体は未取得。現在の本番接続開始が停止していることは独立確認済み。Steam DLLのSHA-256は下記12/5配置記録と一致。ビルド、配置、コミット、pushは未実施。
+- 次の作業：本番中継の新規募集停止設定と停止理由を読み取り確認し、再開の可否を判断する。クライアントは当該停止コードを認識して「新規募集停止中」と案内できるよう改善候補を検討する。サーバー再開・実募集の投稿は今回未実施。
+
+### Steam配置（2026-12-05 23:06）
+
+- ユーザーの「配置して」により、Among Us 終了を確認してから `../moderator-bug-report-20261205/release/TownOfHost-Shell.dll` を `C:/Program Files (x86)/Steam/steamapps/common/Among Us/BepInEx/plugins/TownOfHost-Shell.dll` へコピーした。配置後のSHA-256はビルド品と同じ `0B7BC550679A882DD45E3FB8AA0BB0A41BE32D5170BDE836F7014885DCA7A2D0`。
+- 含まれる修正：霊界からの `/cmd fm`、初手ボタンが押せない不具合（孤独な狼の名前色）、モデレーター用 `/cmd bug` と禁止設定。他セッションの未コミット変更（MVP表彰など）も含むビルド。
+- 配置前のDLL（SHA-256 `19F12CC7DE8076B5F197879E0ECF5CC17794D635FAA6E920BFF654980226B166`、12/4配置分）は `../moderator-bug-report-20261205/backup/` に保存済みで、配置前の実物とハッシュ一致を確認した。戻す時はこれを同じ場所へコピーする。
+- 実ゲームでの動作は未確認。コミット・pushは未実施。
+
+### モデレーター用チャットバグ報告 `/cmd bug`（2026-12-05・未コミット・未配置）
+
+- 依頼：ホストだけが使えるロビーのバグ報告を、モデレーターもコマンドで使えるようにする。コマンドを打つと順番に質問し、答えをまとめてバグ報告ボタンと同じくDiscordへBot名義で投稿する。コマンド名は任された。
+- 仕様：`/cmd bug`（モデレーターとホスト。既存のモデレーター権限確認を通る）。質問は 件名(80文字まで) → 何が起きたか → 再現方法 → 試合ログ添付(ホストに直近ログがある時だけ) → 内容確認「はい」で送信。回答はチャットにそのまま入力し、センダーと同じ仕組みで横取りして全体には残さない（非ホストの回答は `ChatManager.SendPreviousMessagesToAll()` で流す）。「やめる」/`/cmd bug cancel` で中止、5分放置で破棄。送信はホストPCの `Bug Reports` 設定（EndpointUrl/AccessKey）と `BugReportSubmission.SendAsync` を使い、キーはモデレーターに渡らない。結果は本人にだけ返す。同時送信は1件、応答不明時は自動再送しない（ボタンと同じ）。本文末尾に「（モデレーターがゲーム内チャットから報告）」を付ける。報告者名やフレンドコードは本文に入れていない。
+- 新規：`Modules/BugReportInterview.cs`（質問の流れ、ゲーム非依存）、`Modules/ModeratorBugReport.cs`（セッション・送信）、`tests/BugReportInterview.Tests/`（11件）。変更：`Modules/Moderator.cs`（`/bug` の登録。他セッションの変更は保持）、`Patches/ChatCommandPatch.cs`（ホスト自身の送信と受信チャットの2か所で回答を横取り）。
+- 検証：`tests/BugReportInterview.Tests` 11件成功。Releaseビルド（`-p:CopyToAmongUs=false`）エラー0、警告23件（変更ファイル由来なし）。DLL SHA-256 `7AC0D08BA401A1613A3032EECFFA1A735DF7C302F57093B8338AE5995692D9A9`。このDLLは初手ボタン修正・霊界 `/cmd fm` 修正も含む最新版。配置用は親の `moderator-bug-report-20261205/release/`、現在のSteam版（`19F12CC7…B166`）のバックアップは同 `backup/`。ユーザーがプレイ中のため未配置。以前の `fm-afterlife-…`・`first-meeting-lonelywolf-…` より新しいので配置はこちらを使う。
+- 追加（同日）：設定「一部コマンドを禁止する」に `/bug - モデレーターのバグ報告`（`OptionCommandBug`、ID `1_601_330`、既定OFF＝使用可）を追加。ONの時はモデレーターの `/cmd bug` に「現在このコマンドはホストによって無効化されています。」を返す（他の禁止コマンドと同じ文言・判定方式）。ホストは禁止中でも使える。変更 `Modules/OptionHolder.cs`（他セッションのMVP設定変更は保持）、`Modules/Moderator.cs`。`tests/OptionCollision.Audit.Tests` 11件、`tests/OptionIds.Regression.Tests` 41件成功。Releaseビルド エラー0・警告23件。DLL SHA-256 `0B7BC550679A882DD45E3FB8AA0BB0A41BE32D5170BDE836F7014885DCA7A2D0` で `moderator-bug-report-20261205/release/` を差し替え（上記 `7AC0D08B…` は旧版）。
+- **未確認**：実ゲームでの質問の表示、非ホストの回答が他の人から見えなくなるか（チャット制限中は流せず残る可能性がある）、実際のDiscord投稿。中継の送信間隔制限に当たる可能性。コマンド一覧サイトへの `/bug` 追加は未実施。
+
+### 初手ボタンが押せず廃村になる不具合の修正（2026-12-05・未コミット・未配置）
+
+- 依頼：「初手ボタンがたまに押せなくなる（全員）」。ユーザーのプレイ中に、ホストの `BepInEx/LogOutput.log`（12/5 11:55〜22:14、25試合）を読み取りだけで調査した。
+- 該当は2試合（12:03:55開始、17:18:54開始）。どちらもボタン押下（`[ReportDeadBody]… => null`）の直後に `LateTask0sError` の `NullReferenceException`（`NameColorManager.ApplyNameColorData` ← `UtilsNotifyRoles.NotifyMeetingRoles` ← `ReportDeadBodyPatch.WaitMeeting` のLateTask）が出て、会議が開始されなかった。その後の通報RPCもすべて無視され（`CalledMeeting`/`Wait` が残ったまま）、廃村になった。このNREは25試合中この2試合だけで出ていた。
+- 原因：`Modules/NameColorManager.cs` で、「仲間が見えない」設定（`IsCantSeeTeammates`）の役職を前提にした `!(roleClass as Amnesiac).Realized` が、アムネシアック以外（孤独な狼 `LonelyWolf`）だとnullを参照して例外になる。孤独な狼と他のインポスターが同時にいる試合で、会議用の名前更新が失敗する。孤独な狼は失敗した2試合の両方にいて、他の23試合には一度もいなかった。
+- 修正：(1) 同条件を `!(roleClass is Amnesiac { Realized: true })` に変更（アムネシアックの挙動は同じ、孤独な狼からは仲間が白表示＝仕様どおり）。(2) `Patches/PlayerContorols/ReportDeadBodyPatch.cs` の `WaitMeeting` で `NotifyMeetingRoles()` を try/catch で囲み、名前更新で例外が出てもエラーログを残して会議開始まで進むようにした。
+- Releaseビルド（`-p:CopyToAmongUs=false`）：エラー0、警告23件（変更ファイル由来なし）。他セッションの未コミット変更と、霊界からの `/cmd fm` 修正も含むビルド。DLL SHA-256 `FF667D2213EAB7291B22776CA65630BD2942526C05CF455F7277CD3F3E83D941`。配置用の保存品は親の `first-meeting-lonelywolf-20261205/release/`、現在のSteam版（`19F12CC7…B166`）のバックアップは同 `backup/`、ビルドログは同 `build.log`。プレイ中のため未配置。前の `fm-afterlife-20261205/release/` より新しいので、配置はこちらを使う。
+- **未確認**：実ゲームで、孤独な狼と他のインポスターがいる試合の初手ボタン・名前色。ログのスタックの行番号は大半が133行目を指しており、109行目の1件以外は最適化による行ずれと判断した（同じメソッド内で他にnullになり得る箇所は見つけていない）。自動テストなし。
+
+### 霊界から強制会議（/cmd fm）の修正（2026-12-05・未コミット・未配置）
+
+- 依頼：Discordの機能追加案「暗転後の画面固定対策でモデが霊界から会議開けるコマンドが欲しい」（画像で共有）。既存のモデレーター用 `/cmd fm`（強制会議、8/22から存在）を霊界から確実に使えるようにした。新コマンドは追加していない。
+- 原因の調査：`/cmd fm` は `ExReportDeadBody(sender, sender.Data, false, "MI.force")` で、送信者自身を通報対象にしていた。`Cancelcheck=false` なので死亡中でも呼べるが、送信者の死体がタイガーの捕食・マッドクリーナー・死体なしキルで消えていると `ExReportDeadBody` が何も言わずに中断し、会議が開かなかった。開いた場合も「モデレーター自身の死体の通報」になっていた。
+- 変更は `Modules/Moderator.cs` の `HandleForceMeeting` のみ。死亡中の送信者は通報対象をnull（死体なしの強制会議）にする。生存中は従来どおり。`Cancelcheck=false` のままなのでサボ中でもキャンセルされない。呼び出し後に会議開始の状態（`CalledMeeting`／`Wait`／会議中）になっていなければ「会議開始に失敗しました。」を本人に返す。他セッションの未コミット変更（同ファイルの `MvpLobbyMark.StripForGame()` など）は保持。
+- Releaseビルド（`-p:CopyToAmongUs=false`）：エラー0、警告23件（前回19件からの増加は他作業中のファイルのみで、Moderator.cs由来なし）。ビルドには他セッションの未コミット変更も含まれる。DLL SHA-256 `DAAD1C26574E0C4CFBDCE865BAF6FC0C3A80DC1B87DA6DDFD5F6F233CBFA9A10`。自動テストなし。
+- **未確認**：実ゲームで、死亡中のモデレーターが `/cmd fm` を送り全員の会議が開くか、死体が消えた場合、暗転後に画面が固まった状態で効くか。`GameStates.CalledMeeting` が残ったまま固まる種類の固定では従来どおり「今は使用できません」となり開けない（原因未特定のため強制解除は入れていない）。死亡中のモデレーターでも残りボタン回数が1減る（復活時のみ影響）。コマンド一覧サイトの `/fm` 説明に「霊界から使用可」を追記するかはユーザー判断。
+- **配置待ち（2026-12-05）**：ユーザーが配信中でAmong Us起動中のため、配置はしていない（「今はしないで、すぐできるようにしておいて」）。配置先 `C:/Program Files (x86)/Steam/steamapps/common/Among Us/BepInEx/plugins/TownOfHost-Shell.dll` はcsprojの `AmongUs` と一致を確認。配置用DLLは親の `fm-afterlife-20261205/release/TownOfHost-Shell.dll`（SHA-256 `DAAD1C26…9A10`）、現在のSteam版DLL（SHA-256 `19F12CC7DE8076B5F197879E0ECF5CC17794D635FAA6E920BFF654980226B166`、12/4配置分）は同 `backup/` に保存、ビルドログは同 `build.log`。`bin/Release` は他作業のビルドで上書きされ得るため、配置は必ず `release/` の保存品から行い、Among Us終了後にコピーしてSHA-256一致を確認する。戻す時は `backup/` から同様にコピーする。
+
+### サイトのコマンド一覧（2026-12-03）
+
+- ユーザーが選んだカテゴリ別カード案①を`../../toh-shell-website/`の`/commands`へ実装。内部コードの登録、引数、省略形、権限、ホスト設定による制限を照合。ゲームコード・DLL・Android・Botは変更していない。
+- コマンド88項目／登録表記128種類。通常表示76、開発・検証12はチェックで表示。検索、カテゴリ、使える人、構文・例のコピー、使い方の展開、直接リンクに対応。内部の会議再送用callmeeting/cmは一般カードから除外して監査に記録。
+- Moderatorの優先処理（killは色指定、運営コマンドは部屋主・モデレーター、modはホスト限定）を反映。wi/tpのホスト・参加者の意味の違いは別カード。開発ホスト認証・ローカル入力制限を明記し、サイトからの実行や制限解除はしない。
+- 新規：サイトの`src/commands.mjs`、`src/command-notes.json`、`src/command-catalog.json`、`scripts/import-command-catalog.py`、`tests/commands.test.mjs`、`scripts/check-commands-browser.mjs`、`docs/command-catalog-audit.json`、`docs/COMMAND-DIRECTORY-ja.md`。更新：`src/site.mjs`、`assets/site.js`、`assets/site.css`、出力検査、既存サイトテスト2件のファイル、README、ローカルdist。
+- 検証：ビルド・出力検査成功（9ページ・17ファイル）。Node回帰157件成功。コマンドのヘッドレス試験199項目成功（全88項目の構文・コピー照合を含む）、既存役職一覧39項目成功。1440／820／390／320px幅でコマンド画面の横はみ出しなし、スクリーンショット目視済み。実ゲームで各コマンドを実行した試験・実スマホ試験ではない。
+- 普段のローカルプレビューを更新し、`/commands`のHTTP200、88カードと検索欄を確認。
+- 共通開発元の作業開始HEADは`b422cee4f339f3c96a18ebf4819826b70e0d03a8`。終了時は`codex/mad-alternate`／`3ec4c0a3d99c46ff7868ce00d910d65aebb17456`（mainを開発ブランチへ取り込んだコミット）へ別作業で更新されていた。こちらではGit状態を変更していない。監査JSONのコマンド参照ファイルのSHA-256は全件一致し、HEAD間の差分にも対象ファイルはない。既存未コミット変更を保持。サイトはGitリポジトリではない。この作業でのコミット・push・公開・GitHub Pages変更は未実施。次はユーザーの画面・説明内容の確認。詳細はサイトの`docs/COMMAND-DIRECTORY-ja.md`。
+
+
+### サイトの全役職・From掲載（2026-12-03）
+
+- ユーザー確認済みの役職一覧UIを、現在のソースから全件へ拡張。対象は`../../toh-shell-website/`のみ。ゲームコード・DLL・Android・Botは変更していない。共通開発元のブランチ`codex/mad-alternate`・HEAD`b422cee4f339f3c96a18ebf4819826b70e0d03a8`と既存変更を維持。
+- 登録中の役職339、バニラ9、属性56、幽霊15、専用モード5、特殊2、組み合わせ12の計438件。From付き396件を一覧と詳細に併記。ShellRoleOriginsのhamo／Temp上書き、UtilsOptionの表示名、直接のfromtextを反映。コメントアウト・登録停止中の定義を誤って掲載しない。
+- 静的に確認できた設定2,111項目。動的な値は「設定により変化」と表示。標準9役職の説明はゲーム本体で取得する方式のため、ページを用意した上でゲーム内参照を明記。説明文のない非標準6件は確認したソースから補った。
+- 新規：サイトの`scripts/import-role-catalog.py`、`src/role-catalog.json`、`src/role-overrides.json`、`tests/roles.test.mjs`、`tests/test_role_import.py`、`docs/role-catalog-audit.json`、`docs/ROLE-CATALOG-ja.md`。更新：`src/roles.mjs`、`assets/site.js`、`assets/site.css`、`src/site.mjs`、既存サイトテストとブラウザー試験、README、初回試作記録、ローカルdist。詳細はサイトの全役職カタログ記録を正とする。
+- 大量掲載に合わせて、詳細は選択した1件だけDOMへ展開。種類・Fromの追加フィルターは折り畳み可能で、スマホで戻る際も条件と位置を保持。
+- 検証：ビルド・出力検査成功（8ページ／16ファイル）。Node147件、Python5件成功。PC・スマホ幅のヘッドレス試験39項目成功、全438件の詳細・From一致と1件だけのDOM展開を検査。実スマホでは未確認。通常ローカルプレビューの`/roles`はHTTP200、438テンプレート・396 From表記を確認。
+- 公開・GitHub Pagesへの移行・コミット・pushは未実施。次はユーザーの内容確認、標準9役職のゲーム内説明文、動的設定木の補完。ゲーム内の動作検証済みという意味ではない。前回2件の試作記録は履歴として保持。
+
+
+### サイトの役職一覧試作（2026-12-03）
+
+- 対象は `../../toh-shell-website/`。ユーザーが選んだ「左に一覧・右に詳細」の画像なし案をローカルで実装し、マッドアルターネイトとジャーマフォビアの2件を掲載。ゲームコード・DLL・Android成果物・Botは変更していない。
+- 作業開始時の共通開発元：`codex/mad-alternate`、HEAD `b422cee4f339f3c96a18ebf4819826b70e0d03a8`。既存未コミット変更はUtils、NumericOptionInput、IntroPatch、Petactionpatch、RoleGuideButtonPatch、Jizo、Rabbit、Mermaid、TownOfHost.csproj、main.csの10ファイル、未追跡は`Claude outputs/`と`tools/Build-AndroidDiagnostic.ps1`。この作業では保持。サイト自身はGitリポジトリではない。
+- サイトの変更：`src/roles.mjs`新規、`src/site.mjs`、`assets/site.js`、`assets/site.css`、`scripts/inspect-output.mjs`、既存テスト2ファイル、`scripts/check-roles-browser.mjs`新規、`README.md`、`docs/ROLE-DIRECTORY-PREVIEW-ja.md`新規とローカル`dist/`を再生成。ソースの役職実装とstring.csvから内容を確認。
+- `/roles` に検索、陣営フィルター、2役職の選択、概要・設定・注意点タブ、矢印キー操作、直接リンク、リンクコピーと失敗時のURL案内を実装。スマホでは一覧から詳細へ切替、一覧へ戻ると検索・フィルター・スクロール位置を保持。役職画像はなし。
+- 検証：サイトのローカルビルド成功、出力検査OK（8ページ・16ファイル）。回帰139件成功。既存Chromeのヘッドレス試験31項目成功、例外・console.errorなし。1440×1080、390×844、320×844で操作と横はみ出しを確認。戻る際のsmooth scrollとの競合を修正し再試験。実スマホの試験ではない。
+- ローカルプレビューの自分が起動したサーバーを更新し、`/roles`のHTTP200を確認。外部公開・GitHub Pagesへの切替・コミット・push・ゲームのビルド／DLL配置は未実施。次はユーザーの画面確認と役職追加。GitHub Pagesへの移行は完成後に別指示で行う。詳細記録と画面はサイトの`docs/ROLE-DIRECTORY-PREVIEW-ja.md`、`audit/roles-preview-20261203/`を参照。
+
+
 ### TOH-ShellBOT（2026-11-27）
 
 - 2026-11-28のユーザー指示。本人がBotのDMで「反映を許可」した `/修正` と `/実装` の案件は、承認済み差分の反映、WindowsのDLL配置、対象差分のコミット、既存開発ブランチへの通常pushまで進めてよい。受付・承認・差分を照合し、他の作業の未コミット変更は配布DLLとコミットから除く。現行Botのボタンは判断を記録し、反映以降は作業を担当するAIが行う。
@@ -87,6 +231,8 @@ git diff --cached --stat
 
 ## 現行開発元のGit状態
 
+- **2026-12-03、mainを作業ブランチへ取り込み**（ユーザーの「取り込んで」）。作業ブランチのバージョン表記が2.2.5のままでゲーム画面も2.2.5表示だったため（v2.2.6/v2.2.7の版上げはmainのみ）。Android試作の未コミット変更（main.cs・TownOfHost.csproj）を退避（stashと ../busker-20261203/android-backup/）してから `git merge main` でマージコミット 3ec4c0a を作成し、退避分を衝突なく戻した。バージョンは2.2.7。Releaseビルド0エラー、OptionIds 41・OptionCollision 11・RoleDisplay 51・RoleOrigins 19・Version222 40（環境変数 TOHS_VERSION_SOURCE にリポジトリのパスが必要）成功。マージコミットは未push。この状態のビルド（2.2.7、SHA-256 9BABEFEC…、Android試作の未コミット変更も含む）をSteamに配置済み。前のDLL 858F9A77… は ../busker-20261203/backup-before-227/ に退避。
+
 - **v2.2.7 を GitHub Releases の正式な最新版として公開（2026-12-01 22:54 JST）**。ユーザーの「v2.2.7公開して」指示。範囲はv2.2.6以降に `codex/mad-alternate` へpushした4件（役職設定の表示修正 `681c927`、Expressの切断時の速度修正 `689a0a4`、AGENTS.md・引き継ぎメモ `02734d7`、通報待ちフラグの試合開始時リセット `561d6d8`）。Android試作の未コミット変更は含めない（前回と同じ扱い）。一時worktree（`C:/Users/Owner/tohs-rel227`、作業後削除）で `main`（`3838416`）に `codex/mad-alternate` を通常マージ（`aada683`、競合なし）→ バージョン表記を2.2.7に更新（`main.cs`、`TownOfHost.csproj`、`README.md`、`tests/Version222.Tests`、tools 4件、新規 `docs/releases/v2.2.7.md`）→ コミット `3cfa488d011269ea8babc7b906a1f02c8e81d871`（Release: TOH-Shell v2.2.7 [skip ci]）→ クリーン確認 → そのコミットからReleaseビルド（エラー0・警告19）→ DLL検証（2.2.7、クリーンなmainの同コミット、開発用コード・個人パスなし）→ テスト14種3,113件成功 → `main` を通常push・GitHubと一致確認 → 注釈付きタグ `v2.2.7` → GitHub Release。配布物：Steam ZIP（`8ddd43f7…225f`）、Epic ZIP（`d7f2f232…dc63`、ともにv2.2.6公開ZIPを雛形にDLLのみ差し替え）、DLL単体（`FB05C7D1…E3A3`）。記録・スクリプト・ログは `../release-v227-20261201/`。**注意**：通報待ちフラグの修正は実機での確認結果が未報告のまま公開。`codex/mad-alternate`（`561d6d8`）は `main`（`3cfa488`）より2コミット遅れ（マージとリリース）。作業コピーのAndroid試作の未コミット変更（`main.cs`・`TownOfHost.csproj` ほか）とバージョン行が重なるため早送りしていない。Steamのローカル配置は通報待ち修正版（`6132C1EE…`、2.2.6表記）のままで、2.2.7公開DLLは未配置。
 
 - **v2.2.6 を GitHub Releases の正式な最新版として公開（2026-11-28 21:34 JST）**。ユーザーの「過去のプッシュとかを確認して、2.2.6公開して」指示。範囲はユーザー選択で「push済みの7件だけ」（ジャーマフォビア、自動で部屋に戻る改善、マッドシーア、ノヴァのダミー準備の1人ずつ送信、通常インポスターを配役する設定、ナイス/イビルハーミット、ブッチャー）。**Expressの切断時の速度修正とAndroid試作の未コミット変更は含めず、作業コピーに未コミットのまま保持。** 作業コピーの `main.cs`・`TownOfHost.csproj` にAndroid試作の変更があるため、公開作業は一時worktree（`C:/Users/Owner/tohs-rel226`、`main` を `codex/mad-alternate` の `5fed59d` へ早送りして作成、作業後に削除）で実施。AGENTS.mdのRelease workflowの順で、バージョン表記を2.2.6に更新（`main.cs`、`TownOfHost.csproj`、`README.md`、`tests/Version222.Tests`、tools 4件、新規 `docs/releases/v2.2.6.md`）→ コミット `38384164069381e4c2f686333be323c79b378b8e`（Release: TOH-Shell v2.2.6 [skip ci]）→ `git status` クリーン確認 → そのコミットからReleaseビルド（エラー0・警告19）→ DLL検証（製品・アセンブリ版2.2.6、埋め込みGitがクリーンなmainの同コミット、開発用コード・個人パスなし）→ テスト13種2,412件成功 → `main` を通常push、GitHubとローカルの `main` 一致を確認 → 注釈付きタグ `v2.2.6` を同コミットに付けてpush → GitHub Release作成。配布物：Steam ZIP（`6834db0c…2fbe`）、Epic ZIP（`2d8f9334…cfb0`、ともにv2.2.5公開ZIPを雛形にDLLのみ差し替え）、DLL単体（`C682A9CC…8A14`）。公開後に未認証APIで最新版・3ファイルのSHA-256を照合。記録・スクリプト・ログは `../release-v226-20261128/`。**注意**：`codex/mad-alternate` はリリースコミットの1つ前（`5fed59d`）のまま。作業コピーの未コミット変更（Android試作の `main.cs`・`TownOfHost.csproj` ほか）とリリースコミットのバージョン行が重なるため、早送りしていない。次の開発前に、未コミット変更の扱いを決めてから `main` を取り込む。Steamのローカル配置はハーミット壁修正版のまま（2.2.6公開DLLは未配置）。
@@ -133,6 +279,7 @@ git diff --cached --stat
 | 通報待ちフラグの試合開始時リセット（TOH-ShellBOT修正案、2026-12-01・コミット済み・push済み・Steam配置済み） | 報告「キル能力ボタンボタンが出来ない」（スレッド `1576207090299703427`、受付 `1577111896006332487`、requested_ai=claude）。2〜3試合目からキル・ファントム・シェイプ・会議ボタンが効かない。Botの修正案 `candidate-1576207090299703427-1577111896006332487.patch`（SHA-256 `0a8e94bf…2a887b`、Botのreview記録と一致）：`Patches/PlayerContorols/ReportDeadBodyPatch.cs` の `static bool Wait` を `internal` にし、`Patches/onGameStartedPatch.cs` の試合開始の初期化で `ReportDeadBodyPatch.Wait = false;`。コードで確認：`Wait` は通報開始で true（663行）、`WaitMeeting` のLateTaskの最後（848行）でのみ false。途中で中断されると true が残り、以後の通報・会議が全て中断される（Botの説明どおり。実機での再現は未確認）。**DMの「反映を許可」ではなく、ユーザーがチャットで「バックアップだけ取って、DLL配置して」と指示。** Android試作の未コミット変更を含めないよう、`02734d7` の一時worktree（`C:/Users/Owner/tohs-fix`、作業後削除）に差分を適用してReleaseビルド（エラー0、警告19件）。DLL SHA-256 `6132C1EE…58DA`。Among Us終了中に、配置前のDLL（表示修正版 `A2E5184E…9EBE`）を `../report-wait-reset-20261201/backup/` に保存してからコピーし、ハッシュ一致を確認。配置したDLLの控えは `../report-wait-reset-20261201/TownOfHost-Shell.candidate.dll`。その後ユーザーが「会議が進むか見てみる」と実機確認を引き受け、「Gitとプッシュしていいよ」の指示で、同じ差分（SHA-256一致）を作業コピーに適用し、この2ファイルと本メモだけをコミットして `origin/codex/mad-alternate` へ通常push（Android試作の未コミット変更は含めない）。実機確認の結果は未報告。Botへの結果送信は未実施。 テストは未実行（この処理の自動テストは無い）。ゲーム内で、複数試合続けてキル・ファントム・会議ボタンが効くかを確認する。採用する場合は、作業コピーへ同じ差分を適用してコミットする。 |
 | イビルバスカー／ジャッカルバスカー（2026-12-03・**削除済み**） | 依頼の取り違えで先に移植したが、ユーザーの依頼は通常のバスカー（クルー）だったため、ユーザーの「Remove them」で削除。`Roles/Impostor/EvilBusker.cs`・`Roles/Neutral/JackalBusker.cs` を削除し、ジャッカルの勝利判定・`IsNeutralKiller`・ファクション・シェリフ／スイッチシェリフの変更は `git checkout` で元に戻した（これらのファイルはこの変更だけだった）。一時的に配置したDLL（`F390BF68…`、両役職入り）は `../busker-20261203/backup-evil-jackal/` に退避し、2026-12-03 22:00 のビルド（通常のバスカーのみ、Android試作の未コミット変更も含む、`22452A0B…`、0エラー）をSteamの `BepInEx/plugins` に配置済み。ゲーム内の動作は未確認。翻訳8行と読み、RecentRankも削除。 |
 | バスカー（クルー、EKNから移植、2026-12-03・このコミットでコミット・push、Steam配置済み） | **2026-12-03 Git:** ユーザーの「Gitとプッシュして」でバスカー関連の9ファイル（Busker.cs、BuskerGhost.cs、CustomRoleManager.cs、RoleSettingsDisplay.cs、RoleSettingsReadings.cs、string.csv、ColorHelper.cs・Warlock.cs のSentry参照削除、この文書）だけをコミット。Android試作の未コミット変更と `Claude outputs/` は含めない。使われなくなった `From.EndKnot` の列挙値と表示はコミット前に削除。HEADに同じ9ファイルだけを載せた一時作業ツリーでReleaseビルド0エラー、OptionIds 41・OptionCollision 11・RoleDisplay 51・RoleOrigins 19 成功。配置済みDLL 858F9A77… はAndroid試作の変更と未使用の From.EndKnot を含む（動作には無関係）。 **2026-12-03追記3:** 外部の指摘（他MODで移植元表記を問題にされた例がある）を受けたユーザー指示で、設定画面の「(移植元:EndKnot)」表示を削除し、From は SuperNewRoles のみに。ソース内のEKN/EHRへの移植元コメント（GPLの帰属）は残している。（`From.EndKnot` は後のコミット前に削除。）ビルド0エラー、テスト4種成功。この変更を含むビルド（SHA-256 858F9A77…、Android試作の未コミット変更も含む）をSteamに配置済み。前のDLL 39CB0259… は ../busker-20261203/backup-before-snr-only/ に退避。 **2026-12-03追記2:** 役職名「バスカー」はSNR発祥（SNRの Busker は死体を残す偽装死＋手動復活で実装は別物、EKNの実装はEHRのAstral）なので、ユーザー指示で From を SuperNewRoles にし、`Modules/Utils/UtilsOption.cs` の GetFrom で「(移植元:EndKnot)」を併記。ビルド0エラー、テスト4種成功。この表示変更を含むビルド（SHA-256 39CB0259…、Android試作の未コミット変更も含む）をSteamに配置済み。前のDLL 334EE752… は ../busker-20261203/backup-before-snr-origin/ に退避。設定画面での見た目は未確認。 **2026-12-03追記（ユーザー指示）:** 使用回数の設定を1～20回の1刻み＋∞（値21が∞、既定1）、タスク完了ごとの増加を0～5回の1刻み（既定1）に変更。∞のときは表示が(∞)で減らず、全タスク後の5秒ごとの増加も止める。Releaseビルド0エラー、OptionIds 41・OptionCollision 11・RoleDisplay 51・RoleOrigins 19 成功。この変更を含むビルド（SHA-256 334EE752…、Android試作の未コミット変更も含む）をSteamの BepInEx/plugins に配置済み。前のDLL 22452A0B… は ../busker-20261203/backup-before-uselimit/ に退避。ゲーム内未確認。  ユーザーの依頼は「通常のバスカー」だった（先にイビル／ジャッカルを移植したのは取り違え）。EKNの日本語訳で `"Astral": "バスカー"` と確認。移植元はEKNの `Roles/Standard/Crewmate/Power/Astral.cs`（元はEHRのAstral）。新規 `Roles/Crewmate/Busker.cs`（ID 396、ConfigId 1001000（イビル／ジャッカル削除に伴い詰めた。未公開なので既存IDへの影響なし）、`OptionSort (0, -2)`、エンジニア、タスクあり、色 `#8cffff`、出所 `From.EndKnot`）。ベントに入って2秒後に幽霊化（ベントは1秒で追い出し、エンジニアのクールが能力クール）。設定：能力クール15・幽霊10秒・初期回数1・タスク完了ごと+0.3・全タスク完了後は5秒ごと+0.2（EKNの既定と同じ）。会議・通報で予約中の幽霊化を取り消し、幽霊なら復帰。`Modules/BuskerGhost.cs` に `killer` 引数を追加し、クルーでは復帰時にキルクールを触らない。登録：`CustomRoleManager.cs`、`RoleSettingsDisplay.cs`（RecentRank -4）、`RoleSettingsReadings.cs`、`Resources/string.csv`（5行）。**Among Usの更新への対応**：2026-12-03にゲーム本体が更新され（`GameAssembly.dll` 07:52、interop再生成 15:29）、`Sentry` の参照が無くなってビルドが失敗した。`Helpers/ColorHelper.cs` と `Roles/Impostor/Warlock.cs` の未使用の `using Sentry…` を各1行削除して解消。新しいゲーム版での実行時の互換（パッチ先・通信）は未確認。Releaseビルド：エラー0、警告19件。回帰テスト：OptionIds 41、OptionCollision 11、RoleDisplay 51、RoleOrigins 19、RoleButtonLabel 17、すべて成功。イビル／ジャッカルバスカーは削除済み。`Busker.cs` は共通処理を自前で持つ形にし、`Modules/BuskerGhost.cs` はバスカー専用。削除後もReleaseビルド：エラー0、警告19件。OptionIds 41、OptionCollision 11、RoleDisplay 51、RoleOrigins 19、すべて成功。DLL配置・コミットは未実施。**ゲーム内未確認**（ベント後の幽霊化、他人から見えないか、復帰時の見え方、タスク・時間での回数増加）。 |
+| 表彰式と前回MVPの印（2026-12-04・未コミット・配置済み） | ユーザー指示：hamoから取り込んだMVP発表（`Modules/MvpAnnouncer.cs`）は上書きしてよい。案の「1 表彰式」と「3 前回MVPの印」、ホスト視点は👑。**表彰式**：MVP1人（点数式は従来どおり）＋その試合で当てはまる賞から最大2つをランダム（最速キル〈イントロ終了からの秒数〉、キル王〈2キル以上・単独1位〉、タスク王〈単独1位〉、名推理〈正しい投票・単独1位〉、影の薄い人〈会議があり票0で生存〉）を `【今回の表彰】` として1通で送る。**印**：新規 `Modules/MvpLobbyMark.cs`。ロビーでMVPの名前の後ろに ` <#ffd700>♛</color>` を RpcSetName で付け（MODなしにも見える）、MOD入りの画面では ♛ を消して、コードで描いた王冠の絵（64×48）を名前の行の右に出す。ホスト自身がMVPの時は `Utils.ApplySuffix` のロビー表示に印を足す。試合開始時は `Moderator.StripModeratorDisplayNamesForGame` の最初で外し、ロビー以外では王冠を隠す。同じPlayerIdに別人が入った時は名前で照合して付けない。**設定**：既存 1_400_183 の表示名を「試合が終わったら表彰式をする(MVPと賞)」、子に 1_400_184「前回のMVPの名前に♛を付ける」（初期ON）。**変更**：MvpAnnouncer.cs（作り直し）、MvpLobbyMark.cs（新規）、OptionHolder.cs、Moderator.cs、FixedUpatePatch.cs、Utils.cs（ApplySuffixに1行。同ファイルにはAndroid試作の未コミット変更もあるのでコミット時は分けて載せる）、tests/Convenience43505.Tests。**検証**：Releaseビルド0エラー。Convenience43505 36件（表彰7件追加）、OptionIds 41、OptionCollision 11、RoleDisplay 51、RoleOrigins 19、Version222 40、PrivateChat 25 成功。**未確認**：ゲーム内での表彰の表示、♛の付け外し、王冠の絵の位置・大きさ、ホストがMVPの時の名前。**配置**：Steam版 BepInEx/plugins に配置（SHA-256 19F12CC7…）。直前のDLL（9BABEFEC…）は ../busker-20261203/backup-before-mvp/ に退避。 |
 | 引き継ぎ文書 | 追跡済みで変更ありの `AGENTS.md` と、未追跡の `docs/AI_HANDOFF.md` |
 
 ## 完了済みの検証と配布

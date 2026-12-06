@@ -395,6 +395,15 @@ public sealed class Santa : RoleBase, IKiller
 
 
 
+    // 能力モードのまま死ぬと霊界でタスクできないため、タスクモードに戻してクルーのゴーストにする
+    public override void OnDead(PlayerControl player)
+    {
+        if (!AmongUsClient.Instance.AmHost || !Is(player) || !(giftMode)) return;
+        giftMode = false;
+        SendRPC();
+        CrewModeSwitchGhost.RestoreTaskGhost(Player);
+    }
+
     private void SendRPC()
 
     {

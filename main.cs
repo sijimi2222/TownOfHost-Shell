@@ -40,6 +40,24 @@ namespace TownOfHost
 
 {
 
+#if SHELL_ANDROID
+    [BepInPlugin(Main.PluginGuid, "TOH-Shell Android Diagnostic", Main.BepInExPluginVersion)]
+    public sealed class AndroidDiagnosticPlugin : BasePlugin
+    {
+        public override void Load()
+        {
+            if (!OperatingSystem.IsAndroid() ||
+                System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture != System.Runtime.InteropServices.Architecture.Arm64 ||
+                Environment.Version.Major != 10)
+            {
+                Log.LogWarning("TOH_SHELL_ANDROID stage=Load code=UnsupportedRuntime");
+                return;
+            }
+
+            Log.LogInfo("TOH_SHELL_ANDROID stage=Load code=DiagnosticReady hostEnabled=false gameHooks=0");
+        }
+    }
+#else
     [BepInPlugin(PluginGuid, "Town Of host-shell", BepInExPluginVersion)]
 
     [BepInIncompatibility("jp.ykundesu.supernewrolesnext")]
@@ -51,6 +69,7 @@ namespace TownOfHost
     [BepInIncompatibility("jp.dreamingpig.amongus.nebula")]
 
     [BepInProcess("Among Us.exe")]
+#endif
 
     public class Main : BasePlugin
 

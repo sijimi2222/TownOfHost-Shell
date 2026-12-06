@@ -990,6 +990,15 @@ public sealed class Jailer : RoleBase, IUsePhantomButton, IKiller
 
 
 
+    // 能力モードのまま死ぬと霊界でタスクできないため、タスクモードに戻してクルーのゴーストにする
+    public override void OnDead(PlayerControl player)
+    {
+        if (!AmongUsClient.Instance.AmHost || !Is(player) || !(mode != JailerMode.Task)) return;
+        mode = JailerMode.Task;
+        SendRpc();
+        CrewModeSwitchGhost.RestoreTaskGhost(Player);
+    }
+
     void SendRpc()
 
     {

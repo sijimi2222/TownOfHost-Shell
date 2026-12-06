@@ -83,6 +83,18 @@ static class Program
             Check((await c.SendAsync(Lobby,false)).Status==Client.Outcome.Maintenance);
             Check((await c.SendAsync(Lobby,false)).Status==Client.Outcome.Ended&&h.Calls.Count==1);
         });
+        await Test("paused admission stops immediately without posting or automatic retry",async()=>{
+            var h=new Handler((r,b,n)=>Task.FromResult(Json(new{error="new_recruitment_paused"},503)));var c=Make(h);
+            Check((await c.SendAsync(Lobby,false)).Status==Client.Outcome.Maintenance);
+            Check((await c.SendAsync(Lobby,false)).Status==Client.Outcome.Ended);
+            Check(!c.HasSession&&h.Calls.Count==1&&h.Calls[0].Path.EndsWith("/start"));
+        });
+        await Test("pause during update clears capability and does not repost",async()=>{
+            var h=new Handler((r,b,n)=>Task.FromResult(n==1?Start():Json(new{error="new_recruitment_paused"},503)));var c=Make(h);
+            Check((await c.SendAsync(Lobby,false)).Status==Client.Outcome.Maintenance);
+            Check((await c.SendAsync(Lobby,false)).Status==Client.Outcome.Ended);
+            Check(!c.HasSession&&h.Calls.Count==2);
+        });
         await Test("lost end response preserves identical sequence and body",async()=>{
             var h=new Handler((r,b,n)=>n==3?throw new HttpRequestException():Task.FromResult(n==1?Start():n==2?Update(1):Json(new{ok=true,ended=true})));
             var c=Make(h);await c.SendAsync(Lobby,false);Check((await c.SendAsync("",true)).Status==Client.Outcome.Retry);
