@@ -104,6 +104,7 @@ public sealed class Gimlet : RoleBase, IImpostor, IUsePhantomButton
     public override string GetAbilityButtonText() => GetString("GimletButton");
 
     float DashSpeed => BaseWalkSpeed * 2f * Main.NormalOptions.PlayerSpeedMod * speedRate;
+    float dashSpeed;
 
     void IUsePhantomButton.OnClick(ref bool AdjustKillCooldown, ref bool? ResetCooldown)
     {
@@ -123,6 +124,7 @@ public sealed class Gimlet : RoleBase, IImpostor, IUsePhantomButton
         bodyOffset = (Vector2)Player.transform.position - dashPos;
         lastStepAt = Time.time;
         nextSnapAt = 0f;
+        dashSpeed = DashSpeed;
         if (savedSpeed < 0f) savedSpeed = Main.AllPlayerSpeed.TryGetValue(Player.PlayerId, out var currentSpeed) ? currentSpeed : Main.NormalOptions.PlayerSpeedMod;
         Main.AllPlayerSpeed[Player.PlayerId] = Main.MinSpeed;
         Player.MarkDirtySettings();
@@ -155,7 +157,7 @@ public sealed class Gimlet : RoleBase, IImpostor, IUsePhantomButton
         if (!Player.IsAlive() || GameStates.IsMeeting || GameStates.CalledMeeting) { StopDash(); return; }
         if (Time.time < nextSnapAt) return;
         nextSnapAt = Time.time + SnapInterval;
-        var step = DashSpeed * (Time.time - lastStepAt);
+        var step = dashSpeed * (Time.time - lastStepAt);
         lastStepAt = Time.time;
         var from = dashPos;
         var moved = Advance(step);
