@@ -2465,6 +2465,7 @@ public enum CustomRoles
     NiceHermit = 394,
     Butcher = 395,
     Busker = 396,
+    Intentioner = 397,
     Notice = 1073,
     // Added without changing any existing Shell role/add-on IDs.
     MadKind = 377,
