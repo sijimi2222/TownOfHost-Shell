@@ -582,7 +582,7 @@ public sealed class JackalDoll : RoleBase
 
 
 
-        if (PlayerCatch.AllAlivePlayerControls.Any(x => (x.Is(CustomRoles.Jackal) || x.Is(CustomRoles.JackalMafia) || x.Is(CustomRoles.JackalAlien) || x.Is(CustomRoles.JackalWolf) || BossAndSidekicks.ContainsKey(x.PlayerId)) && x.PlayerId != id)) return;
+        if (PlayerCatch.AllAlivePlayerControls.Any(x => (x.Is(CustomRoles.Jackal) || x.Is(CustomRoles.JackalMafia) || x.Is(CustomRoles.JackalAlien) || x.Is(CustomRoles.JackalWolf) || x.Is(CustomRoles.JackalHadouHo) || BossAndSidekicks.ContainsKey(x.PlayerId)) && x.PlayerId != id)) return;
 
 
 
