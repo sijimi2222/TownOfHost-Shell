@@ -319,71 +319,87 @@ namespace TownOfHost.Modules.ChatManager
                             chatController.timeSinceLastMessage = sendTo is byte.MaxValue ? 0 : Main.MessageWait.Value - 0.2f;
                         if (sendTo == senderplayer.PlayerId) return;
                     }
+                    // 途中で失敗しても送信中フラグを必ず戻す（残るとホストのチャットとコマンドが止まり続ける）
                     IsForceSend = true;
-                    foreach (var seer in PlayerCatch.AllPlayerControls)
+                    bool serializing = false;
+                    try
                     {
-                        if (seer.PlayerId == PlayerControl.LocalPlayer.PlayerId) continue;
-                        if (seer.PlayerId == sendTo || sendTo is byte.MaxValue)
+                        foreach (var seer in PlayerCatch.AllPlayerControls)
                         {
-                            if (!TryGetMessageRecipient(seer, out int seerclientid)) continue;
+                            if (seer.PlayerId == PlayerControl.LocalPlayer.PlayerId) continue;
+                            if (seer.PlayerId == sendTo || sendTo is byte.MaxValue)
+                            {
+                                if (!TryGetMessageRecipient(seer, out int seerclientid)) continue;
 
-                            GameDataSerializePatch.SerializeMessageCount++;
-                            var Nwriter = CustomRpcSender.Create("MessagesToSend", SendOption.None);
-                            Nwriter.StartMessage(seerclientid);
-                            if (seer.IsAlive())
-                            {
-                                senderplayer.Data.IsDead = false;
-                                Nwriter.Write((writer) =>
+                                GameDataSerializePatch.SerializeMessageCount++;
+                                serializing = true;
+                                var Nwriter = CustomRpcSender.Create("MessagesToSend", SendOption.None);
+                                Nwriter.StartMessage(seerclientid);
+                                if (seer.IsAlive())
                                 {
-                                    writer.StartMessage(1); //0x01 Data
+                                    senderplayer.Data.IsDead = false;
+                                    Nwriter.Write((writer) =>
                                     {
-                                        writer.WritePacked(senderplayer.Data.NetId);
-                                        senderplayer.Data.Serialize(writer, false);
-                                    }
-                                    writer.EndMessage();
-                                }, true);
-                            }
-                            Nwriter.StartRpc(senderplayer.NetId, (byte)RpcCalls.SetName)
-                            .Write(senderplayer.Data.NetId)
-                            .Write(title)
-                            .EndRpc();
-                            if (ChatControllerUpdatePatch.IsQuickChatOnly)
-                            {
-                                Nwriter.StartRpc(senderplayer.NetId, (byte)RpcCalls.SendQuickChat)
-                                .Write((byte)QuickChatPhraseType.SimplePhrase)
-                                .Write((uint)StringNames.QCGG)
+                                        writer.StartMessage(1); //0x01 Data
+                                        {
+                                            writer.WritePacked(senderplayer.Data.NetId);
+                                            senderplayer.Data.Serialize(writer, false);
+                                        }
+                                        writer.EndMessage();
+                                    }, true);
+                                }
+                                Nwriter.StartRpc(senderplayer.NetId, (byte)RpcCalls.SetName)
+                                .Write(senderplayer.Data.NetId)
+                                .Write(title)
                                 .EndRpc();
-                            }
-                            else
-                            {
-                                Nwriter.StartRpc(senderplayer.NetId, (byte)RpcCalls.SendChat)
-                                .Write(msg)
-                                .EndRpc();
-                            }
-                            if (seer.IsAlive())
-                            {
-                                senderplayer.Data.IsDead = true;
-                                Nwriter.Write((writer) =>
+                                if (ChatControllerUpdatePatch.IsQuickChatOnly)
                                 {
-                                    writer.StartMessage(1); //0x01 Data
+                                    Nwriter.StartRpc(senderplayer.NetId, (byte)RpcCalls.SendQuickChat)
+                                    .Write((byte)QuickChatPhraseType.SimplePhrase)
+                                    .Write((uint)StringNames.QCGG)
+                                    .EndRpc();
+                                }
+                                else
+                                {
+                                    Nwriter.StartRpc(senderplayer.NetId, (byte)RpcCalls.SendChat)
+                                    .Write(msg)
+                                    .EndRpc();
+                                }
+                                if (seer.IsAlive())
+                                {
+                                    senderplayer.Data.IsDead = true;
+                                    Nwriter.Write((writer) =>
                                     {
-                                        writer.WritePacked(senderplayer.Data.NetId);
-                                        senderplayer.Data.Serialize(writer, false);
-                                    }
-                                    writer.EndMessage();
-                                }, true);
+                                        writer.StartMessage(1); //0x01 Data
+                                        {
+                                            writer.WritePacked(senderplayer.Data.NetId);
+                                            senderplayer.Data.Serialize(writer, false);
+                                        }
+                                        writer.EndMessage();
+                                    }, true);
+                                }
+                                GameDataSerializePatch.SerializeMessageCount--;
+                                serializing = false;
+                                Nwriter.StartRpc(senderplayer.NetId, (byte)RpcCalls.SetName)
+                                .Write(senderplayer.Data.NetId)
+                                .Write(name)
+                                .EndRpc();
+                                Nwriter.EndMessage();
+                                Nwriter.SendMessage();
                             }
-                            GameDataSerializePatch.SerializeMessageCount--;
-                            Nwriter.StartRpc(senderplayer.NetId, (byte)RpcCalls.SetName)
-                            .Write(senderplayer.Data.NetId)
-                            .Write(name)
-                            .EndRpc();
-                            Nwriter.EndMessage();
-                            Nwriter.SendMessage();
                         }
                     }
-                    senderplayer.Die(DeathReason.Kill, false);
-                    IsForceSend = false;
+                    catch (System.Exception ex)
+                    {
+                        if (serializing) GameDataSerializePatch.SerializeMessageCount--;
+                        Logger.Error($"ホスト死亡時のメッセージ送信で例外: {ex}", "SendMessageInGame");
+                        BugReportRoundLog.Note("dead_host_send_failed " + ex.GetType().Name);
+                    }
+                    finally
+                    {
+                        senderplayer.Die(DeathReason.Kill, false);
+                        IsForceSend = false;
+                    }
                     // 会議中は、送り終わったらホストの名前(色付き)を送り直す(生きている時と同じ)
                     if (GameStates.CalledMeeting && Main.MessagesToSend.Count < 1)
                     {

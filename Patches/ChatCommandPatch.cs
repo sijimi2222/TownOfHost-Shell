@@ -172,6 +172,18 @@ namespace TownOfHost
 
         // 入力は二重化せずに正規化する。以降は`/cmd`の既存秘匿経路だけを使用する。
 
+        // 報告用ログ向けの状態だけの文字列（本文・名前は入れない）
+
+        internal static string ChatStateCode()
+
+            => $"meeting={(GameStates.IsMeeting ? 1 : 0)} host={(AmongUsClient.Instance != null && AmongUsClient.Instance.AmHost ? 1 : 0)}"
+
+             + $" alive={(PlayerControl.LocalPlayer != null && PlayerControl.LocalPlayer.IsAlive() ? 1 : 0)}"
+
+             + $" chatblock={(ChatUpdatePatch.DoBlockChat ? 1 : 0)} nameblock={(ChatUpdatePatch.BlockSendName ? 1 : 0)}"
+
+             + $" forcesend={(ChatManager.IsForceSend ? 1 : 0)} queue={Main.MessagesToSend?.Count ?? 0} meg={Main.MegCount}";
+
         private static bool StartsWithCmdPrefix(string text)
 
         {
@@ -794,7 +806,12 @@ namespace TownOfHost
 
             __instance.timeSinceLastMessage = 3f;
 
-            if (ChatManager.IsForceSend) return false;
+            if (ChatManager.IsForceSend)
+            {
+                // 送信中フラグが残ると自分のチャットとコマンドが全部止まるため、止めた事実だけ記録する。
+                BugReportRoundLog.Note("host_chat_blocked " + ChatStateCode());
+                return false;
+            }
 
 
 
@@ -829,6 +846,8 @@ namespace TownOfHost
             }
 
             var text = __instance.freeChatField.textArea.text;
+            if (text.TrimStart().StartsWith("/", StringComparison.Ordinal))
+                BugReportRoundLog.Note("command_typed " + ChatStateCode());
             if (TryHandleRestrictedLocalCommand(text))
             {
                 __instance.freeChatField.textArea.Clear();
@@ -4620,6 +4639,8 @@ namespace TownOfHost
 
 
             canceled = false;
+            if (AmongUsClient.Instance.AmHost && text != null && text.TrimStart().StartsWith("/", StringComparison.Ordinal))
+                BugReportRoundLog.Note((Isclient ? "command_received_rpc " : "command_received ") + ChatStateCode());
             // Received chat/RPC is never evidence of local host input, even if its
             // PlayerControl or claimed owner points at the host.
             if (DevelopmentCommandPolicy.TryGetRestrictedCommand(text, out _))
@@ -6849,6 +6870,7 @@ namespace TownOfHost
         public static bool DoBlockChat = false;
 
         public static bool BlockSendName = false;
+        static bool megLimitNoted;
         private static float systemTimer = 99f;
 
         public static void Postfix(ChatController __instance)
@@ -6871,7 +6893,14 @@ namespace TownOfHost
             systemTimer += Time.deltaTime;
             if (!AmongUsClient.Instance.AmHost || Main.MessagesToSend.Count < 1 || (timer > systemTimer)) return;
             if (DoBlockChat) return;
-            if (50 <= Main.MegCount) return;
+            if (50 <= Main.MegCount)
+            {
+                // 上限で止まったことを一度だけ記録する（返事が出ない原因の切り分け用）
+                if (!megLimitNoted) BugReportRoundLog.Note("message_limit_reached " + ChatCommands.ChatStateCode());
+                megLimitNoted = true;
+                return;
+            }
+            megLimitNoted = false;
             var hostChatTimer = __instance.timeSinceLastMessage;
             __instance.timeSinceLastMessage = systemTimer;
             try

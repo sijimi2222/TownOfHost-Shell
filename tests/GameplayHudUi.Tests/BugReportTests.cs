@@ -192,6 +192,21 @@ partial class Program
             BugReportRoundLog.Finish("left_game");
         });
 
+        Test("round diagnostic notes keep only safe event characters and stop after round end", () =>
+        {
+            BugReportRoundLog.Begin();
+            BugReportRoundLog.Note("command_received meeting=1 chatblock=0 queue=3");
+            BugReportRoundLog.Note("名前/テスト C:\\private-test\\x");
+            BugReportRoundLog.Note("");
+            BugReportRoundLog.Finish("round_ended");
+            var snap = BugReportRoundLog.Snapshot();
+            Check(snap.Contains("command_received meeting=1 chatblock=0 queue=3"));
+            Check(!snap.Contains("名前") && !snap.Contains("\\") && !snap.Contains(":\\"));
+            Check(snap.Split('\n').Length == 4);
+            BugReportRoundLog.Note("after_end");
+            Check(!BugReportRoundLog.Snapshot().Contains("after_end"));
+        });
+
         Test("report relay settings require exact HTTPS route and a valid access key", () =>
         {
             var key = new string('a', 32);

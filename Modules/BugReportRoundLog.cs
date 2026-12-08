@@ -78,6 +78,17 @@ internal static class BugReportRoundLog
         }
     }
 
+    // Fixed diagnostic event codes chosen by the caller (state flags and counters only).
+    // Never pass chat text, names or paths: anything outside the allowed set is dropped.
+    internal static void Note(string eventCode)
+    {
+        if (string.IsNullOrEmpty(eventCode)) return;
+        var safe = new string(eventCode.Where(c => c is >= 'A' and <= 'Z' or >= 'a' and <= 'z' or >= '0' and <= '9'
+            or '_' or '=' or '.' or ' ' or '-').Take(120).ToArray());
+        if (safe.Length == 0) return;
+        Record(safe);
+    }
+
     internal static string Snapshot()
     {
         lock (Gate)

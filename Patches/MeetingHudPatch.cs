@@ -342,6 +342,8 @@ public static class MeetingHudPatch
 
             MeetingStates.Sending = true;
 
+            ScheduleMeetingUnblockWatchdog();
+
             GameStates.task = false;
 
             InnerNetClientPatch.DontTouch = false;
@@ -412,6 +414,44 @@ public static class MeetingHudPatch
 
             }
 
+        }
+
+        // 会議開始の後半処理が途中で失敗すると、3秒後のチャット送信再開と7秒後の名前戻しが
+        // まとめて飛ばされ、会議中ずっとコマンドの返事が出ず、左上の人の名前に会議情報が残る。
+        // 通常処理とは別に、開始時点で見張りを予約しておく。
+        static int meetingSerial;
+        const float UnblockWatchdogDelay = 10f;
+        static void ScheduleMeetingUnblockWatchdog()
+        {
+            if (AmongUsClient.Instance == null || !AmongUsClient.Instance.AmHost) return;
+            int serial = ++meetingSerial;
+            _ = new LateTask(() =>
+            {
+                if (serial != meetingSerial || !GameStates.IsMeeting) return;
+                if (ChatUpdatePatch.DoBlockChat || MeetingStates.Sending)
+                {
+                    Logger.Warn("会議開始から送信待ちが解除されていないため、強制的に解除しました", "MeetingUnblockWatchdog");
+                    BugReportRoundLog.Note("meeting_chat_release_forced " + ChatCommands.ChatStateCode());
+                    MeetingStates.Sending = false;
+                    ChatUpdatePatch.DoBlockChat = false;
+                }
+                if (ChatUpdatePatch.BlockSendName)
+                {
+                    Logger.Warn("会議開始から名前の送り直しが行われていないため、強制的に戻しました", "MeetingUnblockWatchdog");
+                    BugReportRoundLog.Note("meeting_names_reset_forced");
+                    ChatUpdatePatch.BlockSendName = false;
+                    NameColorManager.RpcMeetingColorName();
+                }
+            }, UnblockWatchdogDelay, "MeetingUnblockWatchdog", true);
+        }
+        public static System.Exception Finalizer(System.Exception __exception)
+        {
+            if (__exception != null)
+            {
+                Logger.Error($"会議開始処理で例外: {__exception}", "MeetingStart");
+                BugReportRoundLog.Note("meeting_start_error " + __exception.GetType().Name);
+            }
+            return __exception;
         }
 
         public static void Postfix(MeetingHud __instance)
@@ -860,6 +900,8 @@ public static class MeetingHudPatch
 
                     ChatUpdatePatch.DoBlockChat = false;
 
+                    BugReportRoundLog.Note("meeting_chat_released");
+
                     _ = new LateTask(() =>
 
                     {
@@ -905,6 +947,8 @@ public static class MeetingHudPatch
                     ChatUpdatePatch.BlockSendName = false;
 
                     NameColorManager.RpcMeetingColorName();
+
+                    BugReportRoundLog.Note("meeting_names_reset");
 
                 }, 7f, "SetName", true);
 
