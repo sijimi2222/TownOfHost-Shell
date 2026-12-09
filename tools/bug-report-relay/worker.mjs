@@ -86,7 +86,7 @@ export async function handleReport(request, env, discordFetch = (url, options) =
     const url = `https://discord.com/api/v10/channels/${forumId}`;
     const headers = {
         Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`,
-        "User-Agent": "DiscordBot (https://github.com/sijimi2222/TownOfHost-Shell, 2.2.7)"
+        "User-Agent": "DiscordBot (https://github.com/sijimi2222/TownOfHost-Shell, 2.2.8)"
     };
     let creatingThread = false;
     try {
