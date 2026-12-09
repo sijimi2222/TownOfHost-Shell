@@ -31,7 +31,7 @@ public static class UtilsRoleInfo {
 
                 "イビルスタンドマスター" or "いびるすたんどますたー" => GetString("EvilStandMaster"),
 
-                "波動砲" or "はどうほう" => GetString("WaveCannon"),
+                "波動砲" or "はどうほう" => GetString("HadouHo"),
 
                 "ダブルキラー" or "だぶるきらー" or "だぶきら" or "ダブキラ" => GetString("DoubleKiller"),
 
@@ -219,7 +219,7 @@ public static class UtilsRoleInfo {
 
                 "村長" or "そんちょう" or "ソンチョウ" or "むらちょう" or "ムラチョウ" => GetString("VillageChief"),
 
-                "波動砲シェリフ" or "はどうほうしぇりふ" => GetString("WaveCannonSheriff"),
+                "波動砲シェリフ" or "はどうほうしぇりふ" => GetString("SheriffHadouHo"),
 
                 "あやしい占い師" or "怪しい占い師" or "あやしいうらないし" or "アヤシイウラナイシ" => GetString("SuspiciousTeller"),
 
