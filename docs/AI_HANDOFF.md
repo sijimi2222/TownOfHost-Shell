@@ -1,8 +1,249 @@
 # TOH-Shell 共通引き継ぎ
 
-更新日 2026-11-25（JST）
+更新日 2026-12-09（JST）
 
 ## 最初に確認すること
+
+### ゲッサー・/hr で「波動砲」「波動砲シェリフ」と打つとミス判定になる（2026-12-09・`38dd1a4` でコミット＆push済み）
+
+- Discord報告：ゲッサーの指定や `/hr` で「波動砲」と正式名を打つと、役職が見つからずミス判定になる。略称 `hh` なら通る。
+- 原因：`Modules/Utils/UtilsRoleInfo.cs` の `FixRoleNameInput` で、「波動砲/はどうほう」を `GetString("WaveCannon")` に、「波動砲シェリフ/はどうほうしぇりふ」を `GetString("WaveCannonSheriff")` に置き換えていた。どちらの翻訳キーも `string.csv` に無いため、キー名がそのまま返り、どの役職とも一致しなかった（起動時の「未翻訳の関数 : WaveCannon」警告もこれ）。ゲッサーも `/hr` も `GetRoleByInputName` を通るので、両方が失敗していた。波動砲ジャッカル/波動砲パペッティアは正しい。
+- 修正：置換先をそれぞれ `GetString("HadouHo")`、`GetString("SheriffHadouHo")` に変更（2行）。Role ID・Option ID・翻訳は変更なし。
+- テスト：`tests/Guesser.RoleNames.Tests` の抜き出しを `generate_fixture.py` で再生成（`FixtureHashes.json`/`GeneratedParsing.cs`/`GeneratedRoles.cs`。GeneratedRolesの差分は、その間に追加された役職のenumの反映）。波動砲系4役職6入力の正式名テストを追加。基準データで `-1` だった `2|波動砲` と `2|波動砲シェリフ` は、意図した変更として比較から除外した。38件成功。`dotnet build TownOfHost.csproj -c Release -p:CopyToAmongUs=false` 成功（0エラー、出力 `../wavecannon-name-20261209/build/`）。DLLは配置していない（指示なし）。実機の会議での確認は未実施。
+- Git：ユーザーの「修正お願い、プッシュまでしていいよ」で、この修正のファイルだけをcommitし、`codex/mad-alternate` へ通常pushした。この引き継ぎ文書は含めていない（未コミットのまま）。会議の安全装置（下の節）は、別作業のコミット `9395477` ですでに入っている。コミット `38dd1a4`、push後にリモートと一致を確認（`a226865..38dd1a4`）。
+- **配置（ユーザーの「ビルドして配置」）**：`38dd1a4` の状態（未コミットは引き継ぎ文書と既存の未追跡ファイルのみ）で `-c Release -p:CopyToAmongUs=false` ビルド成功（0エラー、出力 `../wavecannon-name-20261209/deploy/`）。プロジェクトの `AmongUs` 設定とSteamの配置先が一致し、ゲームが起動していないことを確認してから、`TownOfHost-Shell.dll` のみをコピーした。SHA-256は `07369A0808DED199E53E20D08207E0F2870E7FD4314B8B64E5D36B1C3C94BDF6` で一致（置き換え前は `625975A7…E63F`）。記録は `../wavecannon-name-20261209-deployment.json`。ゲーム内確認は未実施。
+
+### ギムレットの突進不能：添付ログ取り込み復旧・修正案DM（2026-12-09・承認待ち）
+
+- 本人の資料不足DM画像から調査。保存済み依頼はClaude指定、報告はホストのみ突進できずその場で止まる（複数試合を連続テスト中）。未読添付1件を元スレッドで確認すると、画像ではなく936,234バイトのテキストログだった。旧512KB上限で読み飛ばされており、今回の添付には詳しい記録が存在した。先の会議報告の要約ログとは別。
+- 元添付はBot権限でスレッドと出所を照合して非公開のmanual-slash/gimlet-inspection-20261209へ読み取り。ドリル開始6回、時間切れ距離0.00が4回、壁停止1.97が1回、通常の時間切れ7.51が1回。個人名や部屋コードを含む生ログは外部AIへ送らず、所見は上記動作事実だけに限定。
+- コード上の経路：`Roles/Impostor/Gimlet.cs` のDashSpeedが毎回 `Main.NormalOptions.PlayerSpeedMod` を参照。これはホストの現在の個別オプションで、突進開始時のAllPlayerSpeed=MinSpeedをホスト自身へ同期すると低速値になる。`Modules/GameOptionsSender/PlayerGameOptionsSender.cs` のAmOwner分岐によるCurrentGameOptions差し替えと一致。ホストだけ距離がほぼ0になる経路を外部回帰テストで再現。
+- 元のClaudeに必要コードと個人情報を含まない動作事実を補足し、既存の制限付きプロバイダーを1回だけ実行。候補はGimlet.csの3箇所：dashSpeedフィールド追加、停止用速度にする前に計算値を保存、更新中は保存速度を使用。ゲストの既存の速度計算や壁判定・クールは維持する。現時点でこの差分を本体には適用していない。
+- 検証用 `../../gimlet-host-speed-20261209/` は小さな独立テスト構成で、既存Hamo44004の実役職/アダプター/スタブをリンクする。元コードはホスト同期/再突進の2件を再現（139成功・2失敗）、Claude候補ソースでは141件成功。Unity/通信は代替であり実ゲーム検証ではない。ログbaseline-tests.log/candidate-tests.log。初期の「別ホスト低速でも他プレイヤー速度を使う」要件は仕様外と判断し、ゲストの既存計算を維持する対照ケースへ訂正した。
+- Bot変更は `../../nightly-repair-command-20261125/discord_bridge.py`（4MB/件・最大2件の取り込み）、新 `log_evidence.py`（役職タグを優先する12,000字以内の抜粋）、`repair_worker.py`（ログ再切断を6,000→12,000字、型付き署名の安全な正規化）、関連3テスト/README、新単発復旧補助 `gimlet_review_20261209.py`。CDN/拡張子/リダイレクト禁止/実サイズ/伏せ字検査と編集権限は維持。Bot関連72件成功（gimlet-ingestion-tests-20261209.log）。
+- 前の失敗結果・受付を非公開のgimlet-reviewフォルダーへ保持し、既存の本人DMを本文一致・Bot送信者・対象URLで確認待ちの修正案へ編集。候補patch/result/SHAと承認ボタン/deliveryを登録、Discordで再取得確認。新しいDMの重複送信・新しいスレッド投稿はしていない。元受付IDを維持し、添付読み取り済み/所見を保存。最新確認時の承認はNoneで、まだ本体ビルド/配置/Gitはしていない。
+- TOH-ShellBOTのみ正常再起動、listener-recovery-20261209-013416.stdout.logにREADY/QUESTION_WATCH_READY、stderr空、BOT_DISCORD_READY確認。PID25608（最新値はlistener.pid）。次は本人が更新されたDMの「反映を許可」を押す。承認後に本体Release・回帰テスト・DLL配置・commit/pushを既存パイプラインで行う。現在のゲームDLLや会議/JackalDoll修正は維持。共通repoはcodex/mad-alternate、HEAD `78d7fc115205ec2f986726cd30ebe7b1bfa951ef`、正本追記以外のソース変更なし。
+
+### 会議修正のGit保存とジャッカルドール承認分の再開（2026-12-09）
+
+- 本人が、会議/チャット修正5ファイルを先にcommit/pushし、承認済みJackalDollを再開することを許可。`tests/GameplayHudUi.Tests` を再実行して223件成功（`../../meeting-save-tests-20261209.log`）。追加行に秘密情報の候補がないこと、差分5ファイル/インデックス空/元HEADとGitHub一致を確認し、5ファイルだけをcommit `939547704b71a5c42e2d2e5d49091ccda1eb7001`「会議チャットの送信待ち復旧と状態診断を追加」として保存。既存開発ブランチへの通常pushとGitHub HEAD一致を確認。docsの未コミット変更・未追跡は含めていない。記録 `../../nightly-repair-command-20261125/meeting-save-20261209.json`。
+- TOH-ShellBOTは作業競合を防ぐため一時停止。本人承認/最新受付/候補SHAと停止記録の全段階未実行を再照合し、専用の `../../nightly-repair-command-20261125/resume_jackal_20261209.py` から既存Application処理を再開。停止記録を消さず、元private/manual-slash内のoperator-recoveryフォルダーに前回記録と小さな承認入力スナップショットを保持。認証情報はコピーしない。各段階で元キューの承認も再検証し、元実行記録へ進捗を反映する。
+- 再開対象は `Roles/Neutral/JackalDoll.cs` の生存ジャッカル判定へ `JackalHadouHo` を加える承認済み1行だけ。会議修正commitを土台に適用し、Windows Release（CopyToAmongUs=false、ShellPlatform=Windows、no-incremental）成功。エラー0、警告20（Gitの改行警告を含む）。`tests/Stability.Runtime.Tests` 252件成功。ログは既存private/manual-slash内のoperator-recovery-1579811817260056606-1579889744530116748-20261209/apply-work-1579811817260056606-1579889744530116748/のbuild.log/test-0.log。
+- ゲーム停止を確認して、上記の今回生成DLLだけをcsproj/Steam manifestと一致する `C:/Program Files (x86)/Steam/steamapps/common/Among Us/BepInEx/plugins/TownOfHost-Shell.dll` へ配置。コピー元/配置先/実行記録のSHA-256が `b8e48d592f2b999227532a33e885b66f2b40fb1de12ae0d0260ece131e8edebb` で一致。会議修正5ファイルのSHAが保存前と同じことも再確認。直前の会議修正DLLは同実行フォルダーのprevious-TownOfHost-Shell.dllに保持。
+- JackalDollの1ファイルだけをcommit `78d7fc115205ec2f986726cd30ebe7b1bfa951ef` として保存し、開発ブランチへ通常push。親commitが会議修正9395477であること、変更範囲がRoles/Neutral/JackalDoll.csのみであることを確認。GitHubとローカルHEADの一致を独立に再取得確認。元の実行記録はcompleteでapplied/built/tested/deployed/pushedが全true、別途本人DMの完了通知もRECOVERY_COMPLETION_DM_SENT。main/タグ/Release公開・Android・sijimiBOTは変更なし。
+- 自分で作った停止マーカーだけ解除し、TOH-ShellBOTを通常再起動。listener-recovery-20261209-011206.stdout.logのREADY/QUESTION_WATCH_READY、stderr空、BOT_DISCORD_READYを確認。PID13800（最新値はlistener.pid）。現在はdocs/AI_HANDOFF.mdだけが追跡ファイルの未コミット変更で、既存未追跡を保持。
+- 次：本人による実ゲームでの会議チャット/コマンド復帰と、波動砲ジャッカル生存中のジャッカルドールの動作確認。ゲーム内検証は今回していない。停止時の古いDMより今回の完了DMと本節を優先する。承認済み差分は反映済みなので同じ候補を再適用しない。
+
+### ジャッカルドール承認後のOTHER_SOURCE_CHANGES停止確認（2026-12-09）
+
+- 本人の停止DM画像を受け読み取り調査。原因は、別作業の会議/チャット修正5ファイル（`Modules/BugReportRoundLog.cs`、`Modules/ChatManager.cs`、`Patches/ChatCommandPatch.cs`、`Patches/MeetingHudPatch.cs`、`tests/GameplayHudUi.Tests/BugReportTests.cs`）が未コミットだったこと。ステージ済みは0。既存の正本変更と未追跡も保持。これは承認差分以外を混ぜない安全停止で、ビルド失敗ではない。
+- 現在のSteam DLLのSHA-256が、先行の会議修正配置記録の `F87264ADFA16025CB45299596A8B17260628E38121C856DC26613FFFEDE3834E` と一致。会議修正は配置済み。下の古い未配置表記より最新の配置記録を優先する。
+- 非公開の最新JackalDoll受付/結果/候補SHAと本人承認の一致を確認。候補は `Roles/Neutral/JackalDoll.cs` 1ファイル1行で、生存ジャッカル判定へ `JackalHadouHo` を追加するもの。会議修正とはファイルが重ならず、現在の作業ツリーへの `git apply --check --ignore-space-change` 成功。未適用。停止記録のapplied/built/tested/deployed/pushedはいずれもfalse、commitなし。
+- 今回はソース反映・ビルド・配置・Git状態変更をしていない。AGENTSの承認例外はJackalDoll候補だけを対象とするため、会議修正を別途無許可でcommit/pushしない。次は会議修正5ファイルのGit保存/通常pushの許可を得てから、承認済みJackalDollを再開する。停止済みジョブはボタン重複で自動再実行しない仕様なので、再開時は既存停止記録と承認SHAを照合して扱い、過去のDLLや停止状態を完成扱いにしない。
+- ブランチ `codex/mad-alternate`、HEAD `410b8961a1244e75a0b2f0ffffc70906310fe09f` を維持。引き継ぎメモ以外は変更なし。
+
+### 会議中にコマンドの返事が出ない・左上の人のチャットに会議情報が重なる（2026-12-09・保存/統合配置済み、経緯）
+
+- **配置（ユーザーの「ビルドして配置」）**：HEAD `410b896`（TOH-ShellBOTの承認済み候補コミットを含む）＋下記の未コミット変更で `-c Release -p:CopyToAmongUs=false` ビルド成功（0エラー、出力 `../chat-unblock-20261209/deploy/`、ログ `../chat-unblock-20261209-deploy-build.log`）。プロジェクトの `AmongUs` 設定とSteamの配置先が一致し、ゲームが起動していないことを確認してから、`TownOfHost-Shell.dll` のみをコピーした。SHA-256は `F87264ADFA16025CB45299596A8B17260628E38121C856DC26613FFFEDE3834E` で一致。置き換え前は `B42291D6…3850` で、前回の通常版 `508941A9…` ではなかった（BOTの自動配置と思われる。BOT側が直前DLLを保持する仕様）。記録は `../chat-unblock-20261209-deployment.json`。ゲーム内確認は未実施。
+
+- 報告（v2.2.7・ゲーム内報告）：「ある会議から、会議コメントが他の文字に被って見えにくい。コマンドが使えない」。添付の報告用ログは、ファイル名と行番号のみ（本文なし）で、ホストのもの（`PlayerGameOptionsSender.cs:431` がホストだけで出る）。会議3回目の直後に `ClientPatch.cs:236`（送信過多の警告）が出ているだけで、原因を示すエラーはなかった。報告用ログは仕様上、MODの警告とエラーの位置しか記録せず、Harmonyの例外は記録されない。
+- 原因の推定（確定ではない）：会議開始時、`MeetingHudPatch.StartPatch.Prefix` で `DoBlockChat`/`BlockSendName`/`MeetingStates.Sending` を立て、Postfix末尾のLateTaskで3秒後にシステムメッセージの送信を再開し、7秒後に `RpcMeetingColorName()` で全員の名前を普通に戻している。左上の人（生存者の中で最小PlayerId）の名前には、バニラ向けに「Day.○ / ★会議理由」（`UtilsNotifyRoles` の Minfo）を載せていて、7秒後の戻しで外れる。Postfixの途中で例外が出ると、この2つのLateTaskが作られず、会議中ずっとコマンドの返事が出ず、左上の人の名前に会議情報が残り、その人のチャットで本文に重なる。報告の2つの症状と一致する。
+- 変更（ユーザー指示「全部して」。重なり対策は「数秒後に名前から外す」を選択されたが、既存の7秒後の戻しがそれに当たるため、戻しが飛んだ場合の保険を追加した）：
+  - `Patches/MeetingHudPatch.cs`：Prefixで、ホストだけ会議ごとの見張り（10秒後）を予約。その会議中にまだ送信待ちなら解除し、名前の戻しが未実施なら `RpcMeetingColorName()` を実行し、Warnと報告用ログを残す。StartPatchにFinalizerを追加し、例外の型名を報告用ログ、本文を通常ログへ記録（例外の伝播は変えない）。通常の3秒/7秒処理にも記録を追加。
+  - `Modules/ChatManager.cs`：ホスト死亡時（制限モード）の送信処理を try/catch/finally にした。失敗しても `IsForceSend` を戻し、ホストの `Die` を実行し、`SerializeMessageCount` の釣り合いを保つ。以前は途中失敗で `IsForceSend` が残り、ホストのチャットとコマンドが止まり続ける作りだった。
+  - `Patches/ChatCommandPatch.cs`：状態だけの `ChatCommands.ChatStateCode()`（会議中/ホスト/生存/送信待ち/名前待ち/送信中/待ち件数/MegCount）を追加。コマンド入力時・受信時・`IsForceSend` でホストのチャットを止めた時・送信上限（MegCount 50）に達した時（一度だけ）に記録。
+  - `Modules/BugReportRoundLog.cs`：`Note(eventCode)` を追加。許可文字以外を落とし、120文字に制限。本文・名前・パスは入れない前提の固定コード用。
+  - `tests/GameplayHudUi.Tests/BugReportTests.cs`：Noteの無害化と試合終了後の停止のテストを1件追加。
+- 確認：`dotnet build TownOfHost.csproj -c Release -p:CopyToAmongUs=false` 成功（0エラー、出力 `../chat-unblock-20261209/build/`、ログ `../chat-unblock-20261209-build.log`）。`dotnet run --project tests/GameplayHudUi.Tests` 223件成功。その後、挿入した行の改行をCRLFに揃えた（中身は変更なし）。
+- 未検証：実機での見張りの発動、Finalizerの記録、バニラの人の画面での名前の戻り。元の例外の正体（どの行で落ちたか）は未特定で、次の報告の `meeting_start_error <型名>` と、ホストの `LogOutput.log` の「会議開始処理で例外」で特定する。当初の未配置/Git未操作という状態は更新済み。現在の保存と統合DLLの配置結果は先頭の再開完了節を参照。
+
+### TOH-ShellBOT：会議バグのsource_context_missing調査（2026-12-09）
+
+- 本人が0:00の失敗DM画像を提示。保存済み「会議のバグ」受付はClaude指定の修正依頼。症状は死体報告後に会議コメントが他の文字と重なり、コマンドが使えないというもの。既にgame_contextへの回答があったが、詳細不明・ログを確認してほしいという内容で、再開後も失敗していた。過去の追加要求の具体名は未保存なので、INVALID_SOURCE_SELECTION_SYMBOLや最終不足理由の全容は再現できない。
+- 読み取り再構成で、初期8資料がエラー箇所と周辺ファイルで埋まり、ChatControlPatch/ChatCommandPatch/MeetingHudPatchが欠けることを確認。添付は `Modules/BugReportRoundLog.cs` が記録する時刻・エラーのファイル/行番号だけの要約で、例外本文・スタックトレースは元から含まれない。現PCのゲームログは12/7の別件のみで、今回の実ゲーム原因は未確定。エラー行だけから原因を断定しない。
+- 修正はrepo外 `../../nightly-repair-command-20261125/repair_worker.py`・`repair_command.py`・`question_followup.py`・`test_repair_worker.py`・README。チャット症状ではChatControl/ChatCommand/ChatManager/ChatBubbleを、会議症状ならMeetingHudも優先する。受付の固定末尾「モデレーターがゲーム内チャットから報告」は症状分類から除外。明示要求の抜粋を汎用チャット抜粋やログ位置より優先。ファイル8/個別24,000字/総192,000字、パスと秘密情報検査、候補だけの編集権限は維持。
+- 次回の推論から各ラウンドに `source-context-manifest.json` を保存し、提供パス・文字数・抜粋フラグ・検証済み要求だけを記録。報告本文・生のモデル出力・不正指定や秘密情報は含めない。要約だけの添付をプロンプトへ明示し、会議チャット症状でsource_context_missingとなったときは `meeting_chat_evidence` の具体的な固定質問に分岐。直前の質問種別を回答受付へ引き継ぎ、同じ質問を繰り返さない。情報が増えなければruntime_evidence_missingとして停止し、未確認のゲーム修正を作らない。
+- 検証：回帰7件追加。資料/質問/回答再開/Discord受付68件＋共用コンテキストを使う新役職側15件＝83件成功。ログは `meeting-context-tests-20261209.log` と `meeting-shared-context-tests-20261209.log`。実報告の再構成で必要5ファイルを含む8資料84,117字、要約判定True、具体質問への分岐を確認。実Claudeの再実行はしておらず、ゲーム修正候補は未生成。
+- 稼働：実行中CLI/未完了の承認反映ジョブが無いことを確認し、TOH-ShellBOTのみ正常再起動。`listener-recovery-20261209-001102.stdout.log` にREADY/QUESTION_WATCH_READY、stderr空、PID39136（最新値はlistener.pid）。sijimiBOTは変更/停止していない。
+- 既存最新受付と失敗結果の一致を確認し、既存questionコマンドから「会議のバグ」元スレッドへ追加確認1件を送信、QUESTION_SENT確認。内容は重なった表示（画像が無ければ文章可）、使えなかったコマンドと入力/送信のどちらか、ホスト/参加者の範囲、可能なら個人情報を除いた例外部分。全ログの公開を求めない。質問監視は `waiting / meeting_chat_evidence / claude` を確認。受付IDを変えたり古い失敗DMを削除したりしていない。
+- 次：元スレッドの回答へ👍→同じClaudeで自動再開。コマンドの再実行は不要。候補ができた場合も本人の承認前には反映しない。今回ゲームソース/ビルド/DLL配置/Git操作/公開はなし。共通repoは `codex/mad-alternate`、HEAD `410b8961a1244e75a0b2f0ffffc70906310fe09f`。この正本のみ追記し、既存の未コミットメモと未追跡ファイルを保持した。
+
+- 2026-12-08 仕様照会：パワフルを `Roles/AddOns/Common/Buff/Powerful.cs`・`Roles/Core/CustomRoleManager.cs`・`Resources/string.csv` で読み取り確認。キル可能役職向け属性で通常キルのKillPowerを1→2にする。KillPower以下の防御ではなく、KillPower以上のGuardPowerで防ぐため、防御力1を貫通し2以上は防御可能。キルク短縮/連続キルの追加ではない。コード変更・ビルド・配置・Git操作なし。HEAD `410b896`、既存変更保持。
+
+### sijimiBOT：配信通知コマンドが候補に出ない報告への対応（2026-12-08）
+
+- 本人は `/配信通知設定` が候補に出ないと回答。読み取り調査で、Bot稼働/グローバル3コマンド/既定導入scopeのbot・applications.commandsは正常、元の設定サーバーで本人は管理者、一方サーバー専用登録は0件と確認。利用端末の候補画面は見ていないため、グローバル表示キャッシュだけが原因とは断定しない。
+- `../../sijimi-next-match-20261206/stream_notifications.py` に `register_scope` を追加し、グローバルに加えて参加済み各サーバーへ個別upsert。サーバー用にはDM/installation contextを除外、本人限定・管理者用の初期権限は維持。`next_match_bot.py` は新サーバー参加時も個別登録する。既存コマンドの一括sync/削除はせず、同名の別機能は上書きしない。既存のglobal fallbackで同じコマンドハンドラーを使用する。
+- `test_stream_notifications.py` に、サーバー用パラメータ・既存機能保護・同名衝突拒否・既存/主サーバーの重複排除を追加。全52テスト成功（ログは同ディレクトリstream-tests-20261208.log）。READMEにも対応を記録。
+- 同専用Botだけをnonce付き停止マーカーで正常終了→同じ設定で隠しウィンドウ再起動。実Discord APIから参加済み5/5サーバーすべてに3コマンドと権限8（管理者）があることを再取得確認。stdoutのLIVE_GUILD_COMMANDS_READY×5/LIVE_COMMANDS_READY/READY、stderr空、PID41768（最新値はlistener.pid）。配信通知の設定・投稿・メンション・認証情報は変更していない。
+- 次：本人にDiscordを再読み込みし、sijimiBOTのいるサーバー内でコマンド候補を再確認してもらう。まだ出ない場合は使用中サーバー/チャンネルのアプリコマンド権限とアプリ統合権限を調査する。サーバー側登録完了と、端末での候補表示・実操作成功は区別する。
+- 本体は開始時HEAD `410b8961a1244e75a0b2f0ffffc70906310fe09f`・ブランチ `codex/mad-alternate`。この正本だけ追記し、既存の未コミットメモ・未追跡ファイルを保持。ゲームソース/DLL・Git commit/push・公開は操作していない。
+
+### sijimiBOT：通知先を選べるYouTube配信開始・終了通知（2026-12-08）
+
+- 依頼：画像のような配信通知をsijimiBOTへ追加し、コマンドで置き先を選べるようにする。追加指示で文面は独自にし、本人が「YouTubeの配信開始・終了を自動検知」を選択。TOH-ShellBOTとは別機能。
+- 作業対象は `../../sijimi-next-match-20261206/`。新規 `stream_notifications.py`（コマンド/通知/永続化）、`youtube_live.py`（公式読み取りAPI/既存DPAPI連携）、`test_stream_notifications.py`、`test_youtube_live.py`。変更 `next_match_bot.py`（起動・終了の接続）、`README-ja.md`。ゲームソース/DLL、元のDocumentsのBot本体、TOH-ShellBOT、Androidは変更していない。
+- 登録済みコマンド：`/配信通知設定 チャンネル:<テキストチャンネル> 通知ロール:<任意ロール>`、`/配信通知停止`、`/配信通知状態`。本人ID限定、Discord初期権限は管理者・DM不可。Bot参加済みサーバーの中から同一サーバーの通知先を選ぶ。開始時だけ指定ロールへ通知し、everyone・アプリ管理ロールは拒否。終了はメンションなし。個別upsertのみで既存コマンドを削除しない。
+- 開始は「しじみの配信、はじまります！」「今日も一緒に楽しもう。気軽に遊びに来てね！」、終了は「今日の配信はここまで！」「遊びに来てくれてありがとう。また次の配信で会いましょう！」という独自文。開始時は公開タイトル・サムネイル・視聴ボタン、終了時は配信ページへのボタン。タイトルから無関係なメンションは発生させない。
+- Shellの既存Windowsユーザー保護済みYouTube連携をメモリ内で利用し、同じyoutube.readonlyの範囲で約60秒ごとに確認。ゲームの認証ファイルや設定は書き換えず、Bot用の平文キーを作らない。公開/liveだけ開始通知し、予約・テスト・非公開・限定公開は対象外。開始投稿済みIDのactualEndTimeが確認できたときだけ終了通知する。API失敗/空の一覧/認証切れは終了扱いにしない。異常時は10分待機。アカウント切替・ゲームでの連携解除は通知を停止する。
+- 既存queue.sqliteへ通知設定と配信ID/開始終了/送信予約だけを保存。重複・送信不明時の再投稿を抑止し、同じBotのフッターと履歴から照合する。同じ設定の再保存は重複通知せず、通知先変更後に旧配信の終了だけを新しい場所へ送らない。ゲーム参加通知の登録・表・パネルは保持。
+- 検証：Python49件（既存参加通知25＋配信通知17＋認証/API境界7）全成功、ログ `../../sijimi-next-match-20261206/stream-tests-20261208.log`。本人環境で既存YouTube連携の読み取り/更新・アカウント照合・配信状態取得成功。秘密情報は出力していない。実際のDiscord開始/終了投稿・メンションは未試験。
+- 稼働：以前の専用リスナーは停止していたため、既存の起動スクリプトで新コードを隠しウィンドウ起動。16:41 JSTに `listener.stdout.log` のLIVE_COMMANDS_READY/READY、stderr空を確認（PID42028、最新値はlistener.pid）。Discordから3コマンド・管理者権限/DM不可・必須チャンネル型7/任意ロール型8を再取得して確認。通知先設定0・配信送信予約0、既存参加通知表ありを確認。テスト投稿や勝手な通知先指定はしていない。
+- 次：本人がサーバー内で `/配信通知設定` を実行し通知先を選ぶ。必要なら通知ロールも指定。現在すでに公開配信中なら設定後の次回確認で開始通知する。結果と終了通知を実運用で確認する。PCと専用リスナーの稼働が必要。PC再起動後の自動起動は従来どおり未設定。
+- 本タスク開始時は `codex/mad-alternate`、HEAD `410b8961a1244e75a0b2f0ffffc70906310fe09f`（先の承認候補をBotがcommitした後）。既存docsの未コミット変更と `Claude outputs/`・キャリアー調査メモ・Android診断スクリプトを保持。このrepoでは本メモだけ追記し、今回Git commit/push/正式公開はしていない。
+
+### TOH-ShellBOT：承認後の反映・DLL配置・Git保存を自動化（2026-12-08）
+
+- ユーザーの「BOTの仕様を変更して」に対応。`/修正` と `/実装` の本人DMの「反映を許可」を、承認記録だけでなく承認済み差分の反映→Windows Releaseビルド→回帰テスト→DLL配置→対象ファイルだけcommit→既存開発ブランチへ通常push→結果DMまで進む仕組みに変更。候補生成AIに自由なコマンド実行権限は付けていない。
+- 変更はrepo外の `../../nightly-repair-command-20261125/`：新規 `approved_application.py`・`test_approved_application.py`、変更 `discord_bridge.py`・`repair_result.py`・`question_followup.py`・`test_repair_review.py`・`README-ja.md`。既存AGENTSの承認例外の範囲に従い、main/tag/Releaseは対象外。
+- 実行前に最新受付・本人承認・patch/result SHA-256を再照合。ソース/インデックスに別作業の変更、未知の未追跡ビルド入力、ローカルとGitHubのHEAD不一致があれば停止。既存docsのMarkdown変更は保持しcommitに混ぜない。承認後の処理は直列化し、質問回答からの候補再開も反映作業中は待機。別AIから同じソースを同時編集しないこと。
+- `CopyToAmongUs=false` のWindows Releaseが成功し、既存Stability回帰テストと変更ソース参照テストが成功してから配置。csprojとSteam manifestを照合し、ゲーム起動中は待機DM→終了後続行。今回生成した `TownOfHost-Shell.dll` のみを配置し、直前DLL1個をprivate実行フォルダーに保持、配置SHA-256照合。失敗時に過去DLLを代わりに配置せず、変更のreset/stashも行わない。
+- 新しい実行記録 `manual-slash/apply-<thread>-<receipt>.json` と専用ログで完了段階を保持する。重複クリックは再実行しない。Bot再起動時の途中ジョブは停止・DM通知とし、自動で再適用しない。過去の承認は起動だけでは実行しないが、本人が最新の同じ承認ボタンを再度押せば新方式の受付を1回だけ作れる。
+- 提案の「作成完了」タグは従来どおり承認時なので、DLL配置済みとは限らない。結果DMの「DLL配置：完了」とpush結果で判断する。実行後はこの正本に追記し、その追記は他作業と混ざらないよう未コミットのまま残す。
+- 検証：Bot全体137件の初回実行で、新役職用の未存在ディレクトリをリンク検査が誤拒否する1件を検出し修正。関連28件（自動処理16＋承認12）を再実行し全成功、その他既存111件も初回に成功。テストでは一時Gitのみ使用し、ビルド/ゲームDLL/ネットワークpushは仮実装。別ソース・ステージ済み変更・未追跡C#・承認改変・重複・Bot再起動・ビルド/テスト失敗・ゲーム待機・push不明時を検証。ログ `../../nightly-repair-command-20261125/approval-tests-20261208.log`。
+- 実ゲームDLLの配置・本体への候補反映・本体Git commit/pushは今回していない。既存のインテンショナー承認を自動リプレイしていない。共通repoは `codex/mad-alternate`、HEAD `9358bdbeadbea542f29a6932a03fd5629c8b43d5`。ゲームソースは開始時にHEADと一致、既存未追跡 `Claude outputs/`・キャリアー調査メモ・Android診断スクリプトを保持。この正本だけを追記。
+- 稼働反映：旧Botがアイドルであることを確認し、自分で作成したnonce付き停止マーカーで正常終了→同じ本人設定・暗号化認証情報で再接続。`listener-recovery-20261208-161300.stdout.log` のROLE_IDEA_COMMAND_READY/READY/QUESTION_WATCH_READY、stderr空、起動スクリプトのBOT_DISCORD_READYを確認。現在PID45488（最新値はlistener.pid）。本人環境のゲームプロセス検査も正常。夜間タスク・認証情報・公開範囲は変更していない。
+- 次：本人が最新DMの承認ボタンをもう一度押し、実候補の通し実行を確認する。ゲーム内動作確認は別途必要。失敗/途中停止の場合は実行記録と現在のGit/DLLを照合し、二重適用せず担当AIが続きを判断する。
+
+### キャリアー試験版を削除（2026-12-08・ユーザー判断で中止・未コミット）
+
+- ユーザー判断で、死体運搬（キャリアー）とヴァルチャーで食べた死体を消す案は「一旦あきらめる」ことになった。試験役職 `CarrierTrial`（キャリアー（試験版））と試験コマンド `/carriermeeting`・`/carrierstartrpc` を削除した。この節より下のキャリアー関連の記録は経緯として残しているだけで、コードはもうrepoに無い。
+- 結論の要点：既存の死体はクライアントごとのローカル物で、バニラに消す/動かすRPCは無い。会議開始RPCだけでは消えない（実機で確認）。消せるのは本物の会議か、MOD導入者だけのカスタムRPC。死体を出さずに殺す `DeadBodyEraser.KillWithoutBody`（Exiled方式）は自分でキルする役職にしか使えず、既存の死体を食べるヴァルチャーには使えない。バスカー方式（生きたまま守護天使化）は死体を作らないだけなので同じく不可。詳しくは `docs/CARRIER-REVIVE-PROBE-ja.md`（未追跡のまま残置）。
+- 戻した追跡ファイル（HEAD `9358bdb` と同一になった）：`Helpers/CustomRolesHelper.cs`、`Patches/PlayerContorols/MurderPatch.cs`、`Resources/string.csv`、`Roles/Core/CustomRoleManager.cs`（ID397は未使用に戻った）、`TownOfHost.csproj`（CarrierProbe構成を削除）。削除した未追跡フォルダー：`Development/CarrierProbe/`、`tests/CarrierProbe.Tests/`。
+- 復元用バックアップ：`../carrier-probe-20261207/source-backup-before-removal/`（`tracked-changes.patch`、`CarrierProbe/`、`CarrierProbe.Tests/`、削除前の `AI_HANDOFF.md` と調査メモ）。`git apply` とフォルダーのコピーで戻せる。
+- 確認：削除後に参照の残りが docs 以外に無いことを確認。`dotnet build TownOfHost.csproj -c Release -p:CopyToAmongUs=false` 成功（警告19、エラー0、出力 `../carrier-probe-20261207/after-removal-release-check/`、ログ `after-removal-build.log`）。ゲーム内の動作確認はしていない。
+- **通常版を配置済み（ユーザーの「ビルドして配置」）**：削除後の状態で `-c Release -p:CopyToAmongUs=false` ビルド成功（0エラー、出力 `../normal-redeploy-20261208/`、ログ `../normal-redeploy-20261208.log`）。プロジェクトの `AmongUs` 設定とSteamの配置先が一致し、ゲームが起動していないことを確認してから、`TownOfHost-Shell.dll` だけを `C:/Program Files (x86)/Steam/steamapps/common/Among Us/BepInEx/plugins/` へコピー。SHA-256 `508941A9A0D67C063F51D39D6E3D3B9920FCCEF46A50D1F5745294B7CCAB7CAB` が一致（置き換え前は試験版 start-rpc `8D25327C…9F1A`）。記録は `../normal-redeploy-20261208-deployment.json`。ゲーム内での起動確認は未実施。Git操作はしていない。`Claude outputs/` と `tools/Build-AndroidDiagnostic.ps1` は触っていない。
+
+### TOH-ShellBOT /実装 のsource_context_missing対策（2026-12-08・ゲーム変更なし）
+
+- インテンショナーの実装依頼は受付/Claude認証/CLI処理まで進んだが、source_context_missingで失敗していた。今回の不足シンボルの具体名は保存されていない。送信資料を実際に組み立て直すと、固定4例が中心で、ニュートラル共存勝利・自動キル・Phantom APIの必要資料が未提供、追加読み取りも不可だった。
+- 修正はこのrepo外の `../../nightly-repair-command-20261125/implementation_worker.py`、`discord_bridge.py`、`test_implementation_worker.py`、Bot README。共通インターフェースと仕様に応じたOpportunist/Victim/IUsePhantomButtonをread-only参照へ追加。実ソースでCarrierTrial ID397が使用済み一覧に入ることを確認（#if行で解析から抜けていた）。翻訳には実ヘッダー/末尾を提供し、非連続な参考行の途中切断も避ける。
+- 新しいgenerate_implementationでは、モデルがpath/symbolをcatalogから要求して追加ソースを受け取れる。1回4件、最大3回の推論、追加資料の総量/既存のファイル上限を維持。path traversal・曖昧なパス・秘密情報・reparse等の拒否は維持。追加の参照はread-onlyであり、候補が編集できる範囲は従来の登録5ファイル＋新役職1つのまま。AIのツール操作は禁止したまま。低レベルgenerateと修正コマンドの調査フローは変更していない。
+- Bot全体のオフラインテスト121件成功（今回7件追加）。実際のClaudeへ今回の依頼を再送しての候補作成は行っていないため、実装案が完成したとは扱わない。ユーザーに元スレッドで /実装 とAI選択の再実行を依頼。こちらから追加DM/スレッド投稿・未承認のゲーム適用・ビルド・DLL配置・Git操作はしていない。
+- 受付Botを正常終了して新コードで起動し、`listener-recovery-20261208-081623.stdout.log` にROLE_IDEA_COMMAND_READY/READY /修正 /実装/QUESTION_WATCH_READY、stderr空を確認。PIDはBotフォルダーのlistener.pidを参照。再起動の停止指定は作成したnonce一致のマーカーだけ解除。夜間の自動修正タスク・設定・トークン・本人限定条件は変更していない。
+- 本repoは引き継ぎメモ追記のみ。ブランチ `codex/mad-alternate`、HEAD `9358bdbeadbea542f29a6932a03fd5629c8b43d5`、Claudeのキャリアー試験を含む既存変更/未追跡は保持。今回のBot修正はゲーム側のキャリアー作業とは別。失敗が再発したら、最新受付の状態と要求した参照の段階を確認し、単に同じAI入力を繰り返さない。
+
+### TOH-ShellBOT /実装 の無応答を復旧（2026-12-08・ゲーム変更なし）
+
+- Discordで `/実装` が「アプリケーションが応答しませんでした」と表示された報告に対応。受付プロセスが停止しており、本人用の排他ロックも未使用、今回の依頼は未保存。旧起動先 `C:/Users/Owner/Downloads/TOH-Shell-NightlyRepair` も存在しない。夜間の自動修正タスクは従来からDisabledで、今回も有効化していない。
+- 本体とは別の `../../nightly-repair-command-20261125/` に `Start-TOH-ShellBOT.ps1` を追加（このrepoから2つ上が共有作業ルート）。既存の `../../dm-approval-required-20261024/nightly/` と既存Python 3.13/discordを使い、コアのコピー/新規クローンなしで手動コマンド受付だけを隠しウィンドウで起動。本人の既存設定/暗号化認証情報を維持し、停止マーカーがあれば勝手に解除せず停止。起動中は二重起動せず、READYまで確認する。
+- Codexの制限環境ではKnownFolderがアプリのサンドボックス先になるため、通常の本人環境で既存privateストレージ一致を確認してから起動した。新しいトークンや設定は作っていない。起動スクリプトは07:58:31 JSTのプロセス起動後に `BOT_DISCORD_READY`、再実行で `BOT_ALREADY_RUNNING` を返し、別の呼出しでもプロセス継続を確認。現在のPIDは同ディレクトリlistener.pid。ログは `listener-recovery-20261208-075831.stdout.log`（ROLE_IDEA_COMMAND_READY×2、READY /修正 /実装、QUESTION_WATCH_READY）、stderr空。
+- 既存の受付/本人確認/質問監視の40件をオフラインで再実行し成功（UTF-8モード）。初回はcp932のテスト文字読み取りエラー1件があったが、UTF-8実行で解消。実コマンドの受付完了/候補生成の通し確認は本人の再送待ち。こちらからテスト投稿・DM送信・AI依頼の再送は行っていない。
+- 本人に、元の役職提案スレッドで `/実装` とAI選択を再送してもらう。今回の失敗分は保存されておらず自動リトライしていない。PC再起動後は受付Botも起動が必要で、Windows自動起動設定は今回は追加していない。詳細はBot側READMEの2026-12-08復旧節を参照。
+- ゲームのソース/DLL/キャリアー試験実装（Claudeの新しい /carriermeeting /carrierstartrpc を含む）は読み取りのみで変更していない。本repoの変更は本メモの追記のみ。ブランチ `codex/mad-alternate`・HEAD `9358bdbeadbea542f29a6932a03fd5629c8b43d5`、先行の未コミット/未追跡は保持。Git状態変更操作・公開なし。秘密情報は記録していない。
+
+
+### キャリアー試験版：会議開始の通信だけを送る試験コマンド（2026-12-08・未コミット・未配置）
+
+- 経緯：ユーザーが「会議を内部だけで」「通信だけ送る」を提案。既存の `/cmd cm`（送信者にStartMeetingを再送）は前回会議の `reporternetid/targetid` を使い、試合ごとにリセットされないため会議前は使えない。少人数部屋では初手会議で暗転するため、会議なしで試せる専用コマンドを追加。
+- 追加（CarrierProbe構成のみ）：`Development/CarrierProbe/StartMeetingRpcProbe.cs`。ホスト専用 `/carrierstartrpc [ID]`。非公開オンラインのホスト・タスクフェイズのみ。指定したホスト以外の1人のクライアントにだけ、ホストのPlayerControlから `RpcCalls.StartMeeting`（対象 byte.MaxValue＝死体なし）を送る。MeetingHudは作らない。ID省略時は参加者IDを一覧表示。
+- ビルド：`../carrier-probe-20261207/start-rpc/TownOfHost-Shell.dll`（エラー0、SHA-256 `8D25327CA0AFC01AF61EE1A9CFB40B13AE03F0CFD1EAAEA77118BBF2774C9F1A`、`/carriermeeting`・運搬試験も含む、ログ `start-rpc-build.log`）。通常Releaseを `start-rpc-release-check/` にビルドし、試験コマンドが含まれないことを確認。`tests/CarrierProbe.Tests` 192件成功。**ユーザーの「配置して」で、Among Us終了を確認してSteamへ配置済み（SHA-256一致、記録 `../carrier-probe-20261207/start-rpc-deployment.json`）。配置前は `fast-meeting` 版 `749B5682…17F6`（同フォルダーに保存品）。通常版へ戻すときは `C:/Users/Owner/Downloads/TOH-Shell-配置待ち/2026-12-06-最新統合（通知連携＋修正）/TownOfHost-Shell.dll`（`4FC4AB10…36DB`）を戻す。**
+- **未確認**：受信側で死体が消えるか、演出、操作停止の有無、`/cmd fm` での復帰。
+- **実機結果（2026-12-08、ユーザー報告）**：`/carrierstartrpc 1`（参加者「あ」）で、受信側に会議の演出は出ず、死体は消えず、操作は可能だった。MOD側の受信処理（`Modules/RPC.cs` の StartMeeting はログとボタン回数の調整のみ、`NaturalDisastersPatch` は災害モード時のみ遮断）はこの通信を止めていない。結論：会議開始RPCだけでは、受信側は会議を始めず、死体も片付けない。死体の片付けには会議本体（MeetingHud）を伴う本物の会議が必要と判断。「内部だけの会議」案はここで打ち切り、次は `/carriermeeting`（本物の会議を一瞬開いて閉じる）の実機確認。受信側で会議開始待ちの状態が残っている可能性があるため、この試合は破棄し、次の試合で次の試験を行う。手順は `docs/CARRIER-REVIVE-PROBE-ja.md` の「会議開始の通信だけを1人に送る」。
+
+### キャリアー試験版：会議を一瞬開いて閉じる試験コマンド（2026-12-07・未コミット・未配置）
+
+- 経緯：既存の死体は各クライアントのローカル物体で、vanillaには削除・移動のRPCがない（下記の調査）。ユーザー提案（TOH-Lが検討中の方式）で、会議開始で全員の死体が消える仕組みを使う案を試す。運ばない死体は後で全部置き直す前提。まず「一瞬会議」だけを測る。
+- 追加（CarrierProbe構成のみ）：`Development/CarrierProbe/FastMeetingSequence.cs`（ゲーム非依存の手順。会議画面→導入演出終了＋指定秒→閉じる→タスク復帰の時刻を記録、各段階にタイムアウト、閉じる処理は1回だけ）、`Development/CarrierProbe/FastMeetingProbe.cs`（ホスト専用コマンド `/carriermeeting [0～5秒]`。開始は `/cmd fm` と同じ `ExReportDeadBody(host, null, false, "MI.force")`、終了は `Moderator.HandleMeetingSkip`（`/ms`）をリフレクションで呼ぶ。導入演出の判定は `(int)MeetingHud.Instance.state != 0`）。テスト `tests/CarrierProbe.Tests` に14件追加し、計192件成功。
+- ビルド：CarrierProbe構成 `../carrier-probe-20261207/fast-meeting/TownOfHost-Shell.dll`（エラー0、SHA-256 `749B568277A9D7D0EBFDC2C8068AFF0ECF809B81888D6FC8E05AC704860F17F6`、ログ `fast-meeting-build.log`）。通常Releaseを `fast-meeting-release-check/` にビルドし、試験コマンドの型・文字列が含まれないことを確認（CarrierTrialの文字列は従来どおり翻訳リソースのみ）。**ユーザーの「配置して」で、Among Us終了を確認してSteamへ配置済み（SHA-256一致、記録 `../carrier-probe-20261207/fast-meeting-deployment.json`）。配置前は試験版 mode-diagnostic（`EB46BC27…EC42`、同フォルダーに保存品あり）。通常版へ戻すときは `C:/Users/Owner/Downloads/TOH-Shell-配置待ち/2026-12-06-最新統合（通知連携＋修正）/TownOfHost-Shell.dll`（`4FC4AB10…36DB`）を戻す。** 既存の試験実装（運搬・ペット切替・通報操作）は変更していない。
+- 手順と見るべき点は `docs/CARRIER-REVIVE-PROBE-ja.md` の「試験：会議を一瞬開いて閉じる」。**未確認**：参加者の画面で死体が消えるか、会議・追放画面の見え方、集合地点への移動、暗転、クールタイム・日数・ホストのボタン回数への影響。
+
+### キャリアー試験版：旧死体が消えない原因の調査（2026-12-07・コード変更なし）
+
+- 引き継ぎ：実機3回とも `OLD_BODY_REMAINS`（本人・ホストとも旧死体が残る）。課題は旧死体を全員の画面で正しく処理する方法。同条件の再試験は行わない方針。
+- 調査：ゲーム本体のinterop（`BepInEx/interop/Assembly-CSharp.dll`）のメタデータを読み取り専用で確認。`DeadBody` のメソッドは位置・通報状態・クリック・描画の参照のみで、ネットワーク同期の仕組みがない。死体は各クライアントがキルを受け取った時に自分で生成するローカルの物体。既存の死体を削除・移動するvanillaのRPCは存在しない。消える経路は会議開始と、`ViperDeadBody`（`ViperRole.KillAnimSpecialSetup` → `SetupViperInfo` で生成時に溶解タイマーを設定、以後 `FixedUpdate` で各クライアントが進める）だけで、既存の通常死体に後から適用できない。
+- 結論：現行の「一時Revive→再Murder」では、vanilla参加者（MODなし・スマホ等）の旧死体は条件を変えても消せない。MOD導入済みのホストでも、現コードは旧死体を消す処理を持たないため残る。3回の結果はこの仕組みと一致。
+- 可能な処理：MOD導入者のクライアントには独自RPCで各自の死体を移動・削除させられる（各自の死体はもともと各自のローカル物体なので、見かけの偽装ではなく正しい処理）。vanilla参加者の旧死体は次の会議まで残る。この場合、Revive/再Murderは不要になり、全員MODの部屋でだけ「死体そのものを運ぶ」方式が成立する。
+- 現在の未コミット試験実装（`Development/CarrierProbe/`、`tests/CarrierProbe.Tests/`、CarrierProbe構成の差分）は変更していない。方針（全員MOD限定にするか等）をユーザーに確認中。
+
+### Claudeへ作業を引き継ぐ（2026-12-07・最終確認）
+
+- ユーザーが容量/利用量の都合で一旦Claudeへ移行するため、新しいゲーム実装はここで止め、同じ共通開発元をそのまま使う。新規クローン/作業コピー/バックアップ/ZIPは作らない。こちらから外部AIを起動・操作したりデータ送信したりしていない。
+- 最終確認：ブランチ `codex/mad-alternate`、HEAD `9358bdbeadbea542f29a6932a03fd5629c8b43d5`。変更済みは `Helpers/CustomRolesHelper.cs`、`Patches/PlayerContorols/MurderPatch.cs`、`Resources/string.csv`、`Roles/Core/CustomRoleManager.cs`、`TownOfHost.csproj`、本メモ。未追跡は `Development/CarrierProbe/`、`docs/CARRIER-REVIVE-PROBE-ja.md`、`tests/CarrierProbe.Tests/` と既存の `Claude outputs/`、`tools/Build-AndroidDiagnostic.ps1`。コミット/pushしていないのでGitHubだけを取得しても今回の実装はない。既存差分・未追跡ファイルを捨てない。
+- Steam配置中DLLのSHA-256は `EB46BC273D7EDAF68D4628F8930BA160C100EF65615F0692E8293778FC2DEC42` で最終一致を確認。配置元は `../carrier-probe-20261207/mode-diagnostic/TownOfHost-Shell.dll`、通常版復元品の場所は下記のモード式修正の節と試験手順に記載。ソースを修正するときは `CarrierProbe` 構成（通常Releaseには役職を含めない）で試験DLLを作ること。
+- 再開時はAGENTS.md→本メモの最新実機結果→`docs/CARRIER-REVIVE-PROBE-ja.md`→現在のgit status/HEAD/diffの順に確認。実機結果は「本人の画面で復活した見た目になるが、本人/ホストの両方に旧死体が残り、3回ともOLD_BODY_REMAINSで運搬前停止」。復活した本人の移動可否/停止後の幽霊復帰/第三者表示は不明。次は参加者全員で旧死体を処理する方法の調査・実装可否を詰める。ホストだけ消す/停止条件を外すだけで全員の同期が成功したと扱わない。同じ試験を条件変更なしに繰り返さない。
+- 操作は「通常でペット→運ぶモード、通報→持つ、運搬中ペット→降ろす、処理後の次のペット→通常」。生成ボタンへ戻さない。既存制限/保護対象は維持。ビルド/PCテスト522件は前段で成功済みだが、実運搬成功を意味しない。修正なしでビルドだけを繰り返す必要はない。
+- ゲーム内の試験はユーザー本人が行う。実装/検証/試験DLLの更新はAGENTS.mdと現在の許可範囲に従い、配置時はゲーム終了・配置先・通常版復元品を確認。Git状態変更操作・外部公開・通常版/Android/Botの改変は追加指示なしに行わない。終了/中断時は同じ正本を更新。ログの個人名・フレンドコード・PUID等をメモや外部へ転載しない。
+
+### キャリアー実機結果：本人画面の復活と旧死体残存（2026-12-07・ログ確認）
+
+- 添付 `TownOfHost-Shell-v2.2.7-2026-12-07_23.11.24.log` を読み取り。ユーザーの追記で「復活して見えたのは被験者本人の画面」「本人の画面にも元の死体が残っていた」を確認。これは本人側への復活の見た目の反映という部分的な進展で、完全な蘇生/本人の移動可否/運搬/死体消去/降下の成功ではない。
+- 試行3回は23:09:11:19・23:10:10:83・23:11:06:65、すべて `[CARRIER_TRIAL] OLD_BODY_REMAINS; remote=UNVERIFIED; restart match`。ソースのCarrySequenceに照らすと、Revive後0.75秒でホスト側に表示中の同一ParentId死体が残るため、Move/Redie/Observeへ進む前に停止してRestoreを呼ぶ経路。停止近傍に試験コードの例外記録はなく、例外で落ちたという結果ではない。Restore完了はpeerの幽霊状態まで確認するものではない。
+- 同ログの集計はペット入力5回・登録ハンドラー実行5回、CarrierTrial翻訳の未翻訳警告0。操作登録/翻訳修正後、試験開始まで入っていることは確認できた。ログ中の個人名、接続ID、フレンドコード、PUID等は抽出結果/このメモへ記録しない。匿名の結果要約は `../carrier-probe-20261207/real-trial-231124-summary.json`。
+- 調査：既存DeadBodyEraser/Cleanerは通報不能化で、Vanillaの表示死体を消す実装ではない。現在参照中のinterop Assembly-CSharp.dllをPEメタデータで読み、RpcCallsのBody/Revive/Clean等の名前を確認したが、特定の既存死体を消す/Reviveする名前付きRPCは見つからない（ReportDeadBody/MurderPlayer/Exiled/SnapToは存在）。この限定したAPI確認を「どんな方法でも不可能」という証明にはしない。
+- 残る具体的な課題：被験者の状態を戻すだけでは旧死体はホスト・本人の両画面に残る。ホストだけのDestroyや停止条件解除だけでは全員で一致するキャリアーの根拠にならず、古い死体＋降下先の死体が重複するおそれがある。第三者の画面、本人が移動できたか、停止後に正しい幽霊へ戻ったかは未確認。次は旧死体を全参加者で扱える方法の確認が必要。同じ経路の再試験だけを繰り返さない。
+- 今回はログ/ソース/interopメタデータの読み取りと記録だけ。ゲームコード変更・ビルド・テスト再実行・DLL配置・ゲーム起動・Git変更操作・外部送信なし。既存試験DLLの配備記録は直下のモード式変更の節。ブランチ `codex/mad-alternate`、HEAD `9358bdbeadbea542f29a6932a03fd5629c8b43d5`、先行の未コミット/未追跡を保持。
+
+### キャリアー操作をモード式へ変更・翻訳修正（2026-12-07・Steam配置済み・未コミット）
+
+- 最新指示：ユーザーが専用ボタン生成を取りやめ、「通常モードでペット→運ぶモード、運ぶモードで通報→持つ、運搬中ペット→降ろす、もう一度ペット→通常モード」という操作へ変更を希望。前段の専用ボタン手順は廃止。直前の「ペット押しても運ばない」は未登録の操作だったため、登録を追加した。
+- 原因確定：前段で私が追加した翻訳17行を9列にしたが、実際のstring.csvヘッダーは8列（id/0/11/13/14/5/2/3）。Translator.LoadLangsは列ごとにヘッダーを参照するので新規行が登録されず、画像のINVALIDキー表示になった。以前の「9列なら成功」という静的検査は誤り。通常Translator自体を書き換えず、試験行を実ヘッダーに合わせて8列へ修正。新規モード文言を含め現在22キー。
+- 新規 `Development/CarrierProbe/CarrierModeControls.cs`：ペットによるモード切替と降下要求、処理中連打の無視、通報入力の抑止状態。`CarrierTrial.cs` はPetActionManagerへ生成/スポーン時に登録し、破棄時に自分のハンドラーだけ解除。持つ操作はPickupへ分離。モード・結果は既存GetLowerTextで表示。通常モードではキル/ベント/本来の通報、運ぶモードではキル/ベント不可。ペットは運搬中の降下要求、完了後の次のペットで通常へ戻る。
+- `CarrierTrialHud.cs` は新しいGameObject/ボタン/ラベルを一切生成しない実装へ置換。既存ReportButtonの文字と有効表示だけを切替。運ぶモードでReportButton.DoClickを高優先Prefixで消費し、無効状態/死体なしでも通常の会議処理へ流さない。モード終了/役職解除で元の通報文字と動作を戻す。候補の壁/距離判定は既存DeadBodyEraser、候補スキャンは0.15秒間隔で、押した時に再検索する。
+- 本体の試験役職/通信/ID/非公開ホスト条件/1試合1回/10秒自動降下/13秒打切り/旧死体残存時中止/peer未検証は維持。旧 /carriertrial 選択方法は同じ。通常Release・Androidに試験機能は入れない。専用ボタンが表示されなかった画像は確認したが、旧cloneの非表示の直接原因自体は未確定で、ユーザー希望のネイティブボタン操作へ置き換えて解消を図った。
+- テスト：`tests/CarrierProbe.Tests` に実際のHUDパッチをリンクし、`HudStubs.cs` のPCスタブで通常通報/運搬時の会議抑止/無効時の抑止/別ボタン無視/通常復帰/役職解除を実行確認。モードの実コードでもペット切替・降下・連打・Resetを検証。生のCsv 2.0.245（本体と同じ、ローカルキャッシュ）をテスト参照し、実ヘッダーと言語IDで22キーを読み込み。旧9列の不正fixtureの拒否、改行展開、ビルドDLLに埋め込まれた日本語CSVの実ロードまで検証。試験役職・モード・HUD・通信・Role IDの通常DLL除外も確認。
+- 検証結果：CarrierProbe.Tests **189件成功**、既存DevelopmentCommand.Security.Tests 81件、Stability.Runtime.Tests 252件、計 **522件成功**。CarrierProbeと通常Releaseは0エラー、既存C#警告19件。ログ/成果物は `../carrier-probe-20261207/mode-diagnostic/`、`mode-release-check/`、`mode-build.log`、`mode-release-build.log`、`mode-tests.log`、`mode-security-tests.log`、`mode-stability-tests.log`。モード/CSVテストはPC上の合成・静的検証で、nativeや参加者同期の成功を示さない。
+- **配置済み**：Among Us終了、現在のSteam DLLが旧オンライン試験版 `89433994…5835`、通常復元品が `4FC4AB10…36DB` で一致することを確認し、`mode-diagnostic/TownOfHost-Shell.dll` だけをSteamの `BepInEx/plugins/TownOfHost-Shell.dll` へコピー。ビルドと配置品のSHA-256 `EB46BC273D7EDAF68D4628F8930BA160C100EF65615F0692E8293778FC2DEC42` が一致。`../carrier-probe-20261207/mode-deployment.json` に記録。ゲームは起動していない。新たな重複バックアップなし。
+- 通常復元用DLL（変更なし）：`C:/Users/Owner/Downloads/TOH-Shell-配置待ち/2026-12-06-最新統合（通知連携＋修正）/TownOfHost-Shell.dll`、`4FC4AB10…36DB`。通常運用に戻す際はゲーム終了後にこの保存品だけを戻す。旧diagnostic/online-diagnosticは最新として配置しない。現在の手順は `docs/CARRIER-REVIVE-PROBE-ja.md` を現在仕様に整理済み。
+- Gitは引き続き `codex/mad-alternate`、HEAD `9358bdbeadbea542f29a6932a03fd5629c8b43d5`。開始時の変更/未追跡（Claude outputs、Build-AndroidDiagnostic等）保持。コミット・push・公開なし。Android・独自Manager・通常Windowsの保存品・Botは変更していない。ログに含まれる個人名・フレンドコード・PUIDはここへ転記していない。
+- 次：ユーザーが再起動後、非公開ホスト・インポスター陣営・配役後 /carriertrial で選択し、通常モードのペット→運ぶモードの通報→移動→ペットで降下→処理終了後もう一度ペットで通常へ、を確認する。文字・通報ラベル・通常通報復帰も確認。実機の運搬/死体再生成・対象本人/第三者の同期は未確認。旧死体が残って止まる等の実測結果が出たらそれを基に次の修正を行う。
+
+### キャリアーを非公開オンラインのホスト試験へ拡張（2026-12-07・Steam配置済み・未コミット）
+
+- ユーザーが「ローカルに入れないので、オンラインで使えるように。実機テストは自分で行う」と明示したため、前段のフリープレイ限定を拡張。**公開部屋への対応ではなく、非公開オンラインでホスト自身が操作する試験版**。前段の「オンライン化は初期試験後」の進め方はこの追加指示で更新された。Androidや独自Managerとは別のWindows試験。
+- 共通開発元、ブランチ `codex/mad-alternate`、HEAD `9358bdbeadbea542f29a6932a03fd5629c8b43d5` を維持。開始時の変更と未追跡ファイルは保持。コミット・push・公開なし。通常Windows版の保存品・Android・Bot・バックアップの変更なし。
+- 新規 `Development/CarrierProbe/TrialAccess.cs`（フリープレイまたは非公開オンラインホストの使用条件、同一試合/オンライン/ホストの復旧条件）、`TrialNetworkFlow.cs`（役職/死亡状態/位置/再死亡/復旧の送信順、再送・二重キル防止）。`CarrierProbeRuntime.cs` に実通信adapterとローカルコマンド `/carriertrial` を追加。`CarrierTrialHud.cs` のFreePlayだけの表示条件を外し、使用条件はTrialAllowed側で判定。`CarrierTrial.cs` のHOST_PASS/FAIL表示、`CarrySequence.cs` の説明、翻訳、テスト、試験手順を更新。
+- **選択方法**：自分がホストの非公開オンラインで試合開始。ホストはインポスター陣営、特殊な追加属性なし（自動LastImpostorは許容）。配役/イントロ終了後、生存中に自分のチャット欄で `/carriertrial`。ホスト以外・公開・試合前・会議中・AntiBlackout中は拒否。陣営人数変更による即終了を防ぐためクルーからは変換しない。`RPC.SetCustomRole` のローカル処理でホストだけに試験役職を作り、参加者へ未知の試験Role ID 397を送らない（通常のImpostor役職通知は送る）。既存抽選候補からは引き続き除外。旧 `/carrierprobe` 診断コマンドのオフライン/デバッグ認証条件は維持。
+- 通信：被験者のnative状態をhost側でReviveした後、vanilla SetRole(Crewmate)/その被験者1人分のGameData(IsDead=false)をReliable送信。追従は既存RpcSnapToForced、降下はscoped local self-Murder＋vanilla MurderPlayerを一度だけ送る。ローカルの役職死亡コールバック抑制範囲はその同期的自己Murderだけ。復旧は同じ試合でホスト権限が残る場合に、未再死亡ならExiled、元のGhost役職、死亡フラグtrueを送る。公開化は運搬を止め、同一試合の死亡状態復旧だけ許可。ホスト移譲/新試合/終了後には復旧を送らない。GameData writerはfinallyでRecycle。新規nativeフックやゲーム本体ファイルの変更はしていない。
+- 制限：対象は引き続き通常クルー・属性/特殊幽霊役職なし・死体1つ。元の死体がhost側で消えない場合はOLD_BODY_REMAINSで中断。運搬中キル/ベント不可、10秒自動降下、13秒打切り、1試合1回、会議・死亡・役職解除・権限/試合変更で停止。**送信したRole/Dataだけで参加者側のReviveや旧死体消去が成立するとは未確認**。対象本人は試験中移動せず待機してもらう。host側の非表示も参加者へは同期していない。
+- 実機判定：hostローカル結果は `HOST_PASS` / `HOST_FAIL`、参加者は常に `remote=UNVERIFIED`。hostがPASSでも対象本人/第三者の死体数・位置・通報・幽霊状態は別に確認する。異常があれば試合/部屋を作り直す。ゲーム内成功・バニラ対応完成とは扱わない。ユーザーが自分で実機試験するため、こちらではゲームを起動していない。
+- ビルド：CarrierProbeと通常Releaseとも `CopyToAmongUs=false --no-restore`、エラー0、警告19（既存C#のみ）。成果物/ログは `../carrier-probe-20261207/online-diagnostic/`、`online-release-check/`、`online-build.log`、`online-release-build.log`。
+- テスト：CarrierProbe.Tests **161件成功**（従来テスト＋使用条件32通り/復旧条件8通り、送信順・公開化・権限/試合喪失・部分送信失敗・二重Murder/Revive防止・復旧例外時にも死亡フラグ送信・通常DLLから新通信クラス/試験Role ID等の除外）。既存DevelopmentCommand.Security.Tests 81件、Stability.Runtime.Tests 252件、計 **494件成功**。翻訳17キー/CSV9列、コマンドで試験IDをネットワーク配信しない点も静的確認。いずれもPC上の合成/静的検証で、実クライアント間の動作成功を示さない。
+- **配置済み**：ゲーム終了、現在のSteam DLLが旧試験版 `17870120…3733`、復元用通常DLLが `4FC4AB10…36DB` であることを確認。新 `online-diagnostic/TownOfHost-Shell.dll` だけを `C:/Program Files (x86)/Steam/steamapps/common/Among Us/BepInEx/plugins/TownOfHost-Shell.dll` へ置換。ビルド/配置のSHA-256が `894339948ECA5040F02A312D41A00413C629F22574A70977F3ED34B898165835` で一致。`../carrier-probe-20261207/online-deployment.json` に記録。旧フリー試験DLLは `diagnostic/` に残っており、新たな重複バックアップは作っていない。
+- 通常版の復元先は従来どおり `C:/Users/Owner/Downloads/TOH-Shell-配置待ち/2026-12-06-最新統合（通知連携＋修正）/TownOfHost-Shell.dll`。通常運用へ戻す際はゲーム終了後、保存品のDLLのみSteamへ戻して `4FC4AB10…36DB` を照合する。
+- 次：`docs/CARRIER-REVIVE-PROBE-ja.md` の非公開オンライン手順に従い、ホスト・対象本人・別参加者の観測を記録。旧死体残存・新死体重複・通報不可・本人の死亡/移動状態不整合などがあれば、CARRIER_TRIAL/CARRIER_PROBEのコードだけを確認して原因を絞る。公開運用/配布へは進めない。
+
+### 試験役職キャリアーと専用ボタン（2026-12-07・Steam配置済み・未コミット）
+
+- ユーザーの「試験的キャリアーとして作って、キル役として自分でテストしたい」に対応。下記のコマンド診断だけの段階から、フリープレイで手動選択できる役職へ進めた。通常キルと独立した「運ぶ／降ろす」ボタンを採用。ペットの装備は不要。
+- 共通開発元・ブランチ `codex/mad-alternate`・HEAD `9358bdbeadbea542f29a6932a03fd5629c8b43d5` は維持。開始時の変更（前段CarrierProbe・引き継ぎメモ）と未追跡 `Claude outputs/`、`tools/Build-AndroidDiagnostic.ps1` を保持。Gitの状態を変更する操作はしていない。
+- 新規 `Development/CarrierProbe/CarrierTrial.cs`（IImpostor、通常キル、初期キルクール5秒）、`CarrySequence.cs`（復活待ち→追従→解除/10秒自動降下→再死亡/検査）、`CarrierTrialHud.cs`（レポートボタンの見た目から独立複製、native報告処理を無効化し専用クリックへ差し替え、処理中/理由表示）。前段 `CarrierProbeRuntime.cs` を運搬用adapterへ拡張し、対象の生身モデル非表示・移動先更新・セッション内試行済み記録を追加。
+- `Roles/Core/CustomRoleManager.cs` に `CarrierTrial=397` を **SHELL_CARRIER_PROBE 条件内だけ**追加。既存IDは不変。RoleInfoのOption IDは空き `1002000`、設定表示順は `(0,-12)` でブッチャー `(0,-11)` の直前。`Helpers/CustomRolesHelper.cs` で通常抽選から除外し、フリープレイのパソコンで手動選択する。`Resources/string.csv` に日英17キー（改行あり）。通常Release・Androidには役職クラス・UI・試験Role IDを含めない（翻訳リソースだけは通常ビルドにも含む）。
+- 運搬経路はオフラインのFreePlay・生存ローカル所有者・選択役職がCarrierTrial・タスク中・会議/イントロ/ベント/はしご/移動床でない場合のみ。明示的な試験役職選択と専用ボタンで開始するため、この経路はデバッグ認証不要。**既存デバッグ認証/旧 `/carrierprobe` コマンドの制限は変更していない。** オンライン運搬用RPCは追加していない。
+- 通常クルー・追加属性/追加幽霊役職なし・native CrewmateGhost・表示死体1つを対象に、距離1.5/壁判定で選択。0.75秒後に元の死体が残れば `OLD_BODY_REMAINS` で中止。残っている死体を強制削除して見かけの成功にしない。消えていればnative生存状態を一時復帰（MOD論理死亡は維持）、0.1秒間隔のローカルSnapToで追従。運搬中はキル/ベント不可、解除または10秒で1回だけ自己Murder。Updateが回る条件で13秒打切り、会議・切断・役職変更・キャリアー死亡・シーン変更でも中断/同セッションだけ復旧。死因/実キラー/死亡日/キル数/NowRoleType等を保護。試行完了/中断後はフリープレイ再開始が必要で、役職の選び直しでは解除できない。
+- ビルド：CarrierProbe/通常Releaseとも `CopyToAmongUs=false --no-restore` でエラー0、警告20（C#19+既存メモ改行警告）。新UIの最初のコンパイルでusing不足に伴う2エラーがあったが修正済み。最終ログ/成果物は `../carrier-probe-20261207/`。
+- テスト：`CarrierProbe.Tests` **109件成功**（前段状態遷移/使用条件に加え、運搬追従・間引き・解除・自動降下・古い死体残存時の中止・各段階例外/復旧・再死亡一度・会議中断・通常DLLからの役職/UI/Role ID除外・397の重複なし）。既存 `DevelopmentCommand.Security.Tests` 81件、`Stability.Runtime.Tests` 252件、合計 **442件成功**。日英翻訳17キー/CSV9列/Role IDとOption ID領域/設定表示順も静的確認。前段の誤構成防止4件の設定は維持。
+- **Steam配置済み**：ゲームが終了していること、csprojのSteamパス、配置前DLLと既存の復元用通常DLLがSHA-256 `4FC4AB10845ECBA35082853F3C33EDF957FEEB93867EBBA626567202C38136DB` で一致することを確認。そのうえで `../carrier-probe-20261207/diagnostic/TownOfHost-Shell.dll` だけを `C:/Program Files (x86)/Steam/steamapps/common/Among Us/BepInEx/plugins/TownOfHost-Shell.dll` へコピー。配置後SHA-256 `1787012084C171CDEE22548C8B8D6CCBBCD3521AE530CB5EEC66E28864893733` がビルド品と一致。記録は同artifactの `deployment.json`。ゲームは起動していない。DLL以外のゲームファイルは変更していない。新たな重複バックアップは作らず既存保存品を使う。
+- **通常版へ戻す保存品**：`C:/Users/Owner/Downloads/TOH-Shell-配置待ち/2026-12-06-最新統合（通知連携＋修正）/TownOfHost-Shell.dll`、SHA-256 `4FC4AB10…36DB`。通常のオンラインプレイに戻る前にゲームを閉じ、この保存品のDLLだけを上記Steam pluginsへ戻して一致確認。Windowsの公開版/保存品/Android/独自Manager/Bot/バックアップは変更していない。公開・コミット・pushなし。
+- **未検証/次**：ユーザーがフリープレイのパソコン→TOH-Shell→キャリアー（試験版）を選び、通常クルーのダミーをキルし、専用ボタンで運搬/解除を試す。ボタンの位置/視認性、native復活で古い死体が消えるか、降下先の死体再生成・通報可否・タスクなどはゲーム内未検証。画面に古い死体残存の中止理由が出る場合、この方式の成立は未確認のまま。`LOCAL_PASS` でもローカル死体数・位置・死亡記録だけの判定。オンライン/バニラ同期は未実装。全native副作用と完全な死体復元まで保証しない。詳細は `docs/CARRIER-REVIVE-PROBE-ja.md`。初期試験の結果が出るまで通常役職化/オンライン化/配布を進めない。
+
+### キャリアー・復活運搬仮説のオフライン試作（2026-12-07・未配置・未コミット）
+
+- 作業元はこの共通開発元。ブランチ `codex/mad-alternate`、HEAD `9358bdbeadbea542f29a6932a03fd5629c8b43d5`。開始時の既存変更 `docs/AI_HANDOFF.md` と未追跡 `Claude outputs/`、`tools/Build-AndroidDiagnostic.ps1` は保持。Downloads旧本体・Android・Botは変更していない。直下の以前の「実装なし」は今回の前段の調査記録。
+- ユーザーの「死亡者を一時復活→運搬→死体へ戻す」案について、通常役職やオンライン通信を追加する前の切り分け実装。**キャリアー完成・バニラ同期成功ではない。** Buskerは生存者のGuardianAngel化なので、真の復活とは別。既存DeadBodyEraserも通常死体をバニラから消すRPCではない。
+- 変更：`TownOfHost.csproj`（独立 `CarrierProbe` 構成と4種の誤使用防止）、`Patches/PlayerContorols/MurderPatch.cs`（試験構成だけ、対象への同期的自己Murder中に限って役職死亡コールバックをスキップ）。新規 `Development/CarrierProbe/CarrierProbeRuntime.cs`、`ProbeSequence.cs`、`ProbeEligibility.cs`、`tests/CarrierProbe.Tests/CarrierProbe.Tests.csproj` と `Program.cs`、`docs/CARRIER-REVIVE-PROBE-ja.md`。Role ID/Option IDや既存役職の仕様は変更していない。
+- 試作はフリープレイ・ローカル所有者生存・既存の認証済みデバッグモード・タスク中・会議なしが必須。30秒の明示arm後に、通常クルーの死体1つだけを対象としてnative Revive/SetRole→1回SnapTo→自己Murderを実行。各段階0.75秒、Updateが回る条件で8秒打ち切り。対象の論理死亡は維持。死因・実キラー・死亡日・キル数・NowRoleTypeを保存/復旧。シーン/試合が変わった対象は操作しない。RPCを追加せず、オンライン実行を拒否する。
+- 生成済みDLLとログはこのrepoの親 `../carrier-probe-20261207/`。`diagnostic/TownOfHost-Shell.dll` が試験品、`release/` は通常構成のビルド確認品。**両方とも未配置。** 現在のSteam配置DLLは `4FC4AB10845ECBA35082853F3C33EDF957FEEB93867EBBA626567202C38136DB` のまま。ゲーム起動・DLL配置・Git add/commit/push・公開はしていない。
+- ビルド：最終CarrierProbe/通常Releaseとも `CopyToAmongUs=false --no-restore`、エラー0、警告各20（うちC#19、残りは既存引き継ぎメモの改行に関するGitInfo警告）。最初の試作ビルドではusing不足3エラーが出たが修正済み。テストで検出した待機中のセッション変更判定の遅れも修正済み。
+- 検証：新規83件（使用条件64組合せ、段階順序、二重終了防止、各段階例外、タイムアウト、セッション変更、通常DLLからの試験クラス除外など）、既存 `DevelopmentCommand.Security.Tests` 81件、`Stability.Runtime.Tests` 252件、合計416件成功。さらに自動配置有効・別構成へのシンボル注入・Android指定・試験シンボル欠落の4構成をMSBuildで拒否することを確認。正常Releaseの構成検査も成功。新規テストの初回復元ではNuGet脆弱性情報取得失敗のNU1900があったが、パッケージなしのPCテスト自体は実行成功。既存Securityテストのassets未生成は復元して解消。
+- **未検証**：native Reviveで元の死体が消えるか、native自己Murderで移動先に死体を再生成できるか、幽霊タスクやnative内部状態への影響、通報/会議/勝敗、MODなしクライアントへの同期。PCテストは状態遷移/制限・既存の合成Unity/networkテストであり、ゲーム内成功を示さない。元の死体を強制削除して成功を装わない。生成死体の完全なロールバックもせず、毎回使い捨てのフリープレイを再開始する。
+- 次：`docs/CARRIER-REVIVE-PROBE-ja.md` に従い、通常DLLを保護したオフラインのフリープレイで `[CARRIER_PROBE]` の `bodiesAfterRevive`/`bodiesAfterRedie`/`destination`/`deathLedger` を記録。`LOCAL_PASS` でもローカル形状と記録の限定判定。旧死体残存や二重生成なら打ち切り。ローカル成立後にのみ、別途非公開のバニラ参加者テスト用通信を検討する。新役職としての登録・追従運搬・オンライン経路はまだ実装しない。
+
+### キャリアー復活運搬案の確認（2026-12-07・実装なし）
+
+- ユーザー案：バスカーのように、死体の本人を運搬中だけ一時復活させて移動し、下ろすと再死亡させることでキャリアーを再現できないか。
+- `Roles/Crewmate/Busker.cs` と `Modules/BuskerGhost.cs` を読み取り確認。現行Shellのバスカーは `player.IsAlive()` の対象をGuardianAngelへ切り替え、後で元の役職表示へ戻す方式。実死亡者の蘇生や死体の生成/移動を行う実装ではないので、死体への直接流用の根拠にはならない。
+- 実死者への一時復帰の同期、運搬中の本人の見え方/操作/死亡扱いの維持、元の死体の除去と降ろした位置での再生成、勝敗・会議・キルイベント/死因への影響が要検証。MODなし参加者を含めた実現性は未確認で、成功とは扱わない。
+- ゲームコード変更・試作・ビルド・DLL配置・実ゲーム操作・Git変更操作・外部送信なし。作業開始時HEADは `9358bdbeadbea542f29a6932a03fd5629c8b43d5`、ブランチ `codex/mad-alternate`。別作業で統合DLLが12/6 20:15に配置済みという新しい引き継ぎ記録を確認したため、以前の配置待ち状態と混同しない。
+
+### コミット（2026-12-06、ユーザーの「Gitして」）
+
+- ブランチ `codex/mad-alternate` に `9358bdbeadbea542f29a6932a03fd5629c8b43d5`（親 `3ec4c0a`）としてコミット。47ファイル。
+- 同日ユーザーの「pushして」により、GitHub の `codex/mad-alternate` へ通常push（`b422cee..9358bdb`、fast-forward、force pushなし）。`git ls-remote` でリモートとローカルHEADが `9358bdb` で一致を確認。`main`・タグ・Releaseは変更していない。このメモの追記はpush後の未コミット変更。
+- 含めたもの：作業ツリーの全変更（初手ボタン修正、霊界 `/cmd fm`、`/cmd bug` と禁止設定、全員用バグ報告の仕組みと中継コード、モード切替クルーの霊界タスク、sijimiBOT通知連携、他作業のMVP表彰・マッチメイキング停止時の扱い等、`docs/ALL-DISCONNECT-20261206-ja.md`、テスト2プロジェクト、`tools/bug-report-relay/enable-public-key.py`）。
+- 含めなかったもの：未追跡の `Claude outputs/`（11/26のAndroid Harmony調査メモ）と `tools/Build-AndroidDiagnostic.ps1`。以前のコミットでも対象外だったため、他作業の作業ファイルとして残した。`Resources/BugReportPublicKey.txt`（公開用受付キー）は `.gitignore` 済みでコミットされていない。
+- コミット前に差分と新規ファイルを検査し、Discordトークン・Webhook URL・OAuthトークン・試験用/公開用の受付キーの値が含まれないことを確認した。
+- このコミットの内容は、Steamに配置済みのDLL（SHA-256 `4FC4AB10…36DB`）のビルド元と同じソース（このメモの追記を除く）。
 
 ### 最新統合DLLをSteamに配置済み（2026-12-06 20:15）
 
@@ -359,3 +600,39 @@ Git履歴はローカルオブジェクトで比較し、差分の重複は実�
 ## 次のAIに渡す短い文
 
 > Windows版TOH-Shellの共通開発元として `C:/Users/Owner/.codex/visualizations/2026/09/18/01a0b3fc-0be8-7c71-b28d-f0568f4338bf/mad-alternate-20261123-133208-111/repo` を開いてください。まず `AGENTS.md` と `docs/AI_HANDOFF.md` を読み、読み取り専用でパス、ブランチ、HEAD、未公開の役職修正を確認して報告してください。その後の作業では既存差分を保全し、終了時に同じ引き継ぎメモを更新してください。
+
+
+### TOH-ShellBOT 承認後の自動処理
+
+- 受付ID `1579749535155101806`、結果 `complete`、停止理由 `なし`。
+- 記録日時：2026-12-08T16:19:16.818113+09:00。
+- 反映 True / Releaseビルド True / 回帰テスト True / DLL配置 True / commit `410b8961a1244e75a0b2f0ffffc70906310fe09f` / 通常push True。
+- 対象ファイル：Modules/RoleSettingsReadings.cs, Patches/GameOptions/RoleSettingsDisplay.cs, Resources/string.csv, Roles/Core/CustomRoleManager.cs, Roles/Neutral/Intentioner.cs。
+- 実ゲームの動作は未確認。未完了時は候補・実行記録を照合してから再開し、変更のリセットや再適用をしない。この追記は未コミット。
+
+
+### TOH-ShellBOT 承認後の自動処理
+
+- 受付ID `1579889744530116748`、結果 `stopped`、停止理由 `OTHER_SOURCE_CHANGES`。
+- 記録日時：2026-12-09T00:58:35.633738+09:00。
+- 反映 False / Releaseビルド False / 回帰テスト False / DLL配置 False / commit `なし` / 通常push False。
+- 対象ファイル：反映前に停止。
+- 実ゲームの動作は未確認。未完了時は候補・実行記録を照合してから再開し、変更のリセットや再適用をしない。この追記は未コミット。
+
+
+### TOH-ShellBOT 承認後の自動処理
+
+- 受付ID `1579889744530116748`、結果 `complete`、停止理由 `なし`。
+- 記録日時：2026-12-09T01:11:25.456487+09:00。
+- 反映 True / Releaseビルド True / 回帰テスト True / DLL配置 True / commit `78d7fc115205ec2f986726cd30ebe7b1bfa951ef` / 通常push True。
+- 対象ファイル：Roles/Neutral/JackalDoll.cs。
+- 実ゲームの動作は未確認。未完了時は候補・実行記録を照合してから再開し、変更のリセットや再適用をしない。この追記は未コミット。
+
+
+### TOH-ShellBOT 承認後の自動処理
+
+- 受付ID `1579893730893242420`、結果 `complete`、停止理由 `なし`。
+- 記録日時：2026-12-09T06:17:36.650802+09:00。
+- 反映 True / Releaseビルド True / 回帰テスト True / DLL配置 True / commit `a226865a5cd18ad6b92537b65e21f3c03badc92e` / 通常push True。
+- 対象ファイル：Roles/Impostor/Gimlet.cs。
+- 実ゲームの動作は未確認。未完了時は候補・実行記録を照合してから再開し、変更のリセットや再適用をしない。この追記は未コミット。
