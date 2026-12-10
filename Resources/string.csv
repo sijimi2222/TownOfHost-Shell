@@ -9296,6 +9296,7 @@
 "IntentionerAbilityCooldown","Will Cooldown","ファントムクール","","","","",""
 "IntentionerAbilityDuration","Will Duration","ファントムの効果時間","","","","",""
 "IntentionerSuicideKillCount","Kills Until Self-Destruct","自滅するまでのキル数","","","","",""
+"IntentionerAdditionalWin","Win as Additional Winner","追加勝利にする","","","","",""
 "IntentionerAbilityButton","Will","意思の強化","","","","",""
 "IntentionerWillActive","Will strengthened: kills are blocked","意思の強化中: キルを防ぐ","","","","",""
 "Infectioner","Infectioner","インフェクショナー","","","","",""

@@ -938,6 +938,7 @@ namespace TownOfHost
     {
         Informant = CustomRoles.Informant,
         Germaphobia = CustomRoles.Germaphobia,
+        Intentioner = CustomRoles.Intentioner,
 
 
         Draw = -1,
