@@ -406,7 +406,8 @@ public static class MeetingHudPatch
 
 
 
-            if (Options.ExHideChatCommand.GetBool() && !Assassin.NowUse && Utils.IsRestriction() is false)
+            // 会議のコマンド隠し (ChatShield) が ON の時は、そちらが死亡扱いを送るので二重に送らない
+            if (Options.ExHideChatCommand.GetBool() && !TownOfHost.Modules.ChatShield.MeetingOptionOn && !Assassin.NowUse && Utils.IsRestriction() is false)
 
             {
 

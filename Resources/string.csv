@@ -2597,6 +2597,10 @@
 "ExIntroWeightInfo","Enable only when the intro disconnect occurs","イントロ落ちがでたときのみ有効に","","","","",""
 
 "ExChatMonochrome","Chat Delete Color","一部のシステムメッセージの色を無くす","","","","",""
+"ExHideMeetingCommands","Hide meeting commands from others (even without /cmd)","会議のコマンドを他の人に見せない (/cmd 無しでも)","","","","",""
+"ExHideLobbyCommands","Hide lobby commands from others (unmodded players see others as ghosts)","ロビーのコマンドを他の人に見せない (MOD無しの人には他の人が幽霊の見た目になる)","","","","",""
+"ExAllowCmdPrefix","Also allow commands with /cmd","/cmd 付きのコマンドも使えるようにする","","","","",""
+"Error.CmdPrefixDisabled","Commands with /cmd are disabled now. Type them without /cmd.\n(Example) /h","今は /cmd 付きのコマンドは使えません。/cmd を付けずに打ってください。\n(例) /h","","","","",""
 
 "UseZoom","UseZoom (ModClient Only)","ズームを有効にする(ModClient Only)","","","","",""
 
@@ -9294,3 +9298,9 @@
 "IntentionerSuicideKillCount","Kills Until Self-Destruct","自滅するまでのキル数","","","","",""
 "IntentionerAbilityButton","Will","意思の強化","","","","",""
 "IntentionerWillActive","Will strengthened: kills are blocked","意思の強化中: キルを防ぐ","","","","",""
+"Infectioner","Infectioner","インフェクショナー","","","","",""
+"InfectionerInfo","The infection has already begun.","感染はもう始まっている。","","","","",""
+"InfectionerInfoLong","(Neutral)\nInfect the player you vote for in meetings (up to the set number of times). Players who were already infected spread the infection to whoever they vote for.\nYou win alone when every other living player is infected (the higher win priority wins).","(ニュートラル)\n会議で投票した相手を感染させる(設定回数まで)。感染者が投票した相手にも感染が広がる。\n自分以外の生存者が全員感染したら単独勝利(勝利優先度が高い方が勝つ)。","","","","",""
+"InfectionerInfectCount","Infections You Can Cause","自身から感染させられる回数","","","","",""
+"InfectionerVisualize","Show Infection Status","感染状況の可視化","","","","",""
+"InfectionerAdditionalWin","Win as Additional Winner","追加勝利にする","","","","",""

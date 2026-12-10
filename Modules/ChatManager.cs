@@ -504,7 +504,8 @@ namespace TownOfHost.Modules.ChatManager
                 return;
             }
 
-            if (Options.ExHideChatCommand.GetBool() is false ||//秘匿Off
+            // コマンド隠し (ChatShield) の会議中は、本編の客の画面で他の人が死亡扱いなので、秘匿 On と同じく宛先本人の名前で送る
+            if ((Options.ExHideChatCommand.GetBool() is false && !TownOfHost.Modules.ChatShield.HidingInMeeting) ||//秘匿Off
                     (senderplayer.PlayerId == 0 && sendTo == byte.MaxValue))//秘匿Onだけど、Snedplayrがホストかつ全員に送信
             {
                 Main.MessagesToSend.RemoveAt(0);
@@ -544,7 +545,7 @@ namespace TownOfHost.Modules.ChatManager
                     chatController.timeSinceLastMessage = sendTo is byte.MaxValue ? 0 : Main.MessageWait.Value - 0.2f;
                 return;
             }
-            if (Options.ExHideChatCommand.GetBool())
+            if (Options.ExHideChatCommand.GetBool() || TownOfHost.Modules.ChatShield.HidingInMeeting)
             {
                 Main.MessagesToSend.RemoveAt(0);
                 List<PlayerControl> Seers = new();
@@ -608,6 +609,12 @@ namespace TownOfHost.Modules.ChatManager
                 name = PlayerControl.LocalPlayer.Data.GetLogPlayerName();
                 if (senderplayer == null) senderplayer = PlayerCatch.AllAlivePlayerControls.OrderBy(x => x.PlayerId).FirstOrDefault();
             }
+            // ロビーのコマンド隠し (ChatShield) の間は、本編の客の画面でホスト以外が死亡扱いなので、ホストに喋らせる
+            if (TownOfHost.Modules.ChatShield.Active && PlayerControl.LocalPlayer != null)
+            {
+                senderplayer = PlayerControl.LocalPlayer;
+                name = PlayerControl.LocalPlayer.Data.GetLogPlayerName();
+            }
             if (senderplayer == PlayerControl.LocalPlayer)
                 _ = new LateTask(() =>
                 { if (PlayerControl.LocalPlayer is not null) Utils.ApplySuffix(null, true); }, 0.24f, "", true);
@@ -668,6 +675,8 @@ namespace TownOfHost.Modules.ChatManager
             if (Utils.IsRestriction() is false)
             {
                 if (!AmongUsClient.Instance.AmHost || !Options.ExHideChatCommand.GetBool() || !GameStates.IsMeeting || AntiBlackout.IsSet || Roles.Impostor.Assassin.NowUse) return;
+                // 会議のコマンド隠し (ChatShield) が ON の時は、そちらが死亡扱いを送るので二重に送らない
+                if (TownOfHost.Modules.ChatShield.MeetingOptionOn) return;
 
                 if (AntiBlackout.IsCached || AntiBlackout.IsSet) return;
 

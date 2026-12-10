@@ -375,6 +375,9 @@ namespace TownOfHost
         public static OptionItem ExAftermeetingflash;
 
         public static OptionItem ExHideChatCommand;
+        public static OptionItem ExHideMeetingCommands;
+        public static OptionItem ExHideLobbyCommands;
+        public static OptionItem ExAllowCmdPrefix;
 
         public static OptionItem ExCsHideChat;
 
@@ -1762,6 +1765,15 @@ namespace TownOfHost
             ExChatMonochrome = BooleanOptionItem.Create(105015, "ExChatMonochrome", false, TabGroup.Game, false)
 
                 .SetParent(ExperimentalMode);
+
+            // /cmd 無しのコマンドを他の人に見せない (Modules/ChatShield.cs)。TownOfHost_L を参考 (LKの案を参考にした)
+            ExHideMeetingCommands = BooleanOptionItem.Create(105016, "ExHideMeetingCommands", true, TabGroup.Game, false)
+                .SetTag(CustomOptionTags.Standard).SetParent(ExperimentalMode);
+            ExHideLobbyCommands = BooleanOptionItem.Create(105017, "ExHideLobbyCommands", false, TabGroup.Game, false)
+                .SetTag(CustomOptionTags.Standard).SetParent(ExperimentalMode);
+            // OFF の時は、上のどちらかが効いている間 /cmd 付きのコマンドを受け付けない
+            ExAllowCmdPrefix = BooleanOptionItem.Create(105018, "ExAllowCmdPrefix", true, TabGroup.Game, false)
+                .SetTag(CustomOptionTags.Standard).SetParent(ExperimentalMode);
 
 
 

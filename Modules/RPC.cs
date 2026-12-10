@@ -152,7 +152,18 @@ namespace TownOfHost
                 Logger.Info($"{__instance?.Data?.PlayerId}({__instance?.Data?.GetLogPlayerName()}):{callId}({RPC.GetRpcName(callId)})", "ReceiveRPC");
 
             MessageReader subReader = MessageReader.Get(reader);
-
+            // コマンド隠しの間は、客の定型文もホストにしか見えないので送り直す (TownOfHost_L を参考)
+            if (rpcType == RpcCalls.SendQuickChat && ChatShield.Active && AmongUsClient.Instance.AmHost)
+            {
+                var copy = MessageReader.Get(reader);
+                try
+                {
+                    var bytes = copy.ReadBytes(copy.BytesRemaining);
+                    ChatShield.Relay(__instance, callId, w => w.Write(bytes));
+                }
+                catch (Exception ex) { Logger.Exception(ex, "ChatShield"); }
+                finally { copy.Recycle(); }
+            }
             switch (rpcType)
 
             {
@@ -208,7 +219,9 @@ namespace TownOfHost
                         Logger.Info($"{(systemmeg ? "○" : "")}{__instance.GetNameWithRole().RemoveHtmlTags()}:{text.RemoveHtmlTags()}", "ReceiveChat");
 
                     ChatCommands.OnReceiveChat(__instance, text, out var canceled);
-
+                    // コマンド隠しの間は、客同士の書き込みはホストにしか見えない。コマンドでない物だけ送り直す
+                    if (!canceled && AmongUsClient.Instance.AmHost && ChatShield.ShouldRelay(text))
+                        ChatShield.Relay(__instance, (byte)RpcCalls.SendChat, w => w.Write(text));
                     if (canceled) return false;
 
                     break;

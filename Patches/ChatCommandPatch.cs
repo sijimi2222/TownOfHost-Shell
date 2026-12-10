@@ -853,8 +853,12 @@ namespace TownOfHost
                 __instance.freeChatField.textArea.Clear();
                 return false;
             }
-
-
+            // コマンド隠しの設定で /cmd 付きを使えなくしている時は断る (ホストと MOD 入りの客の手元)
+            if (TownOfHost.Modules.ChatShield.TryRejectLocalCmdPrefix(__instance, text))
+            {
+                __instance.freeChatField.textArea.Clear();
+                return false;
+            }
             if (RomeoJuliet.TryParseChatCommand(text, out var pairArgs))
             {
                 if (AmongUsClient.Instance.AmHost) RomeoJuliet.TrySendChat(PlayerControl.LocalPlayer, pairArgs);
@@ -4657,17 +4661,19 @@ namespace TownOfHost
                 var commandText = text;
 
                 NormalizeLegacyCommandInput(ref commandText);
-
                 if (StartsWithCmdPrefix(commandText))
-
                 {
-
                     canceled = true;
-
                 }
-
                 return;
-
+            }
+            // コマンド隠しの設定で /cmd 付きを使えなくしている時は、MOD 無しの人が打った /cmd 付きを断る
+            // (MOD 入りの客は手元で断る。MOD 入りの客の /cmd 無しも専用 RPC では /cmd 付きで届くので、ここでは見ない)
+            if (!Isclient && TownOfHost.Modules.ChatShield.CmdPrefixBlocked && StartsWithCmdPrefix(text))
+            {
+                canceled = true;
+                if (player != null && !player.AmOwner) SendMessage(GetString("Error.CmdPrefixDisabled"), player.PlayerId);
+                return;
             }
 
             if (UserRoles2026.TryHandleSenderRelay(player, text))
@@ -6662,7 +6668,8 @@ namespace TownOfHost
                     {//バニラ鯖以外のチャット秘匿の処理
 
                         if (!Options.ExHideChatCommand.GetBool()) break;
-
+                        // 会議のコマンド隠し (ChatShield) が ON の時は、そちらが中継するので二重に送らない
+                        if (TownOfHost.Modules.ChatShield.MeetingOptionOn) break;
                         if (player.IsModClient()) return;
 
 

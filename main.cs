@@ -1110,6 +1110,7 @@ namespace TownOfHost
         Typewriter = CustomRoles.Typewriter,
 
         VillainWolf = CustomRoles.VillainWolf,
+        Infectioner = CustomRoles.Infectioner,
 
         SuddenDeathRed = 1000, SuddenDeathBlue = 1001, SuddenDeathYellow = 1002, SuddenDeathGreen = 1003, SuddenDeathPurple = 1004
 

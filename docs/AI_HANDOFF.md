@@ -1,8 +1,71 @@
 # TOH-Shell 共通引き継ぎ
 
-更新日 2026-12-09（JST）
+更新日 2026-12-11（JST）
 
 ## 最初に確認すること
+
+### TOH-ShellBOTの /実装 無応答を復旧（2026-12-11）
+
+- 本人の画像を受け調査。TOH-ShellBOT専用リスナーの記録PID25608は停止、旧stdoutは12/9 6:17まで、stderr空。Windows最終起動は12/9 11:17で、起動後に受付が再開されていない状態。停止の正確な原因までは未確定だが、今回の操作を受け取るプロセスが無いことは確認。
+- `../../nightly-repair-command-20261125/Start-TOH-ShellBOT.ps1`の停止マーカー/排他ロック検査を通して復旧。PID47452（最新値はlistener.pid）、`listener-recovery-20261211-005002.stdout.log`に`READY /修正 /実装 ai=Codex|Claude`、質問投稿権限True、`QUESTION_WATCH_READY`、stderr空。接続後のプロセス継続も確認。本人に同じスレッドで再実行を案内する。新しいコマンドの実操作は未確認。
+- 起動後に過去質問の監視で`QUESTION_WATCH_CHECK_FAILED`が出ており、個別原因は未調査。受付停止と区別して記録。Windows自動起動・タスクは追加していない。設定・秘密情報・Botロジック・ゲームソース/DLL・Gitは変更せず、補足READMEと本記録だけ更新。既存のChatShield/インフェクショナー/中継の未コミット変更を保持、HEAD `ee46759d22644bedab4f34258e4f9448b5595ab1`、開発ブランチ維持。
+
+### TOH-Zeroのインフェクショナー移植（2026-12-11・実装済み・配置済み・未コミット・実機未確認）
+
+- ユーザー指示：TOH-Zero（`https://github.com/botsu221211/TownOfHost_Zero`、GPLv3、TOH_Yベース）のインフェクショナーを移植。Fromは新しい欄（TownOfHost_Zero）を作り、色は `#8fbc3f`。
+- 元：`Roles/Neutral/Zero/Infectioner.cs`。会議で投票した相手を感染（設定回数、既定2）、会議開始時点の感染者の投票先にも感染、自分以外の生存者が全員感染で単独勝利（勝利優先度、既定15）か追加勝利（設定）。感染の可視化で本人にだけ◆。フック：`MeetingVoteManager.EndMeeting` で `OnMeetingEnd(AllVotes)`、`CheckGameEndPatch` で他の勝利と同時なら優先度で置き換え、名前の印のため他人の名前を更新。
+- Shell側の受け先：`From` 列挙（`Roles/Core/SimpleRoleInfo.cs`、末尾 `UchuAddon = 25`）と `UtilsOption.GetFrom`、勝利優先度は既存 `SoloWinOption` と `CustomWinnerHolder.ResetAndSetAndChWinner`、`CustomRoles` 次は398、`CustomWinner` は `main.cs`、一覧の新しい順は `Patches/GameOptions/RoleSettingsDisplay.cs` の `RecentRank`（インテンショナー-5）、OptionSortはインテンショナー(0,-12)、読みは `Modules/RoleSettingsReadings.cs`。ソースはscratchpadに一時取得。
+- ユーザーが計画を承認（「この計画で実装」）。
+- 実装：新規 `Roles/Neutral/Infectioner.cs`（ConfigId 1002000、OptionSort (0,-13)、`isNewRole`、色 `#8fbc3f`、HasTask.False、Zeroの独自勝利優先度はShellの `SoloWinOption`（offset 11、既定15、追加勝利ON時は非表示）に置き換え、単独勝利は `CustomWinnerHolder.ResetAndSetAndChWinner`、MOD客向けに残り回数と新規感染者をRPC同期）。`From.TownOfHost_Zero = 26` と `UtilsOption.GetFrom` の表示（ユーザー指示で `#000080` に変更。役職の色は `#8fbc3f` のまま。変更後ビルド `../fromzero-color-20261211/build` 成功。ユーザーの「配置して」でゲーム停止中・配置先一致を確認してDLLのみ配置、SHA-256 `52816197…2AF4` 一致。直前のDLL `A6DE65F1…59EA` は同フォルダーのprevious-TownOfHost-Shell.dll）、`CustomRoles.Infectioner = 398`、`CustomWinner.Infectioner`（`main.cs`）。`MeetingVoteManager.EndMeeting` のMVP集計の直後で `Infectioner.OnMeetingEnd(AllVotes)`、`CheckGameEndPatch` のラバーズ勝利判定の直前で `Infectioner.CheckWinOnGameEnd()`。翻訳6行（`Resources/string.csv`、日本語はZero、英語は新規）、読み `いんふぇくしょなー`、`RecentRank` -6（インテンショナーの上）、READMEクレジット、`docs/releases/v2.2.9.md` 下書きに新役職。
+- **配置（ユーザーの「配置して」）**：設定の `AmongUs` とSteamの配置先が一致し、ゲーム停止中を確認。`../infectioner-20261211/build/TownOfHost-Shell.dll`（コマンド隠しの変更も含む）のみをコピーし、SHA-256 `A6DE65F1…59EA` で一致。置き換え前（コマンド隠し版 `53D9D60E…B16D`）は `../infectioner-20261211/previous-TownOfHost-Shell.dll` に保持。
+- 移していない：Zeroの人狼モード一覧・Zero設定画面への登録（Shellに同じ仕組みが無い）。
+- ビルド：`-c Release -p:CopyToAmongUs=false -o ../infectioner-20261211/build` 成功（0エラー・19警告）。前回と同じ17種のテストはすべて成功（Guesser.RoleNamesは役職列挙の変更で照合が外れたため `generate_fixture.py` で `FixtureHashes.json`・`GeneratedRoles.cs` を再生成して38件成功）。ログ `../infectioner-20261211/tests/`。インフェクショナーの動作そのものの自動テストは無く、実機確認が必要（感染の広がり、◆表示、単独勝利と他勝利との優先度、追加勝利）。
+- 注意：同じ作業ツリーに別作業の未コミット変更 `tools/bug-report-relay/`（README-ja.md、worker.mjs、worker.test.mjs）がある。この作業では触っていない。
+
+
+### バグ報告フォームの「入力内容が受付条件に合いません」修正（2026-12-11）
+
+- 画面報告を受け受付側を調査。件名・本文は既存条件内。`BugReportRoundLog.Note`で追加した会議/チャットの固定診断をWorkerの旧正規表現が拒否し、ログ添付時にHTTP 400を返す不整合をローカルで再現。実際の送信ペイロード自体は取得していない。画像内のコマンド表示問題は別作業として扱い、本件で変更していない。
+- 変更：`tools/bug-report-relay/worker.mjs`で既知イベント名と`ChatStateCode`の真偽値/数値、例外型名の形式だけを許可。任意の生ログ/余計なフィールドは拒否。160行の状態記録＋最大文字数の日本語（C# JSONのUnicodeエスケープ）を併送できるよう診断24KiB/全体40KiBへ調整。`worker.test.mjs`に再現・最大容量・不正データ拒否テストを追加、READMEも更新。
+- 確認：修正前は再現テスト400、修正後は`node --test worker.test.mjs`12件成功。Discordは代替通信であり、実投稿はしていない。
+- 既存Cloudflare中継のソースがHEAD版と同じ（User-Agentの版番号差のみ）であることを確認して、内容のみ置換するAPIで更新。OAuth期限切れはWranglerの通常更新で復旧。更新直後の取得では旧内容が返ったため成功と扱わず再取得し、稼働コードSHA-256がローカルと一致することを確認。投稿先/レート制限/互換日/3つのSecret名/ルートを照合し、既存の公開受付キーで投稿しないGET確認HTTP 200。キーの変更・表示なし。
+- 作業補助と以前のソース、反映記録：`../../bug-report-intake-20261211/`。`deployment.json`にSHAと確認結果のみ（秘密値なし）。DLLビルド/配置、commit/push、実Discord投稿は行っていない。ゲームでの再送成功は本人確認待ち。次はログ添付ONでの再送を確認する。
+- 作業開始HEADは`ee46759d22644bedab4f34258e4f9448b5595ab1`、`codex/mad-alternate`。既存のChatShield関連ソース/README/翻訳/フィクスチャ/リリース下書きなど未コミット変更は保持。本件の変更は上記Worker3ファイルと本記録のみ。
+
+### TOH-L v1.0.3の「/cmd無しコマンドを他の人に見せない」をShellへ取り入れ（2026-12-10・実装済み・配置済み・未コミット・実機未確認）
+
+- ユーザー指示：TOH-L（`haru03741-glitch/TownOfHost_L`、GPLv3。Shellも同じGPLv3）v1.0.3の会議・ロビー両方のコマンド隠しを、Lを参考にShellの試験的設定へ入れる。下に「/cmdも使えるようにする」項目を付け、ONなら/cmd有無どちらでも使える（/cmd機能は消さない）。クレジットはREADMEとリリースノートの両方（「Lから参考（LKの案を参考にした）」の趣旨）。Android版には入れない。Lのバグはユーザーが導入後に実機で確認する。
+- Lの実装（読んだだけ、Shellには未反映）：`Modules/Net/ChatShield.cs`。本編の客ごとに「本人とホスト以外は死亡」のPlayerInfoを送り、客同士の書き込みをホストだけに届ける。コマンドでない書き込みと定型文はホストが宛先ごとに送り主を一時的に生存にして送り直す。会議は投票欄の生成2秒後から、投票結果前・会議終了で本物へ戻す。ロビーは存在しない役職番号200のSetRoleで体を消さず幽霊の見た目にし、全員への配りを送り分け、参加時に再適用、開始前に戻す。MOD入りの客は手元で他人の`/`始まりを出さない。会議で死んでいる本編の客には押し出しを送る。関連：`Patches/ChatCommandPatch.cs`、`Modules/RPC.cs`（定型文の中継）、`Patches/NetworkedPlayerInfoPatch.cs`、`Modules/ChatPushOut.cs`、`Modules/Hamo/Experimental.cs`。ソースはscratchpadに一時取得。
+- Shellの現状：試験的設定（`Modules/OptionHolder.cs` 105000〜）に、K由来の「試合中チャットコマンドを非表示にする」（`ExHideChatCommand` 105002、既定OFF、BetterCrewLink等のVC部屋不可）がすでにあり、会議中だけ同じ「他の人を死亡扱い」方式（`ChatManager.StratMeetingSetDead`、`ChatCommandPatch` の中継）を使う。ロビーの隠しは無い。`/cmd` 無しの `/h` 等は既にMOD客・本編客どちらからも受け付けて `/cmd h` に直して処理している（MOD客は専用RPCでホストへ直送）。空き設定ID候補は105011、105016以降。
+- 決定：「/cmdも使える」OFF＝コマンド隠し（会議かロビー）の設定がONの間、/cmd付きを受け付けない（ユーザー回答「使えなくする」）。会議で既存`ExHideChatCommand`と両方ONなら新方式を使い、既存の会議の死亡扱い・中継は止める（提案に異論なし）。
+- 実装：新規 `Modules/ChatShield.cs`（LのChatShieldをShell向けに移植。名前の送り直しは `NameColorManager.RpcMeetingColorName` と同じ組み立て、会議開始直後で名前送信を止めている間は `Main.LastNotifyNames` を使う。会議は公式鯖判定 `IsRestriction` で止めない（L準拠）。Assassin使用中・AntiBlackout中は止める）。設定：`Modules/OptionHolder.cs` 試験的設定の子に `ExHideMeetingCommands`(105016, 既定ON)・`ExHideLobbyCommands`(105017, 既定OFF)・`ExAllowCmdPrefix`(105018, 既定ON)。翻訳 `Resources/string.csv` 3項目＋`Error.CmdPrefixDisabled`。
+- つなぎ：`Modules/RPC.cs`（客のSendChat・定型文をコマンド以外だけ中継）、`Patches/NetworkedPlayrInfoPatch.cs`（ロビーの全員への配りを送り分け）、`Modules/ChatManager.cs`（会議中は宛先本人名義で送る、ロビーはホストに喋らせる、既存の途中死亡時の死亡扱いを止める）、`Patches/MeetingHudPatch.cs`（既存の会議開始時の死亡扱いを止める）、`Patches/ChatCommandPatch.cs`（既存中継を止める、/cmd付きの拒否：手元＝ホストとMOD客、受信＝本編客のSendChat）、`Modules/MeetingVoteManager.cs`（投票結果を送る前に `ChatShield.OnVotingEnd()` で本物へ戻す。Shellは結果をRpcVotingCompleteを通らず送る経路があるため）。
+- MOD入りの客は既存処理（非ホストのOnReceiveChatで `/` 始まりを取り消す）で他人のコマンドがもともと出ないので、LのGuestCommandHidePatchは移していない。Lの「会議で死んでいる本編客への押し出し」（Hiddenコマンド表が前提）も移していない。会議で死んでいる本編の客には、生きている人のコマンドが本編の仕様どおり見える。
+- クレジット：`README.md` のクレジット末尾に Town Of Host_L を追加、次回用リリースノート下書き `docs/releases/v2.2.9.md`（版番号は仮。バージョン表記は未変更、「ビルドと検証」節なし）。
+- テスト：`dotnet build TownOfHost.csproj -c Release -p:CopyToAmongUs=false -o ../chatshield-20261210/build` 成功（0エラー・19警告、DLL SHA-256 `53d9d60e…b16d`）。`tests/Guesser.RoleNames.Tests` はstring.csvのハッシュ照合だけ失敗したので `generate_fixture.py` で `FixtureHashes.json` を更新し38件成功。その他も前回リリースと同じ17種すべて成功（Version222は環境変数 `TOHS_VERSION_SOURCE` にrepoを指定して41件。ログ `../chatshield-20261210/tests/`）。実機確認は未実施（ユーザーが導入後に確認する）。DLLは配置していない、Gitもしていない。Android版は対象外。
+- **配置（ユーザーの「配置して」）**：プロジェクトの `AmongUs` 設定とSteamの配置先が一致し、ゲームが起動していないことを確認。上記ビルドの `TownOfHost-Shell.dll` のみをコピーし、SHA-256 `53D9D60E…B16D` で一致。置き換え前（波動砲修正版 `07369A08…BDF6`）は `../chatshield-20261210/previous-TownOfHost-Shell.dll` に保持。
+- **初回の実機報告（2026-12-10 23:41頃）**：「ホストには見えないがスマホからは見える」。BepInEx/LogOutput.logは起動〜ロビーのみで、試合・会議は無し。ChatShieldは23:34:58にロビーで1回だけ有効（本編客0人）になり0.27秒後に「off」で戻り、以後は動いていない。保存設定（TOHhm_DATA/SaveData/Options_TOHhmv4.json、選択プリセット4）は試験的設定ON・会議の隠しON・**ロビーの隠しOFF**・/cmd可ON・既存の試合中非表示ON。つまりロビーでは隠しが無効だったため、本編のスマホに見えたのは設定どおりの動作と判断。ホストに見えないのは既存処理（ホストは受信したコマンドを表示しない）。コード変更なし。次は、ロビーの隠しをONにしたロビーと、実際の会議で再確認してもらう。
+- 実機で見る点：会議（2秒後から隠れる、普通の発言・定型文が届く、投票と結果画面、途中でゲッサー死亡）、ロビー（幽霊の見た目、途中参加、開始時に戻る）、/cmd付き拒否のメッセージ、MOD入りの客の表示。
+
+
+### sijimiBOTの「全部のコマンドが時々無応答」調査
+
+- 本人に対象操作を確認したところ「全部のコマンド」と回答。既存専用リスナーのPID41768は停止。stdout最終は12/8の配信終了、stderr空。Windows最終起動は12/9 11:17:59で、自動起動未設定のため受付が起動していなかった。過去の断続的な全件について、正確な停止理由・3秒制限超過・再接続との対応までは記録不足で断定できない。
+- 停止マーカー無しを確認し、`../../sijimi-next-match-20261206/Start-SijimiNextMatch.ps1` から既存設定を保持して受付を復旧。PID5184（最新値は同フォルダーlistener.pid）、LIVE_GUILD_COMMANDS_READY×5/LIVE_COMMANDS_READY/READY、stderr空、再確認でプロセス継続。新規メッセージ/メンション送信や通知先設定はしていない。自動起動・Windowsタスクは追加していない。
+- 同アプリにglobal登録の `/omikuji`・`/rp` も確認。ただし専用リスナーは配信通知3件と参加通知だけで、この2つの処理は無い。既知Documents/bot.pyは挨拶/入退室/!setchannel用。Documents/Desktop/Downloads/共有ルートの対象Python/JS等にも該当実装は見つからず、外部ホスティング先は未調査。既存2コマンドは復旧済みと扱わず、削除や仕様を推測した再実装はしていない。
+- 配信監視は復旧後YOUTUBE_AUTH_REQUIRED。YouTube連携の再確認が必要で、Discordコマンド初回応答とは別問題。認証情報は変更/出力していない。次は元のomikuji/rp実装先と実際の使用コマンドを特定し、動作中の再発なら発生時刻と応答時間/接続状態を記録して切り分ける。
+- このrepoでは正本のみ追記。Bot側はREADME追記と既存受付の起動だけで、コードのロジック変更・ゲームソース/DLL変更・ビルド・Git操作・公開なし。開始時は `codex/mad-alternate`、HEAD `ee46759d22644bedab4f34258e4f9448b5595ab1`。v2.2.8公開成果物と既存変更を保持。
+
+### v2.2.8 を GitHub Releases の正式な最新版として公開（2026-12-09 23:52 JST）
+
+- **今後のリリース共通（ユーザー指示 2026-12-09）**：GitHub Releaseの本文に「## ビルドと検証」（ソースコミット・テスト件数・SHA-256の表）を付けない。本文は `docs/releases/vX.Y.Z.md`（変更内容とダウンロード）だけにする。検証そのものは従来どおり行い、結果は公開作業フォルダーとこの文書に残す。v2.2.8の本文からは、ユーザーが自分で削除する。
+
+- ユーザーの「最新バージョンを公開したい(v2.2.8)」指示。範囲はv2.2.7以降に `codex/mad-alternate` へ入った全コミット（`13e7ef9` まで）：バスカー、インテンショナー（BOT `410b896`）、初手ボタン修正・`/cmd bug`・全員用バグ報告・霊界 `/cmd fm`・モード切替クルーの霊界タスク・sijimiBOT通知連携・MVP表彰（`9358bdb`）、会議チャットの送信待ち復旧（`9395477`）、ジャッカルドール（`78d7fc1`）、ギムレット（`a226865`）、波動砲の正式名（`38dd1a4`）、引き継ぎ文書（`13e7ef9`）。
+- 手順（AGENTS.mdのRelease workflow順）：一時worktree（`C:/Users/Owner/tohs-rel228`、作業後削除）で `main`（`3cfa488`）を `codex/mad-alternate` へ早送り（競合なし）。バージョン表記を2.2.8に更新し（`main.cs`、`TownOfHost.csproj`、`README.md`、`tests/Version222.Tests` 2件、tools 4件、新規 `docs/releases/v2.2.8.md`）、コミット `ee46759d22644bedab4f34258e4f9448b5595ab1`（Release: TOH-Shell v2.2.8 [skip ci]）。`git status` がクリーンなことを確認してから、そのコミットでReleaseビルド（`--no-incremental`、エラー0・警告19）。
+- **注意**：Git対象外の `Resources/BugReportPublicKey.txt` を一時worktreeに複製してビルドした（公開DLLへの受付キーの埋め込みのため。ignore対象なのでstatusはクリーン）。複製は作業後に削除した。キーの値は記録していない。
+- DLL検証（`VerifyRelease.ps1`）：製品版・アセンブリ版は2.2.8、埋め込みGitはクリーンなmainの同じコミット。開発用コードと個人のパスは含まれない。受付キーのリソースと `BugReportEndpoint`/`ModeratorBugReport` が含まれることも確認した。テスト17種、合計3,175件成功（前回の14種＋BugReportInterview・NextMatchState・Guesser.RoleNames）。
+- `main` を通常push（`3cfa488..ee46759`）し、GitHubとローカルが一致することを確認。注釈付きタグ `v2.2.8` を同じコミットに付けてpush。GitHub Releaseを作成して最新版として公開。配布物は、Steam ZIP（`cfdcbcd5…b4f3`）、Epic ZIP（`d4002b47…808c`。どちらもv2.2.7公開ZIPを雛形にDLLのみ差し替え）、DLL単体（`77103ACF…1839`）。公開後、未認証APIで最新版になっていることと、3ファイルのSHA-256を照合した。記録・スクリプト・ログは `../release-v228-20261209/`。
+- 公開後、作業コピーの `codex/mad-alternate` をローカルで `main`（`ee46759`）へ早送りした（未コミット変更なし）。その後ユーザーの「pushして」で通常push（`13e7ef9..ee46759`）。GitHubの `codex/mad-alternate` と `main` はどちらも `ee46759` で一致。Steamのローカル配置は波動砲修正版（`07369A08…`、2.2.7表記）のままで、v2.2.8公開DLLは未配置。実機での確認は、会議の安全装置・波動砲とも未実施。
 
 ### ゲッサー・/hr で「波動砲」「波動砲シェリフ」と打つとミス判定になる（2026-12-09・`38dd1a4` でコミット＆push済み）
 
