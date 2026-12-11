@@ -6,12 +6,19 @@ namespace TownOfHost;
 // Settings-row decoration only. Role names, translations and gameplay displays stay unchanged.
 internal static class PranksterSettingsIcon
 {
-    const string IconName = "PranksterSettingsPumpkin";
+    // Roles that show a picture next to their name in the settings list (Prankster's pumpkin, Snowballer's snowman).
+    static (string Name, string Resource) IconFor(CustomRoles role) => role switch
+    {
+        CustomRoles.Prankster => ("PranksterSettingsPumpkin", "TownOfHost.Resources.TOHhm.Label.PranksterPumpkin.png"),
+        CustomRoles.Snowballer => ("SnowballerSettingsSnowman", "TownOfHost.Resources.TOHhm.Label.SnowballerSnowman.png"),
+        _ => (null, null)
+    };
 
     internal static void Refresh(OptionItem option, StringOption row)
     {
         // Only the role's own row, never its child settings or other role-name displays.
-        if (option.CustomRole != CustomRoles.Prankster || row == null
+        var (IconName, resource) = IconFor(option.CustomRole);
+        if (IconName == null || row == null
             || row.TitleText == null || row.LabelBackground == null) return;
 
         var title = row.TitleText;
@@ -34,7 +41,7 @@ internal static class PranksterSettingsIcon
         if (icon == null)
         {
             // Same embedded-image loader and SpriteRenderer approach as the settings NEW badge.
-            var sprite = UtilsSprite.LoadSprite("TownOfHost.Resources.TOHhm.Label.PranksterPumpkin.png", 128f);
+            var sprite = UtilsSprite.LoadSprite(resource, 128f);
             if (sprite == null) return;
             var iconObject = new GameObject(IconName);
             iconObject.transform.SetParent(title.transform, false);

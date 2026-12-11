@@ -14,6 +14,7 @@ internal static class RoleSettingsReadings
     {
         ["Infectioner"] = "いんふぇくしょなー",
         ["TrainDriver"] = "れっしゃうんてんし",
+        ["Snowballer"] = "すのーぼーらー",
         ["Intentioner"] = "いんてんしょなー",
         ["EvilHermit"] = "いびるはーみっと",
         ["NiceHermit"] = "ないすはーみっと",

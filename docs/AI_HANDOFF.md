@@ -4,6 +4,27 @@
 
 ## 最初に確認すること
 
+### 新役職 スノーボーラー（2026-12-12・未コミット・配置済み）
+
+- ユーザー仕様：ニュートラル・Shellオリジナル。タスク1つで雪玉+1（上限は設定1〜5）。同じ人への1回目は足止め（既定4秒）、2回目でキル。当て方は設定でA（キルボタンで近くの人）/B（ファントムボタンで最後に歩いた左右へ投げる）。ジャッカル同様の人数勝利（単独）。設定画面にプランクスターのかぼちゃと同じ仕組みで雪だるまマーク。会議中は1回当てられた人に全員から見える＊マーク（設定でON/OFF、既定ON。誰が当てたかは出さない）。本人には常に＊。
+- 実装：`Roles/Neutral/Snowballer.cs`（CustomRoles 400・設定ID 1002200・役職一覧は列車運転士の1つ上 `RecentRank -8`）。タスクとボタンは同時に持てないため、シェリフと同じペットボタンのモード切替（タスク=Crewmate／雪玉=A:Impostor・B:Phantom、雪玉モード中は本人視点でインポスターをScientistに）。デシンクインポスター・`HasTask.ForRecompute`・`OverrideTasksData`（ID+20）。会議の通報で自動的にタスクモードへ戻す。雪玉モードで死んだら `CrewModeSwitchGhost.RestoreTaskGhost`。足止めは `Main.AllPlayerSpeed` を最低にして、重なってもトークンで最後の終了時に元の速さへ戻す。Bの雪玉は列車と同じダミー（体を透明、Reliable SnapToを0.1秒ごと）で、壁（ShipOnlyMask）に当たるか距離を飛び切ると消える。
+- 陣営：`CountTypes.Snowballer`・`CustomWinner.Snowballer`・`CustomDeathReason.Snowball = 41`。`NormalGameEndPredicate` の全勝利条件に `SnowballerAlive == 0` を追加し、クルー勝利の直前にスノーボーラー勝利（`FoxAndCrew <= SnowballerAlive` かつ他のキル陣営が0）を追加。`GameEndPredicate` の陣営→勝者対応、`LessThan` の他キル陣営判定、`IsNeutralKiller` にも追加。
+- 設定画面マーク：`Patches/GameOptions/PranksterSettingsIcon.cs` を役職ごとに画像を選べる形に変更（プランクスターの動作は同じ）。画像 `Resources/TOHhm/Label/SnowballerSnowman.png`（16×16ドット絵を8倍の128×128、Pythonで生成）。
+- 翻訳：`Resources/string.csv` に Snowballer 系18行と `DeathReason.Snowball`。説明文の改行は文字の `
+`（実際の改行が入ったので修正済み）。リリースノート `docs/releases/v2.2.9.md` に追記。
+- テスト：`tests/LessThan.Tests/Stubs.cs` の簡易 CountTypes に Snowballer を追加。LessThanの監査テストが勝利条件の並び `DaoshiAlive == 0 && LessThanAlive == 0` を文字で見るため、Snowballerの条件はその後ろに置いた。Guesserのデータを再生成。
+- ビルド `../snowballer-20261212/build2` 成功（0エラー）。テスト成功：Guesser.RoleNames 38、OptionCollision.Audit 11、OptionIds.Regression 41、LessThan 88、RoleDisplay 51、Stability.Runtime 252、Prankster.Notice 35、RoleOrigins 19、Hamo440.Regression 174、TaskPipeline.Audit 9。
+- ユーザーの「配置して」で、ゲーム停止中・配置先一致を確認し `build2` のDLLのみ配置。SHA-256 `DE3C3445…72AA` 一致。置き換え前（列車運転士の `C0267A72…C9A8`）は `../snowballer-20261212/previous-TownOfHost-Shell.dll`。
+- 実機前フィードバック1回目（2026-12-12）：「雪玉の範囲は設定ではなくNovaのように端から端」「Novaと同じ投げ方（360度）」「止まった人の名前の上に『雪玉を投げられて凍ってしまった！』」。対応（未配置）：飛ぶ距離の設定（ID+16）を削除し、射程はNovaと同じ50（エアシップ70）で壁を抜ける。投げ方はNova式：1回目のファントムで構える（速さ0.15、元の位置から0.25離れたら戻す）、歩こうとした向きへ照準が回り（270度/秒）、雪玉が手元0.8の狙った向きに浮かぶ。2回目で投げる（構えた時はクールダウンを入れず、投げた時に入れる）。6秒押さなければ自動で投げる。構え中の会議・死亡・モード切替は雪玉を減らさず取り消す。速さの初期値8→12（上限20）。凍った人の頭上には `FreezeLabel`（見えないダミーの名前欄。体の中心+1.3にメッセージの中心）を足止めの間だけ出し、解除・会議で消す。翻訳 `SnowballerFrozenText` を追加、`SnowballerThrowRange` を削除、説明文とリリースノートを更新。ビルド `../snowballer-20261212/build3` 成功、テスト成功：Guesser 38、OptionCollision 11、OptionIds 41、LessThan 88、RoleDisplay 51、Stability 252、Prankster 35、Nova.Runtime 1324。ユーザーの「配置して」でゲーム停止中・配置先一致を確認し `build3` のDLLのみ配置、SHA-256 `11AD6CA5…CFD5` 一致。置き換え前 `DE3C3445…72AA` は `../snowballer-20261212/previous2-TownOfHost-Shell.dll`。
+- 未検証（実機）：モード切替（ホスト・非ホスト両方）、A/Bの当たり方、足止めと解除、2回目のキルと死因表示、会議の＊マーク（＊がフォントで表示されるか）、設定画面の雪だるま、Bの雪玉が非ホストに見えるか、人数勝利。タスクは配られた数だけなので、雪玉の総数はタスク数（設定で上書き可）が上限。
+
+
+### 列車運転士をGit保存・push（2026-12-12）
+
+- ユーザーの「Gitとプッシュして」。列車運転士（下の節）の変更12ファイルを commit `56cdb2daaa0a51c0bb9a5999ff5d607a41387468` として `codex/mad-alternate` へ通常push（`4609728..56cdb2d`）。リモートとローカルHEADの一致を確認。コミット前に秘密情報の混入なしを確認。
+- 下の節の「未コミット」はこのコミットで解消（配置済みDLLは `build6` と同じ内容）。含めていない：未追跡の `Claude outputs/`、`tools/Build-AndroidDiagnostic.ps1`、この追記。mainへのpush・タグ・リリースはしていない。
+
+
 ### 新役職 列車運転士（2026-12-12・実装済み・配置済み・未コミット・実機未確認）
 
 - ユーザー決定：Shellオリジナル（`From.TownOfHost_Shell`）、ニュートラル、単独勝利、線路は「運転士が最後に歩いていた方向へまっすぐ」。

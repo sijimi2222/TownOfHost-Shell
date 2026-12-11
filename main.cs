@@ -928,6 +928,7 @@ namespace TownOfHost
         MagicC = 38,
         Sacrifice = 39,
         RunOver = 40,
+        Snowball = 41,
 
 
     }
@@ -1114,6 +1115,7 @@ namespace TownOfHost
         VillainWolf = CustomRoles.VillainWolf,
         Infectioner = CustomRoles.Infectioner,
         TrainDriver = CustomRoles.TrainDriver,
+        Snowballer = CustomRoles.Snowballer,
 
         SuddenDeathRed = 1000, SuddenDeathBlue = 1001, SuddenDeathYellow = 1002, SuddenDeathGreen = 1003, SuddenDeathPurple = 1004
 

@@ -2468,6 +2468,7 @@ public enum CustomRoles
     Intentioner = 397,
     Infectioner = 398,
     TrainDriver = 399,
+    Snowballer = 400,
     Notice = 1073,
     // Added without changing any existing Shell role/add-on IDs.
     MadKind = 377,

@@ -871,7 +871,8 @@ namespace TownOfHost
         Villain,
 
         Daoshi,
-        LessThan
+        LessThan,
+        Snowballer
 
     }
 
