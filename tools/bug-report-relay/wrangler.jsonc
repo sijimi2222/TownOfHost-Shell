@@ -7,8 +7,16 @@
   "vars": {
     "DISCORD_FORUM_ID": "1560956581838069901",
     "DISCORD_GUILD_ID": "",
-    "DISCORD_FORUM_TAG_ID": ""
+    "DISCORD_FORUM_TAG_ID": "",
+    "DISCORD_REQUEST_CHANNEL_ID": "1543642048643600445",
+    "DISCORD_REQUEST_GUILD_ID": "1543630978218721412",
+    "DISCORD_REQUEST_TAG_ID": "1558779418661363773",
+    "REQUEST_LOOKUP_OWNER_ID": "1236274913396920430"
   },
+  "durable_objects": {
+    "bindings": [{ "name": "REQUEST_IDENTITIES", "class_name": "RequestIdentityStore" }]
+  },
+  "migrations": [{ "tag": "request-identities-v1", "new_sqlite_classes": ["RequestIdentityStore"] }],
   "ratelimits": [
     { "name": "REPORTS_PER_IP", "namespace_id": "75321", "simple": { "limit": 2, "period": 60 } },
     { "name": "REPORTS_GLOBAL", "namespace_id": "75322", "simple": { "limit": 8, "period": 60 } }

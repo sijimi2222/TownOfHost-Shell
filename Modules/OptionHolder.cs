@@ -1109,6 +1109,7 @@ namespace TownOfHost
 
         public static OptionItem OptionCommandAcl;
         public static OptionItem OptionCommandBug;
+        public static OptionItem OptionCommandReq;
 
         public static OptionItem OptionShowCoRoleWithRole;
 
@@ -3126,6 +3127,11 @@ namespace TownOfHost
                 .SetParent(OptionCommandSetting)
                 .SetColorcode("#00c1ff")
                 .SetOptionName(() => "/bug - モデレーターのバグ報告");
+            // 全員用の要望(/cmd req)。ONで受付を停止する(ホスト自身は使える)。
+            OptionCommandReq = BooleanOptionItem.Create(1_601_340, "DisableCommandReq", false, TabGroup.Other2, true)
+                .SetParent(OptionCommandSetting)
+                .SetColorcode("#00c1ff")
+                .SetOptionName(() => "/req - 要望の受付");
 
 
 

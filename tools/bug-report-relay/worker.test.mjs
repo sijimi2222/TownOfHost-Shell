@@ -60,6 +60,52 @@ test("optional round log is a multipart attachment in the first post", async () 
         [{ id: 0, filename: "toh-shell-round.log" }]);
 });
 
+test("accepts current game diagnostics with the reported Japanese title and body", async () => {
+    const state = "meeting=1 host=1 alive=1 chatblock=0 nameblock=0 forcesend=0 queue=3 meg=0";
+    const events = [
+        ...["command_typed", "command_received", "command_received_rpc", "host_chat_blocked",
+            "message_limit_reached", "meeting_chat_release_forced"].map(code => `${code} ${state}`),
+        "meeting_names_reset_forced", "meeting_chat_released", "meeting_names_reset",
+        "meeting_start_error NullReferenceException", "dead_host_send_failed InvalidOperationException",
+        "meeting_start_error Exception", "meeting_start_error Il2CppExceptionWrapper"
+    ];
+    const diagnostics = ["0.000s round_started", ...events.map(code => `1.000s ${code}`),
+        "2.000s round_ended"].join("\n");
+    const { calls, route } = fixture();
+    const report = { ...validReport,
+        title: "ロビーでの./cmdなしでのコマンドが透ける(非ホスト限定)",
+        description: "本文と同じ(自分で治します)", version: "2.2.8", diagnostics };
+    assert.equal((await route(report)).status, 201);
+    assert.equal(await calls[1].body.get("files[0]").text(), diagnostics);
+});
+
+test("accepts all 160 state entries and maximum Japanese input escaped by the C# serializer", async () => {
+    const entry = "99999.000s meeting_chat_release_forced meeting=1 host=1 alive=1 chatblock=0 nameblock=0 forcesend=0 queue=999 meg=999";
+    const report = { ...validReport, title: "題".repeat(80), description: "文".repeat(1700),
+        diagnostics: Array(160).fill(entry).join("\n") };
+    const raw = JSON.stringify(report).replace(/[\u0080-\uFFFF]/g,
+        char => "\\u" + char.charCodeAt(0).toString(16).padStart(4, "0"));
+    assert.ok(report.diagnostics.length > 16000);
+    const { calls, route } = fixture();
+    assert.equal((await route(raw, { raw: true })).status, 201);
+    assert.equal(await calls[1].body.get("files[0]").text(), report.diagnostics);
+    assert.equal((await route({ ...report, diagnostics: report.diagnostics + "\n" + entry })).status, 400);
+});
+
+test("new diagnostic events still reject arbitrary text, identifiers and extra fields", async () => {
+    const { calls, route } = fixture();
+    for (const line of [
+        "meeting_start_error player-name",
+        "meeting_start_error NullReferenceException private text",
+        "meeting_names_reset private text",
+        "unknown_event",
+        "command_received meeting=1 host=1 alive=1 chatblock=0 nameblock=0 forcesend=0 queue=3 meg=0 name=private",
+        "command_received meeting=2 host=1 alive=1 chatblock=0 nameblock=0 forcesend=0 queue=3 meg=0",
+        "command_received meeting=1 host=1 alive=1 chatblock=0 nameblock=0 forcesend=0 queue=private meg=0"
+    ]) assert.equal((await route({ ...validReport, diagnostics: `1.000s ${line}` })).status, 400, line);
+    assert.equal(calls.length, 0);
+});
+
 test("missing and incorrect access keys stop before Discord is contacted", async () => {
     const { calls, route, configuredEnv } = fixture();
     assert.equal((await route(validReport, { auth: "wrong" })).status, 401);

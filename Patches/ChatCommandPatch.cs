@@ -984,6 +984,12 @@ namespace TownOfHost
                 __instance.freeChatField.textArea.Clear();
                 return false;
             }
+            // 要望(/cmd req)の回答は全体に送らない
+            if (PlayerRequestReport.TryInterceptChat(PlayerControl.LocalPlayer, text))
+            {
+                __instance.freeChatField.textArea.Clear();
+                return false;
+            }
             ChatManager.SendMessage(PlayerControl.LocalPlayer, text);
             if (text.StartsWith("/") && !text.Contains("cmd"))
 
@@ -1080,6 +1086,12 @@ namespace TownOfHost
 
                 return false;
 
+            }
+            if (PlayerRequestReport.TryHandleCommand(PlayerControl.LocalPlayer, args))
+            {
+                canceled = true;
+                __instance.freeChatField.textArea.Clear();
+                return false;
             }
 
 
@@ -4853,6 +4865,13 @@ namespace TownOfHost
                 ChatManager.SendPreviousMessagesToAll();
                 return;
             }
+            // 要望(/cmd req)の回答: 本人とホスト以外には残さない
+            if (PlayerRequestReport.TryInterceptChat(player, text))
+            {
+                canceled = true;
+                ChatManager.SendPreviousMessagesToAll();
+                return;
+            }
             if (player.PlayerId != 0)
             {
 
@@ -4891,6 +4910,7 @@ namespace TownOfHost
                 return;
 
             }
+            if (PlayerRequestReport.TryHandleCommand(player, args)) { canceled = true; return; }
 
 
 

@@ -4,6 +4,70 @@
 
 ## 最初に確認すること
 
+### 要望の照合IDを非公開化・本人限定 `/照合`（2026-12-11・Bot／Worker反映済み）
+
+- **最新：本人がDeploy-Privacy.ps1を実行して本番反映完了。** 提示画像でSCRIPT_UPLOAD_ACCEPTED、SCRIPT_CONTENT_AND_SETTINGS_VERIFIED、バグ報告/要望の両READY、PRIVATE_LOOKUP_AUTH_VERIFIED、PRIVACY_DEPLOY_AND_READINESS_CHECKS_FINISHEDを確認。保存されたdeployment-result.jsonもdeployed/private_namespace_confirmedと既存設定/Secret名/公開先維持がtrue、実投稿0。3モジュールのSHAが準備manifest・実ファイルと一致することを読み取り確認した。以下の「本人反映待ち」「反映まで送信を待つ」は解消。今回の作業は記録更新だけで、再アップロード・追加通信・ゲームビルド・DLL配置・Git操作はしていない。HEAD bd0a0ab、既存差分保持。残りは本人による新規要望の公開欄確認と、そのスレッドで `/照合` の本人限定表示の実操作確認。
+
+- 本人の「公開しないで自分がコマンドを打った時だけ本人限定表示」と、「ほかの人がホストだった試合の要望も」という回答に対応。従来の照合IDを公開する方針は撤回し、本節を最新仕様とする。開始・終了HEADは `bd0a0ab`、`codex/mad-alternate`。要望実装・別作業の診断行受付・未追跡のClaude outputs/Androidスクリプトを保持。Git操作なし。
+- `tools/bug-report-relay/request-identities.mjs` 新設。SQLite-backed Durable Object `RequestIdentityStore` にランダム受付番号→SHA-256照合ID/nullだけを保存。名前・フレンドコード原文・PUIDは保存しない。保存に失敗したらDiscordへ投稿しない。`requests.mjs` の公開欄を照合IDから毎回無関係な16桁受付番号へ変更。`worker.mjs` にDO exportと照合GETの振り分けを追加し、別作業のバグ診断受付変更を保持。`wrangler.jsonc` に本人ID変数・DO binding・SQLite初回migration追加。READMEと次回リリースノート更新。
+- `/v1/request-identities/<受付番号>` は既存Botトークンを使うHMAC署名、本人ID、90秒以内の時刻を検査し、公開受付キーでは読めない。応答はno-store。新規Secretなし。照合データはAIへ渡さない。秘密値をファイル/Git/作業出力へ記録していない。
+- `../../nightly-repair-command-20261125/request_identity.py` 新設、`discord_bridge.py` に本人限定 `/照合` を追加。本人・Shell鯖・要望フォーラム・Bot自身のスターター投稿を検査し、先にephemeral defer、結果も本人限定編集。失敗時にも公開送信しない。他のコマンド/サーバーの権限を広げていない。
+- 実プロセス確認で旧listener.pidの番号が別アプリに再利用されていたため停止操作をせず、実際にはBot未起動と確認して通常起動。`listener-recovery-20261211-202234.stdout.log` でREQUEST_IDENTITY_COMMAND_READYとREADY、PID18740（最新はlistener.pid）を確認。別のsijimiBOTは操作しない。実行中の承認適用は0件。
+- 公開済みの本人のテスト要望1件をBot認証で確認し、既存Botの非公開 `manual-slash/request-identities-legacy.json` にスレッドID→照合IDだけを退避してから、Bot自身の公開スターターのID行のみ削除し再取得して一致確認。本文・件名・タグは保持、新規メッセージ0。旧投稿も `/照合` でprivate記録を参照する。手順は `../../player-request-privacy-20261211/migrate_legacy.py`。生の照合IDは本記録に残さない。
+- 本人が送った要望テストのスクリーンショットで、実ゲーム→既存中継→検討タグ付き要望スレッドの到達を確認済み。未確認は非MOD参加者/回答の秘匿/回数制限/受付停止/CSV、ならびに新しい `/照合` の実際の本人操作と更新後の新規投稿。
+- 検証：Node25件（バグ報告/要望/署名と認可/非公開保存）、Python24件（照合9件＋既存ブリッジ15件）、反映準備7件、すべて成功。ローカルworkerdでSQLite保存・読取・同一番号同時5件の作成1/重複4を確認。手元の最大互換日付は2026-10-03のためローカルのみその日付で実行、本番の既存日付は保持。Wrangler4.143.0のdry-run成功（20.97KiB、アップロード0）。Cloudflareの読み取りpreflightで前回成功の2モジュール/設定/Secret名/公開ルートが一致。初回OAuth401は通常whoamiによる既存認証更新後に解消、認証情報は表示していない。
+- **次：本人が `../../player-request-privacy-20261211/Deploy-Privacy.ps1` を実行する。こちらではWorkerの本番更新をしていない。** 既存認証・Secret・バグ報告先・タグ・レート制限を維持し、3モジュール＋SQLite初回migrationを既存公式Script APIで反映。前回成功コード以外なら停止し、同版なら再更新せず照合。namespace割当、ソース/設定、両受付GET、認証なし照合拒否/本人署名受付を確認し、実投稿は作らない。成功目印PRIVACY_DEPLOY_AND_READINESS_CHECKS_FINISHED。新Workerへ反映するまで新規要望は旧仕様でIDが公開されるので、先に反映する。
+- ゲーム側は `Modules/PlayerRequestInterview.cs` の送信前説明のみを「名前は公開・照合IDは管理者のみ」に修正、`Modules/PlayerRequestReport.cs` はコメント修正。送信形式は不変で、Workerの非公開化は現在の配置DLLで動く。質問の既存テスト5件も成功。NuGetの脆弱性情報取得はネットワーク制限でNU1900警告、テスト実行は成功。今回ゲーム本体ビルド・DLL配置なしのため、確認文の表示は次回のビルド/配置から反映。詳細と残作業は専用START-HERE-ja.md。最終diff --check成功、準備ファイルSHAと反映スクリプト構文を再確認。
+
+### インテンショナー仕様変更の承認後停止を分離して復旧（2026-12-11）
+
+- 本人のOTHER_SOURCE_CHANGES画像を受け、最新受付1580722708713312336/スレッド1580602362916114453/選択AI Claudeと、本人承認・候補/結果SHAの一致を実データで確認。旧実行はstopped、applied/built/tested/deployed/commit/pushedすべて未実行。承認差分は`main.cs`・`Roles/Neutral/Intentioner.cs`・`Resources/string.csv`のみで、作業ツリーとコミット済みHEADの両方へ適用チェック成功。他作業の未コミットファイルと重ならない。
+- 変更内容はDMで承認されたまま：追加勝利設定（既定ON）、OFF時のSoloWinOptionによる単独勝利判定、勝者列挙・翻訳追加。承認外の修正やAI再生成は行っていない。
+- `../../nightly-repair-command-20261125/resume_intentioner_20261211.py`で単発復旧。HEAD3274c0fのコミット済みソースのみのローカル共有cloneを`../../intentioner-approved-20261211/source`へ作り、従来のApplicationで検証/ビルド/配置/commit/push。承認・元HEAD/対象ファイル/インデックス/既存公開Resource/配置DLLを段階ごとに照合。他作業は元フォルダーへ残し、停止した旧記録はprivateのoperator-recovery-intentioner-1580722708713312336/stopped-attempt.jsonに保持。
+- Releaseビルド成功（0エラー・19警告）。`tests/Stability.Runtime.Tests`252件成功。これは既存回帰テストであり、新しい勝利条件の実ゲーム動作は未確認。
+- プロジェクト設定とSteam登録の配置先一致、Among Us停止を確認し、今回の最新DLLのみ`C:/Program Files (x86)/Steam/steamapps/common/Among Us/BepInEx/plugins/TownOfHost-Shell.dll`へ配置。SHA-256`01b969c253b0ad1bc6e92c5896a3908c38d424630b6f26a03c811497f9929134`一致。直前DLLとビルド/テストログはprivate/manual-slash/operator-recovery-intentioner-1580722708713312336/apply-work-1580602362916114453-1580722708713312336内。
+- 本人承認の3ファイルだけをcommit`bd0a0ab9f7df15ffedd5aa261591f1071249e29b`として既存`codex/mad-alternate`へ通常push、GitHub一致。共通フォルダーへ同コミットをfast-forwardして一致確認。要望コマンド/受付中継/文書等の未コミット変更と未追跡は保持。main・タグ・Releaseは変更なし。本記録は未コミット。
+- 結果DM送信済み。復旧専用停止マーカーのみを照合して解除しBot再起動（listener-recovery-20261211-081646.stdout.log、PID21352、最新値はlistener.pid）。次は本人が追加勝利ON/OFF、勝利優先度、生存/自滅条件を実機確認。通常Botの未コミット混在ガードは維持し、この単発復旧を自動再実行しない。
+
+### TOH-ShellBOT /実装を役職追加以外へ拡張（2026-12-11）
+
+- 本人の「役だけじゃなくて幅広く対応」を受け、画像のoutside_role_scopeの原因を調査。`implementation_worker.py`が既存登録5ファイルと新役職1個だけを許可し、追加調査で読んだ既存役職・共通処理は変更不可だった。
+- `../../nightly-repair-command-20261125/`の`implementation_worker.py`をゲーム機能全般の候補へ変更。既存役職の仕様変更、会議/投票、HUD/UI、設定、チャット等に対応。共有`implementation_scope.py`でゲームC#6ディレクトリ＋main.cs/string.csvの範囲を定義し、`approved_application.py`の承認後のパッチ検査と整合。新規共通C#も候補にでき、新役職の作成は必須でない。関連コードとして実際に渡したbefore行の完全一致、パス/リンク/秘密値/12編集上限・資料予算を検査。JSONから編集許可を偽造できないよう資料はbroker側のImplementationAnswerに保持。旧直呼び出しインターフェースは狭いまま保持し、修正経路との互換性を確認。
+- 実Shellの合成依頼で一般的な「会議・表示」の語がチャット資料8件を先に選び対象Intentionerを落とすことも発見。タイトル・本文の英語名/翻訳CSVを既知カタログへ解決して対象を優先するよう修正。初回資料にIntentioner.csが入ることを再確認（23ファイル/116,880字、外部AI呼び出し0）。
+- `repair_command.py`に機能の動作・設定・ホスト/参加者範囲の固定質問3種を追加。本人限定/同じ提案スレッド/選択AI/スレッド質問と回答リアクション/ビルド前DM/本人の承認後だけ反映の流れを維持。Botのコマンド権限やAIのツール権限は増やしていない。
+- `test_implementation_features.py`を追加。既存役職＋共通処理変更、新規共通ファイル、対象役職の資料優先、未提示行/保護対象/偽の資料メタデータ/空差分/過大編集の拒否を検証。関連ワークフロー117件、承認後処理16件、計133件成功。承認処理テストの初回は隔離環境のGit initが失敗したため、共有領域の一時的な偽repo/偽DLLと明示環境で再実行して成功。実Shellのcommit/pushやゲーム配置はテストしていない。
+- Botを正常終了して新版へ切り替え。設定と承認記録を保持、自分で作成した停止マーカーだけを解除。最新起動は`listener-recovery-20261211-010857.stdout.log`、PID6312（最新はlistener.pid）。実際の新依頼からの候補生成・DM結果は本人確認待ち。以前の過去質問のQUESTION_WATCH_CHECK_FAILEDは別途未調査。
+- ゲームソース/DLL/Gitは変更せず、本体ではこの正本のみ更新。既存ChatShield/インフェクショナー/受付中継の未コミット変更は保持。現在は他作業の変更が多数あるため、候補承認後の自動適用は従来のOTHER_SOURCE_CHANGESで停止する見込み。混在を回避する制限は解除していない。次は同じスレッドで/実装を再実行し、候補を確認する。
+- 終了時の再確認では別作業が進み、共通repoのHEADは`3274c0f2b4c7254cf57c8459d23ef6235779054f`に変化。PlayerRequestInterview/Report・BugReportSubmission・受付中継などの未コミット変更がある。こちらからGit操作や取り消しはせず保持。BotはPID6312で継続、READY確認、stderr空。
+
+### 全員が送れる「要望」コマンド `/cmd req`（2026-12-11・実装済み・配置済み・未コミット・中継反映済み・実機未確認）
+
+- **最新：本人操作で中継反映完了**。修正版Deploy-Requests.ps1の実行画面でSCRIPT_UPLOAD_ACCEPTED/SCRIPT_CONTENT_AND_SETTINGS_VERIFIED、バグ報告と要望の両ルートREADY、DEPLOY_AND_READINESS_CHECKS_FINISHEDを確認。`../../player-request-relay-ready-20261211/deployment-result.json`もdeployed=true、設定/Secretメタデータ/ルート維持、実投稿0で、2モジュールのSHAが準備済みmanifestと一致することを読み取り確認。重複更新や追加の受付GETは行っていない。DLLの再配置は不要。ここまでの「中継未反映」は解消し、残りは本人の実ゲーム送信/回答秘匿/回数制限/停止設定/CSV確認。Git操作は行わずHEAD bd0a0ab、既存の未コミット変更を保持。この完了記録のみ今回追記。
+
+- **引き継ぎ後の確認（2026-12-11）**：本人はA（既存TOH-ShellBOT）を選択。AGENTS/本節/差分を読み、開始HEADは`bd0a0ab9f7df15ffedd5aa261591f1071249e29b`、`codex/mad-alternate`、インデックス空。Git・本体ビルド・DLL配置・本番反映・実投稿は行っていない。配置済みDLLと`../player-request-20261211/build`のSHA一致を確認。
+- **本人による反映の初回失敗と手順修正**：Wranglerの`GET /workers/scripts/.../deployments`がHTTP403「No access to the specified resource」で停止。こちらも読み取りで同じ403を再現し、同じOAuthスコープuser:read/offline_access/account:read/workers:writeで/settingsは200と確認。拒否理由そのものは未確定でWranglerの不具合と断定していない。既存バグ報告GETは200 ready、要望GETは404、要望変数も未反映。dry-runではこの履歴API権限を確認できなかった。
+- `../../player-request-relay-ready-20261211/Deploy-Requests.ps1`の通常実行を、以前の更新で使ったCloudflare公式の既存Worker用スクリプト更新APIへ変更（履歴APIは使わない）。新規`deploy_api.py`は設定/コード/Secret名/公開ルート/準備ファイルSHAを再確認し、既存非Secret bindingを保持して要望3変数だけ追加、secret_textを継承、2モジュールを1回のPUTで反映する。別の変更があれば停止、反映済みの同一ソースなら再アップロードせず検証のみ。反映後はソースと設定/ルート/Secret名、続いて公開両ルートのGET受付を確認。トークン値はメモリ内のみで、新しい権限やキーの発行/保存は行わない。
+- `test_deploy_api.py`5件成功、PowerShell構文確認成功、`deploy_api.py --check`で本番読み取り検査成功（PUT/投稿0）。既存Workerの公開キーと設定は維持。今回も本番反映は本人操作の指示を守り未実施。同じPowerShellコマンドを再実行する案内に変更、START-HERE/READMEも更新。Git/ゲームソース/DLLは変更なし。以下のWrangler直接反映・--keep-varsの記載はこの追記で更新。
+- Bot認証をメモリ内だけで使い、対象サーバー/チャンネルの種類・権限を読み取り確認。フォーラム「役職提案、要望」でview/send/send-in-thread/create-threadあり。ただし**タグ必須**だったため旧中継は503になる。`requests.mjs`に`DISCORD_REQUEST_TAG_ID`の既存タグ照合とapplied_tags付与を追加。初期タグは既存「検討」ID1558779418661363773、wranglerひな形へ指定。タグ作成/付け替え/投稿はしていない。
+- 併せて、ゲーム標準JSONシリアライザーは日本語を6バイトへエスケープし、長文が旧8KiBで400になることを再現。要望全体を16KiBへ変更し文字数条件は維持。`requests.test.mjs`にタグ必須/不正設定/最大日本語の3件を追加。修正前2失敗を確認後、`node --test requests.test.mjs worker.test.mjs`22件成功。既存の診断行受付変更は保持。
+- `../../player-request-relay-ready-20261211/`へ反映用2モジュール・テスト・本番設定・`Deploy-Requests.ps1`・START-HERE-ja.mdを準備。稼働コードを前回反映済みSHAと照合し、Cloudflareの稼働設定から既存バグ報告のサーバー/タグ/公開ルート/レート制限を維持した設定を作成、要望の3変数だけ追加。Secret名3つを確認したが値はコピー/出力しない。ルートのwranglerひな形は空欄/公開無効なので、そのままdeployする旧説明をREADMEで訂正。
+- `Deploy-Requests.ps1 -DryRun`成功（Wrangler4.143.0、15.60KiB、アップロードなし）。最初の隔離環境ではCLIのログ保存のみEPERM、通常ユーザー環境のdry-runで再確認し成功。実デプロイは最新指示どおり本人が同スクリプトを引数なしで実行する。スクリプトは準備ファイルSHAを確認し、既存変数を維持して反映後、バグ報告/要望へ投稿を作らないGET受付確認を行う。
+- **次の作業**：本人の反映完了後に両ルートの受付/実ゲーム確認結果を照合。未確認の実投稿/回答秘匿/回数制限/受付停止/CSV記録は従来どおり本人の実機テストが必要。以下は元の実装記録で、タグ必須非対応・19テスト・直接deployの記述は上の追記で更新。
+
+- ユーザー決定：全員（MOD無し含む）がチャットで質問に答える形／種類は最初に番号（1役職の提案・2機能の要望・3その他）、内容は自由／1人1試合1回＋ホストが受付停止／送った人の名前を載せる／照合ID（フレンドコードのSHA-256、`Blacklist.BlacklistHash` と同形式）を投稿に載せ、フレンドコード自体はホストPCだけに保存。
+- 送り先：Discordチャンネル `1543642048643600445`（サーバー `1543630978218721412`）。チャンネルの種類は未確認のため、中継はフォーラム（スレッド作成）とテキスト（メッセージ投稿）の両方に対応。タグ必須フォーラムは非対応。
+- ゲーム側：新規 `Modules/PlayerRequestInterview.cs`（純粋な質問の流れ。本文は複数回に分けて送り「おわり」で確定、件名80字・本文1500字）、新規 `Modules/PlayerRequestReport.cs`（`/cmd req`・`/req`・`/request`。ホストで質問を進め、`BugReportEndpoint` の送信先のパスを `/v1/requests` にして同じ受付キーで送信。試合開始（`GameModuleInitializer`）で回数をリセット。確実な失敗（応答ありの4xx/503など）は回数を戻し、応答なし・502は戻さない。記録 `TOHhm_DATA/request_senders.csv`：日時・名前・フレンドコード・PUID・照合ID・種類・件名・結果・スレッドID）。`BugReportSubmission.SendRequestAsync`（送信処理を `PostAsync` に共通化）。設定 `OptionCommandReq`（1_601_340、`DisableCommandReq`、コマンド無効化の下、ホスト自身は停止中でも使える）。`Patches/ChatCommandPatch.cs` のモデレーターコマンドとバグ報告の横取りの直後に、ローカル・受信の両方で呼び出し。
+- 中継：新規 `tools/bug-report-relay/requests.mjs`（`/v1/requests`。キー・Bot・レート制限はバグ報告と共用、制限キーは `req:` 付き）、`worker.mjs` は import と振り分け1行のみ追加（同ファイルの別作業の未コミット変更はそのまま）、`wrangler.jsonc` に `DISCORD_REQUEST_CHANNEL_ID`/`DISCORD_REQUEST_GUILD_ID`、`README-ja.md` に説明、新規テスト `requests.test.mjs`。
+- テスト：中継 `node --test requests.test.mjs worker.test.mjs` 19件成功。新規 `tests/PlayerRequestInterview.Tests` 5件成功。本体ビルド `../player-request-20261211/build` 成功（0エラー・19警告）、既存17種すべて成功（ログ `../player-request-20261211/tests/`）。
+- 配置（ユーザーの「配置して」）：ゲーム停止中・配置先一致を確認し `../player-request-20261211/build/TownOfHost-Shell.dll` のみをコピー、SHA-256 `D95D4DC3…5684` 一致。置き換え前は前回配置した `52816197…` ではなく `01B969C2…9134`（別作業が配置した可能性）で、`../player-request-20261211/previous-TownOfHost-Shell.dll` に保持。
+- 未実施：Cloudflareへの中継デプロイ（運用者作業。未デプロイだとゲームに「受付先が要望に対応していません」）、BotがそのチャンネルをView/投稿できるかの確認、実機確認（MOD無しからの `/cmd req`、回答が他人に見えないこと、1試合1回、受付停止、CSV記録）。
+### コマンド隠しとインフェクショナーをGit保存・push（2026-12-11）
+
+- ユーザーの「Gitとプッシュして」。コマンド隠し（ChatShield）とインフェクショナーの変更22ファイルだけを commit `3274c0f2b4c7254cf57c8459d23ef6235779054f` として保存し、`codex/mad-alternate` へ通常push（`ee46759..3274c0f`）。リモートとローカルHEADの一致を確認。mainへのpush・タグ・リリースはしていない。
+- 含めていないもの：別作業の未コミット `tools/bug-report-relay/`（README-ja.md、worker.mjs、worker.test.mjs：診断行の受け入れ拡張）、未追跡の `Claude outputs/`、`tools/Build-AndroidDiagnostic.ps1`。この引き継ぎ追記もこのコミットの後なので未コミット。
+- 下の2節の「未コミット」はこのコミットで解消。実機確認（会議・ロビーのコマンド隠し、インフェクショナー）は未実施のまま。
+
+
 ### TOH-ShellBOTの /実装 無応答を復旧（2026-12-11）
 
 - 本人の画像を受け調査。TOH-ShellBOT専用リスナーの記録PID25608は停止、旧stdoutは12/9 6:17まで、stderr空。Windows最終起動は12/9 11:17で、起動後に受付が再開されていない状態。停止の正確な原因までは未確定だが、今回の操作を受け取るプロセスが無いことは確認。
@@ -698,4 +762,13 @@ Git履歴はローカルオブジェクトで比較し、差分の重複は実�
 - 記録日時：2026-12-09T06:17:36.650802+09:00。
 - 反映 True / Releaseビルド True / 回帰テスト True / DLL配置 True / commit `a226865a5cd18ad6b92537b65e21f3c03badc92e` / 通常push True。
 - 対象ファイル：Roles/Impostor/Gimlet.cs。
+- 実ゲームの動作は未確認。未完了時は候補・実行記録を照合してから再開し、変更のリセットや再適用をしない。この追記は未コミット。
+
+
+### TOH-ShellBOT 承認後の自動処理
+
+- 受付ID `1580722708713312336`、結果 `stopped`、停止理由 `OTHER_SOURCE_CHANGES`。
+- 記録日時：2026-12-11T08:08:36.796529+09:00。
+- 反映 False / Releaseビルド False / 回帰テスト False / DLL配置 False / commit `なし` / 通常push False。
+- 対象ファイル：反映前に停止。
 - 実ゲームの動作は未確認。未完了時は候補・実行記録を照合してから再開し、変更のリセットや再適用をしない。この追記は未コミット。
