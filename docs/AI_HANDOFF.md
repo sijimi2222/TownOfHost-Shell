@@ -4,6 +4,29 @@
 
 ## 最初に確認すること
 
+### 新役職 列車運転士（2026-12-12・実装済み・配置済み・未コミット・実機未確認）
+
+- ユーザー決定：Shellオリジナル（`From.TownOfHost_Shell`）、ニュートラル、単独勝利、線路は「運転士が最後に歩いていた方向へまっすぐ」。
+- 新規 `Roles/Neutral/TrainDriver.cs`：`CustomRoles.TrainDriver = 399`、ConfigId 1002100、OptionSort (0,-14)、色 `#d4572a`、コマンド `trd`、ファントムボタン（`IUsePhantomButton`）。設定：発車クール(10)・速さ(11)・距離(12)・回数(13)・勝利人数(14)・汽笛時間(15)・`SoloWinOption`(16、既定15)。列車は `TrainObject : CustomNetObject` 1つ（名前欄に■などで機関車＋客車2両を描画、左向きは反転、汽笛中は「ポォーッ！」表示）。`IsDynamic` を立てて基底の位置送信を0.08秒ごとに手動で呼ぶ（毎フレームは送らない）。当たり判定は列車中心から進行方向±2.2・横±0.9。ひいた相手は `OnCheckMurder(Player, pc, pc, pc, true, true, 2, CustomDeathReason.RunOver)`。会議・追放中は列車を消す。設定人数で `ResetAndSetAndChWinner(CustomWinner.TrainDriver)`、他陣営勝利と同時なら `CheckGameEndPatch` から `TrainDriver.CheckWinOnGameEnd()`。
+- 登録：`CustomWinner.TrainDriver`・`CustomDeathReason.RunOver = 40`（`main.cs`）、訳語11行（`Resources/string.csv`）、読み `れっしゃうんてんし`、`RecentRank` -7（インフェクショナーの上）、リリースノート下書き。
+- ビルド `../train-driver-20261211/build` 成功（0エラー）。ゲッサー照合データを再生成し、既存17種＋要望テストすべて成功（ログ `../train-driver-20261211/tests/`）。
+- 配置（ユーザーの「配置して」）：ゲーム停止中・配置先一致を確認し `../train-driver-20261211/build/TownOfHost-Shell.dll` のみコピー、SHA-256 `A3DCCBBE…200F` 一致（コミット `4609728` の要望機能も含む）。置き換え前 `D95D4DC3…5684` は `../train-driver-20261211/previous-TownOfHost-Shell.dll`。
+- 実機フィードバック1回目（スクショ）：列車が粗い／運転士は列車と一緒に移動（終点にいればよい）／煙の「o°」が「0°」に見えるのに斜めに進む。
+- 対応（未配置）：向きを左右のみ（最後に歩いた水平方向）に変更し、列車は水平に走る。列車を機関車＋客車2両の3つの見た目用オブジェクトに分け、各車両を細かいドット絵（■を `<mspace=0.8em>`・3桁色で並べ、透明マスは `<#0000>.`）に作り直し（`TrainArt`。機関車は汽笛込み741バイト、客車555バイトで上限800以内）。各車両の実際の描画範囲と中心のずれをホスト画面で測り（`TrainTile.Measure`、ノヴァと同じ方式）、鼻先から後ろへ連ねて配置。当たり判定は各車両の測った範囲の85%。走り切ったら運転士を終点へ `RpcSnapToForced`（会議などで止まった時は移動しない）。ビルド `../train-driver-20261211/build2` 成功、役職関連テスト成功。ユーザーの「配置して」でゲーム停止中・配置先一致を確認しDLLのみ配置、SHA-256 `6997C70B…20BF` 一致。置き換え前 `A3DCCBBE…200F` は `../train-driver-20261211/previous2-TownOfHost-Shell.dll`。
+- 実機フィードバック2回目：終点で運転士が壁にめり込む。対応（未配置）：終点が立てない（部屋の外・壁際）か床から届かない場合、終点を中心に0.3刻みで半径6まで輪を広げて最初に見つかった立てる点へ、それも無ければ一番近い床の目印（スポーン地点・ベント・他の生存者の足元）へ移動。判定は `HermitWarp.IsStandable`/`IsReachable`/`FloorAnchors` を再利用（後ろ2つを `internal static` に変更）。ビルド `../train-driver-20261211/build3` 成功・関連テスト成功。ユーザーの「配置して」でゲーム停止中・配置先一致を確認しDLLのみ配置、SHA-256 `6CA12699…8C7B` 一致。置き換え前 `6997C70B…20BF` は `../train-driver-20261211/previous3-TownOfHost-Shell.dll`。
+- 実機フィードバック3回目：ホストは滑らかだが非ホストには始点と終点しか見えない。原因の見立て：`IsDynamic` の非Reliable（SendOption.None）位置送信は他の役職で使われたことがなく、非ホストで反映されていない。対応（未配置）：各車両の位置を他の役職と同じ `SnapToPosition`（Reliable）で0.1秒ごとに送るよう変更、`IsDynamic` をやめる。汽笛中（停止中）は送らない。通信量は走行中 3両×10回/秒。ビルド `../train-driver-20261211/build4` 成功・関連テスト成功。ユーザーの「配置して」でゲーム停止中・配置先一致を確認しDLLのみ配置、SHA-256 `F594DDFF…B343` 一致。置き換え前 `6CA12699…8C7B` は `../train-driver-20261211/previous4-TownOfHost-Shell.dll`。非ホストでの見え方は未確認。
+- 実機フィードバック4回目：非ホストでも滑らかに動いた。ダミーの体が見える／名前の箱をもう少し下に／走行中は運転士も列車に乗せて移動。対応（未配置）：`TrainTile.OnCreated` で `SetAppearance` をやめる（体を出さない役職＝ジェイラー・トラッパー・シーアは呼んでいない。ホストの服を着せると非ホストに体が見える見立て）、ホスト画面はジェイラーと同じく体の色を透明に。絵を `<voffset=-3.5em>` で下げて体に重ねる（機関車は汽笛込み767バイト）。走行中は0.1秒ごとに運転士を運転室（機関車の後ろ寄り・線路の高さ）へ `RpcSnapToForced`、終点では従来どおり壁・場外の補正。ビルド `../train-driver-20261211/build5` 成功・関連テスト成功。ユーザーの「配置して」でゲーム停止中・配置先一致を確認しDLLのみ配置、SHA-256 `6FE80FD8…0A4D` 一致。置き換え前 `F594DDFF…B343` は `../train-driver-20261211/previous5-TownOfHost-Shell.dll`。
+- 実機フィードバック5回目（非ホストのスクショ）：体は消えたが、列車が運転士の斜め下に出る。原因：`<voffset>` で絵を下げた分が `textBounds` の測定に反映されず（ずれの測定値は0.56→0.45と0.11しか変わらない）、列車が約0.4下に出ていた。対応（未配置）：`voffset` をやめる。運転室（機関車の後ろ寄り）が運転士の位置に来るよう鼻先を機関車の長さ×0.75だけ前に出し、汽笛の間から運転士を運転室へ0.1秒ごとに移動（走行中も継続）。終点＝運転室の最終位置。ビルド `../train-driver-20261211/build6` 成功・関連テスト成功。ユーザーの「配置して」でゲーム停止中・配置先一致を確認しDLLのみ配置、SHA-256 `C0267A72…C9A8` 一致。置き換え前 `6FE80FD8…0A4D` は `../train-driver-20261211/previous6-TownOfHost-Shell.dll`。未対応：色覚サポートONの端末でダミーに色名（例「ブルー」）が出る。
+- 実機で要確認：列車の文字の見た目・大きさと当たり判定のずれ（名前欄は体の上に表示されるため、見た目より判定が下にずれる可能性。`HitHalfWidth`/`HitHalfHeight` と描画位置の調整が必要かも）、動きのなめらかさ（0.08秒ごとの瞬間移動）、MOD無しからの見え方、勝利判定。
+
+
+### 要望コマンドと中継をGit保存・push（2026-12-11）
+
+- ユーザーの「Gitとプッシュして」。要望 `/cmd req`（Claudeの実装＋Codexの仕上げ：`request-identities.mjs` などの照合ID保管、wrangler.jsonc のタグ・Durable Object設定）と、同じファイルに入っていた別作業のバグ報告診断行の受け付け拡張（worker.mjs・worker.test.mjs・README-ja.md）を、commit `4609728d8118564653153de3bdcc896a5445943c` として `codex/mad-alternate` へ通常push（`bd0a0ab..4609728`）。リモートとローカルHEADの一致を確認。
+- コミット前に中継のテスト `node --test *.test.mjs` 25件成功、秘密情報の混入なしを確認。本体の再ビルドはこのコミット時点では未実施（Codex側の確認に依存）。
+- 含めていない：未追跡の `Claude outputs/`、`tools/Build-AndroidDiagnostic.ps1`。この追記はコミット後なので未コミット。mainへのpush・タグ・リリースはしていない。
+
+
 ### 要望の照合IDを非公開化・本人限定 `/照合`（2026-12-11・Bot／Worker反映済み）
 
 - **最新：本人がDeploy-Privacy.ps1を実行して本番反映完了。** 提示画像でSCRIPT_UPLOAD_ACCEPTED、SCRIPT_CONTENT_AND_SETTINGS_VERIFIED、バグ報告/要望の両READY、PRIVATE_LOOKUP_AUTH_VERIFIED、PRIVACY_DEPLOY_AND_READINESS_CHECKS_FINISHEDを確認。保存されたdeployment-result.jsonもdeployed/private_namespace_confirmedと既存設定/Secret名/公開先維持がtrue、実投稿0。3モジュールのSHAが準備manifest・実ファイルと一致することを読み取り確認した。以下の「本人反映待ち」「反映まで送信を待つ」は解消。今回の作業は記録更新だけで、再アップロード・追加通信・ゲームビルド・DLL配置・Git操作はしていない。HEAD bd0a0ab、既存差分保持。残りは本人による新規要望の公開欄確認と、そのスレッドで `/照合` の本人限定表示の実操作確認。

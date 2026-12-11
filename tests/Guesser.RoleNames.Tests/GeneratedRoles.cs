@@ -760,6 +760,7 @@ public enum CustomRoles
     Busker = 396,
     Intentioner = 397,
     Infectioner = 398,
+    TrainDriver = 399,
     Notice = 1073,
     // Added without changing any existing Shell role/add-on IDs.
     MadKind = 377,

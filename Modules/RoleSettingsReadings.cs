@@ -13,6 +13,7 @@ internal static class RoleSettingsReadings
     private static readonly Dictionary<string, string> Readings = new()
     {
         ["Infectioner"] = "いんふぇくしょなー",
+        ["TrainDriver"] = "れっしゃうんてんし",
         ["Intentioner"] = "いんてんしょなー",
         ["EvilHermit"] = "いびるはーみっと",
         ["NiceHermit"] = "ないすはーみっと",
