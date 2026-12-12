@@ -1,4 +1,4 @@
-﻿using System.Linq;
+using System.Linq;
 using AmongUs.GameOptions;
 using Hazel;
 using TownOfHost.Roles.Core;
@@ -19,9 +19,8 @@ public sealed class DarkSheriff : RoleBase, IKiller
             SetupOptionItem,
             "dsh",
             "#f8cd46",
-            OptionSort: (7, 1),
-            // インポスター・マッドメイトを含め、シェリフ判定で対象を選択できる基盤にする。
-            isDesyncImpostor: true,
+            (7, 1),
+            true,
             from: From.TownOfHost_hamo
         );
 

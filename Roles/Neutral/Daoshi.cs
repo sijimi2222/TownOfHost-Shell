@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using AmongUs.GameOptions;
 using Hazel;
@@ -31,7 +31,7 @@ public sealed class Daoshi : RoleBase, IKiller, IKillFlashSeeable
             SetupOptionItem,
             "dao",
             "#7986CB",
-            isDesyncImpostor: true,
+            true,
             countType: CountTypes.Daoshi,
             isNewRole: true
         );

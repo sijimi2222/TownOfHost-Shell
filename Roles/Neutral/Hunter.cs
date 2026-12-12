@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using AmongUs.GameOptions;
 using Hazel;
@@ -33,10 +33,7 @@ namespace TownOfHost.Roles.Neutral
                     (1, 5),
                     true,
                     countType: CountTypes.Hunter,
-                    assignInfo: new RoleAssignInfo(CustomRoles.Hunter, CustomRoleTypes.Neutral)
-                    {
-                        AssignCountRule = new(1, 15, 1)
-                    }
+                    from: From.TownOfHost_Pko
                 );
         public Hunter(PlayerControl player)
         : base(

@@ -27,11 +27,9 @@ public sealed class HathorSekhmet : RoleBase, IKiller
             "Hs",
             "#d8ad32",
             (7, 10),
+            true,
             introSound: () => GetIntroSound(RoleTypes.Crewmate),
             countType: CountTypes.None,
-            // セクメト時はインポスター・マッドメイトを含む全陣営をキル対象にできるよう、
-            // デシンクインポスター基盤でターゲット選択を行う。
-            isDesyncImpostor: true,
             from: From.TownOfHost_hamo,
             isNewRole: false
         );

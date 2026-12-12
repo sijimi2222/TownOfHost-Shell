@@ -89,6 +89,7 @@ public sealed class Sleeper : RoleBase, IAdditionalWinner, IKiller
             "#7a6ff0",
 
             (6, 4),
+            true,
 
             introSound: () => GetIntroSound(RoleTypes.Crewmate),
 

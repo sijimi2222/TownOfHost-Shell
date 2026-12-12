@@ -22,7 +22,8 @@ public sealed class Informant : RoleBase, IKiller, IUsePhantomButton, IAdditiona
             SetupOptionItem,
             "inf",
             "#C7C7C7",
-            OptionSort: (0, -5),
+            (0, -5),
+            true,
             from: From.TownOfHost_hamo,
             isNewRole: true
         );

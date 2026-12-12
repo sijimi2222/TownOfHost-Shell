@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -28,7 +28,8 @@ public sealed class NiceHacker : RoleBase
             SetupOptionItem,
             "nhk",
             "#C2FF00",
-            OptionSort: (6, 10),
+            (6, 10),
+            true,
             from: From.TownOfHost_hamo,
             isNewRole: true
         );
