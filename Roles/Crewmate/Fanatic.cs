@@ -13,7 +13,7 @@ using static TownOfHost.Roles.Core.Interfaces.ISchrodingerCatOwner;
 
 namespace TownOfHost.Roles.Crewmate;
 
-public sealed class Fanatic : RoleBase, IKillFlashSeeable, IDeathReasonSeeable
+public sealed class Fanatic : RoleBase, IKillFlashSeeable, IDeathReasonSeeable, ISystemTypeUpdateHook
 {
     public static readonly SimpleRoleInfo RoleInfo =
         SimpleRoleInfo.Create(
