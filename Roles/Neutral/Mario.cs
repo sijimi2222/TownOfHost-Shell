@@ -1,4 +1,4 @@
-﻿// Integrated from hamo beta 4.00.32.00; Shell IDs and shared paths are audited separately.
+// Integrated from hamo beta 4.00.32.00; Shell IDs and shared paths are audited separately.
 using AmongUs.GameOptions;
 using Hazel;
 using TownOfHost.Roles.Core;
@@ -22,6 +22,7 @@ public sealed class Mario : RoleBase, IKiller, IUsePhantomButton
             "Mi",
             "#ff6201",
             (5, 7),
+            true,
             from: From.TownOfHost_Enhanced,
             isNewRole: true,
             Desc: () =>
