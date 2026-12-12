@@ -73,7 +73,6 @@ public sealed class NiceHacker : RoleBase
         OptionSecondsBefore = FloatOptionItem.Create(RoleInfo, 12, OptionName.NiceHackerSecondsBefore, new(0f, 30f, 0.5f), 10f, false)
             .SetValueFormat(OptionFormat.Seconds);
     }
-
     public override void Add()
     {
         hackMode = false;
@@ -137,6 +136,7 @@ public sealed class NiceHacker : RoleBase
 
     public override void ApplyGameOptions(IGameOptions opt)
     {
+        opt.SetVision(false);
         AURoleOptions.ShapeshifterCooldown = 1f;
         AURoleOptions.ShapeshifterDuration = 1f;
     }
