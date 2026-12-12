@@ -259,6 +259,9 @@ namespace TownOfHost
                     string name = ""; bool nomarker = false;
 
                     var TemporaryName = seerRole?.GetTemporaryName(ref name, ref nomarker, false, seer);
+                    // サムライ (TOH_Zero から移植) の必殺技・立ち合いの入りの幕
+                    if (TemporaryName != true && Roles.Neutral.ZeroSamurai.TryGetUltName(seer, seer, out var samuraiSelfName))
+                    { name = samuraiSelfName; nomarker = true; TemporaryName = true; }
 
 
 
@@ -562,6 +565,9 @@ namespace TownOfHost
                             string name = ""; bool nomarker = false;
 
                             var TemporaryName = targetrole?.GetTemporaryName(ref name, ref nomarker, false, seer, target) ?? false;
+                            // サムライ (TOH_Zero から移植) の必殺技・立ち合いの影
+                            if (!TemporaryName && Roles.Neutral.ZeroSamurai.TryGetUltName(seer, target, out var samuraiName))
+                            { name = samuraiName; nomarker = true; TemporaryName = true; }
 
 
 

@@ -742,6 +742,13 @@ namespace TownOfHost
 
             // Tiger生存中は通常の人数勝利を保留。タスク/サボタージュ判定は継続。
             if (Tiger.HasLivingTiger()) return false;
+            // 修羅に堕ちたサムライ (TOH_Zero から移植) の単独勝利。堕ちたサムライが生きている間は、人数ではどこも勝てない
+            if (ZeroSamurai.CheckWinByLivingPlayers())
+            {
+                reason = GameOverReason.ImpostorsByKill;
+                return true;
+            }
+            if (ZeroSamurai.FallenAlive) return false;
 
             if (Imp == 0 && FoxAndCrew == 0 && Jackal == 0 && Remotekiller == 0
 

@@ -36,6 +36,10 @@ public static class ChatShield
     // 本物を送ってある MOD 入りの客 (ClientId)
     static readonly HashSet<int> realSent = new();
     static float nextKeep;
+    // 死亡扱いをまだ送っていない客 (一度に全員へ送ると、15人部屋の会議でサーバーに Hacking として切断されたため、1人ずつ間を空けて送る)
+    static readonly Queue<byte> pending = new();
+    static float nextPendingAt;
+    const float PendingInterval = 0.1f;
     // 会議: 始まった時刻 (投票欄ができるのを待つ)・投票が終わったか
     static float meetingStartedAt = -1f;
     static bool votingDone;
@@ -70,16 +74,30 @@ public static class ChatShield
 
     static void Tick()
     {
+        TickPetRefresh();
         var want = Wanted();
         if (phase != Phase.None && want != phase) Restore("off");
-        if (want == Phase.None) { reapplyAt.Clear(); return; }
+        if (want == Phase.None) { reapplyAt.Clear(); pending.Clear(); return; }
         var now = Time.realtimeSinceStartup;
         var due = phase == Phase.None || now >= nextKeep;
         for (var i = reapplyAt.Count - 1; i >= 0; i--)
             if (now >= reapplyAt[i]) { due = true; reapplyAt.RemoveAt(i); }
-        if (!due) return;
-        nextKeep = now + (want == Phase.Lobby ? 10f : 5f);
-        Apply(want);
+        if (due)
+        {
+            // 会議では定期的に送り直さない (送るのは始めと、人が入ってきた時だけ。チャットの送り直しは毎回死亡扱いへ戻している)
+            nextKeep = want == Phase.Lobby ? now + 10f : float.MaxValue;
+            Apply(want);
+        }
+        SendPending(now);
+    }
+
+    /// <summary>まだ送っていない客へ、1人ずつ間を空けて死亡扱いを送る</summary>
+    static void SendPending(float now)
+    {
+        if (pending.Count == 0 || now < nextPendingAt) return;
+        nextPendingAt = now + PendingInterval;
+        var target = PlayerCatch.GetPlayerById(pending.Dequeue());
+        if (target != null && !target.IsModClient() && IsTarget(target, phase)) SendFake(target, phase);
     }
 
     /// <summary>嘘を送る相手 (本編の客。会議では生きている人だけ。死んだ人の画面には元から全部出る)</summary>
@@ -102,30 +120,36 @@ public static class ChatShield
                 if (realSent.Add(target.GetClientId()) && p == Phase.Lobby && phase == Phase.Lobby) SendReal(target, p);
                 continue;
             }
-            if (!IsTarget(target, p)) continue;
-            var writer = Begin(target);
-            if (writer == null) continue;
-            var written = 0;
-            foreach (var data in GameData.Instance.AllPlayers)
-            {
-                if (!Hides(data, target, p)) continue;
-                if (writer.Length > 500)
-                {
-                    Finish(writer);
-                    writer = Begin(target);
-                }
-                WriteData(writer, data, dead: true);
-                if (p == Phase.Lobby) WriteRole(writer, data.Object, NoRole);
-                else WriteShownName(writer, data.Object, target);
-                written++;
-            }
-            // 隠す相手がいない (ホストと本人だけ) 時は空の電文を送らない
-            if (written == 0) { writer.Recycle(); continue; }
-            Finish(writer);
+            if (!IsTarget(target, p) || pending.Contains(target.PlayerId)) continue;
+            pending.Enqueue(target.PlayerId);
             sent++;
         }
-        if (phase != p) Logger.Info($"コマンド隠し ({p}): {sent} 人の画面で他の人を死亡扱いにした", Tag);
+        if (phase != p) Logger.Info($"コマンド隠し ({p}): {sent} 人の画面で他の人を死亡扱いにする (1人ずつ送る)", Tag);
         phase = p;
+    }
+
+    /// <summary>1 人の客へ、本人とホスト以外を死亡扱いにした PlayerInfo を送る</summary>
+    static void SendFake(PlayerControl target, Phase p)
+    {
+        var writer = Begin(target);
+        if (writer == null) return;
+        var written = 0;
+        foreach (var data in GameData.Instance.AllPlayers)
+        {
+            if (!Hides(data, target, p)) continue;
+            if (writer.Length > 500)
+            {
+                Finish(writer);
+                writer = Begin(target);
+            }
+            WriteData(writer, data, dead: true);
+            if (p == Phase.Lobby) WriteRole(writer, data.Object, NoRole);
+            else WriteShownName(writer, data.Object, target);
+            written++;
+        }
+        // 隠す相手がいない (ホストと本人だけ) 時は空の電文を送らない
+        if (written == 0) { writer.Recycle(); return; }
+        Finish(writer);
     }
 
     /// <summary>嘘を送った客全員へ本物を送り直す</summary>
@@ -134,11 +158,61 @@ public static class ChatShield
         var p = phase;
         phase = Phase.None;
         reapplyAt.Clear();
+        pending.Clear();
         if (AmongUsClient.Instance && AmongUsClient.Instance.AmHost && GameData.Instance)
             foreach (var target in PlayerCatch.AllPlayerControls)
                 if (IsClient(target) && !realSent.Contains(target.GetClientId())) SendReal(target, p);
         realSent.Clear();
+        if (p == Phase.Meeting) petRefreshWanted = true;
         Logger.Info($"コマンド隠し ({p}): 本物へ戻した ({why})", Tag);
+    }
+
+    // 会議中の死亡扱い・生き返りのたびに、本編の客の画面ではペットがその場に残り、会議の後のマップに残骸が大量に残る。
+    // 会議の後に、生きている人のペットを本編のペット変更 (SetPetStr) で「なし → 本物」と送り直して付け直させる。
+    // ホスト側の PetId は書き換えない (書き換えと戻しを中継のたびに行っていた以前のやり方は、ゲームごと落ちる原因になった)。
+    // EHR (Endless Host Roles) の死亡者のペットを消す仕組み (ペットを SetPetStr で送る) を参考にした
+    static bool petRefreshWanted;
+    static float petRefreshAt = -1f;
+    static readonly Queue<byte> petRefreshQueue = new();
+    const float PetRefreshDelay = 1f;
+
+    static void TickPetRefresh()
+    {
+        if (!AmongUsClient.Instance || !AmongUsClient.Instance.AmHost || !GameStates.IsInGame)
+        {
+            petRefreshWanted = false; petRefreshAt = -1f; petRefreshQueue.Clear();
+            return;
+        }
+        if (GameStates.IsMeeting || ExileController.Instance || !GameStates.IsInTask) { petRefreshAt = -1f; petRefreshQueue.Clear(); return; }
+        var now = Time.realtimeSinceStartup;
+        if (petRefreshWanted)
+        {
+            if (petRefreshAt < 0f) { petRefreshAt = now + PetRefreshDelay; return; }
+            if (now < petRefreshAt) return;
+            petRefreshWanted = false;
+            petRefreshQueue.Clear();
+            foreach (var pc in PlayerCatch.AllAlivePlayerControls) petRefreshQueue.Enqueue(pc.PlayerId);
+            nextPendingAt = now;
+        }
+        // 一度に全員分を送らず、1 人ずつ間を空ける
+        if (petRefreshQueue.Count == 0 || now < nextPendingAt) return;
+        nextPendingAt = now + PendingInterval;
+        SendPetRefresh(PlayerCatch.GetPlayerById(petRefreshQueue.Dequeue()));
+    }
+
+    static void SendPetRefresh(PlayerControl pc)
+    {
+        if (pc == null || pc.Data == null || pc.Data.Disconnected || !pc.IsAlive()) return;
+        var pet = pc.Data.DefaultOutfit?.PetId;
+        if (string.IsNullOrEmpty(pet) || pet == "pet_EmptyPet") return;
+        var writer = AmongUsClient.Instance.StartRpcImmediately(pc.NetId, (byte)RpcCalls.SetPetStr, SendOption.Reliable, -1);
+        writer.Write("");
+        writer.Write(pc.GetNextRpcSequenceId(RpcCalls.SetPetStr));
+        AmongUsClient.Instance.FinishRpcImmediately(writer);
+        writer = AmongUsClient.Instance.StartRpcImmediately(pc.NetId, (byte)RpcCalls.SetPetStr, SendOption.Reliable, -1);
+        writer.Write(pet);
+        writer.Write(pc.GetNextRpcSequenceId(RpcCalls.SetPetStr));
+        AmongUsClient.Instance.FinishRpcImmediately(writer);
     }
 
     /// <summary>1 人の客へ、他の全員の本物の PlayerInfo (ロビーでは役職の物も・会議では見えていた名前も) を送る</summary>
@@ -390,6 +464,7 @@ public static class ChatShield
             starting = false;
             phase = Phase.None;
             reapplyAt.Clear();
+            pending.Clear();
             realSent.Clear();
             meetingStartedAt = -1f;
         }

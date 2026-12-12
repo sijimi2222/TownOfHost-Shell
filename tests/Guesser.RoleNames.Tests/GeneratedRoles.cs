@@ -762,6 +762,10 @@ public enum CustomRoles
     Infectioner = 398,
     TrainDriver = 399,
     Snowballer = 400,
+    ZeroSamurai = 401,
+    Kayakushi = 402,
+    LighthouseKeeper = 403,
+    BombPasser = 404,
     Notice = 1073,
     // Added without changing any existing Shell role/add-on IDs.
     MadKind = 377,

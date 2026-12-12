@@ -4,6 +4,119 @@
 
 ## 最初に確認すること
 
+### 配置したDLLでMODが起動しなかった件（2026-12-12、修正・再配置済み）
+
+- 症状：`BepInEx/LogOutput.log` に `Translator.CreateTemplateFile` で `KeyNotFoundException: The given key '0'`。原因：火薬師・灯台守・爆弾回し屋の InfoLong を `Resources/string.csv` に追記した時、`
+` の2文字ではなく本物の改行（LF）が入っていた。翻訳の読み込み（`CsvOptions.AllowNewLineInEnclosedFieldValues = false`）は1行ずつ読むため、行が途中で切れて0列目が無いキーができた。Pythonの `csv` モジュールは改行入りでも読めるので、手元の確認では見逃していた。
+- 修正：CRLFでない改行10か所を `
+` の2文字へ置き換え、CRLFで区切った全行が8列であることを確認。**今後CSVへ追記する時は、シェルのヒアドキュメントではなくスクリプトファイルで書き、CRLF以外の改行が0か所であることを確かめる。**
+- 再ビルド `../csvfix-20261212/build`（`-p:CopyToAmongUs=false`）成功・0エラー、テスト10種類成功（数は下の爆弾回し屋の項と同じ）。DLL（SHA-256 `555D6B81…C123`）を `C:/Program Files (x86)/Steam/steamapps/common/Among Us/BepInEx/plugins` へ再配置しハッシュ一致を確認（Among Usは停止中）。起動しなかったDLLは `../csvfix-20261212/broken-TownOfHost-Shell.dll`、その前に動いていたDLLは `../bombpasser-20261212/previous-TownOfHost-Shell.dll`。**ユーザーが起動できたことを確認済み。**
+
+### まとめて配置（2026-12-12、ユーザー指示「配置して」）
+
+- `../bombpasser-20261212/build/TownOfHost-Shell.dll`（SHA-256 `38C0ED3F…76BA`）を `C:/Program Files (x86)/Steam/steamapps/common/Among Us/BepInEx/plugins` へ配置し、ハッシュ一致を確認。csprojの配置先と一致、Among Usは停止中。前のDLL（ペット隠しを外した版 `6A0B0A83…84CA`）は `../bombpasser-20261212/previous-TownOfHost-Shell.dll` に退避。
+- 含まれる未コミットの変更：ペット隠しの削除・会議後のペット付け直し・自動スタートの残り秒数のお知らせ・見た目送信（SetAppearance/TextDummy）の安全化・火薬師・灯台守・爆弾回し屋（とサムライ・コマンド隠しの修正）。どれも実機未確認。Gitは未保存。
+
+### 新役職「爆弾回し屋」（ニュートラル・Shellオリジナル、2026-12-12・未配置・未コミット）
+
+- ユーザーと相談した案（既存の「バルーナー」と紛らわしいので風船売りから改名）。回し方はユーザーの勧めで EHR（Endless Host Roles）の `Gamemodes/HotPotato.cs` を参考にした：触れた一番近い人へ移る・直前の持ち主には返せない（生存者が2人だけの時は返せる）・移るのは1秒に1回まで・持っている人は足が速い。EHR の「キルボタンで渡す」方式は持ち主が変わるたびに役職の見え方を切り替えるため入れていない。
+- 仕様：キルボタン（デシンクのインポスター型）でキルの代わりに爆弾を渡す（同時に1個、持っている人がいる間はキルボタンを使えない）。残り秒数（初期20秒）が0になった時の持ち主が死亡（死因 Bombed、巻き込み範囲は設定で、初期0＝持ち主だけ）。持ち主がほかの理由で死んだ・抜けた・会議が始まった時は爆弾が消える。爆弾回し屋本人には移らない。ベント中の人へは移らない。自分の爆弾で設定人数（初期3）が死んだら単独勝利（列車運転士と同じ `CheckWinOnGameEnd` を `Patches/CheckGameEndPatch.cs` に追加、`SoloWinOption` あり）。
+- 表示：持ち主の頭の上に残り秒数（全員に見える、見た目用オブジェクト `FireworkTile` を0.15秒ごとに持ち主に合わせて動かす。10秒以下で橙・5秒以下で赤）。爆弾回し屋本人の画面下に「爆弾: 持ち主の名前」。
+- 実装：`Roles/Neutral/BombPasser.cs`（Role ID `1002600`、`CustomRoles.BombPasser = 404`、`CustomWinner.BombPasser`、設定オフセット10〜16、`#ff6b3d`）。登録：`Roles/Core/CustomRoleManager.cs`、`main.cs`、`Patches/CheckGameEndPatch.cs`、`Modules/RoleSettingsReadings.cs`（ばくだんまわしや）、`Patches/GameOptions/RoleSettingsDisplay.cs`（-12＝灯台守の上）、`Resources/string.csv`（10行）、`docs/releases/v2.2.9.md`。`tests/Guesser.RoleNames.Tests` を再生成。
+- ついでの修正：灯台守の役職情報に、ナイスハーミットから写した `isDesyncImpostor: true` が入っていたので外した（灯台守はキルボタンを使わない）。
+- ビルド `../bombpasser-20261212/build`（`-p:CopyToAmongUs=false`、今日の未配置の変更すべてを含む）成功・0エラー。テスト成功：Guesser.RoleNames 38、OptionCollision.Audit 11、OptionIds.Regression 41、LessThan 88、RoleDisplay 51、Stability.Runtime 252、RoleOrigins 19、RoleButtonLabel 17、Hamo44004.Runtime 138、PrivateChat.Audit 25。**未配置**。
+- 未確認（実機）：渡す・移る・爆発の動き、持ち主の速さが戻るか（ほかの役職の速さ変更と重なった時）、残り秒数の表示の位置と追従、勝利判定。
+
+### 新役職「灯台守」（クルーメイト・Shellオリジナル、2026-12-12・未配置・未コミット）
+
+- ユーザーと相談して決めた案（強すぎるので「1. キルできるかだけ分かる」「3. 印はすぐ消える」「4. 光はゆっくり・細い」を採用。イメージ動画で確認済み）：タスクを決めた数（初期3）こなすごとに灯台が1つ増える（最大数まで、初期3。上限中のタスクは数えない。開始時の数も設定）。ペットボタンでその場に灯台を建てる（クルーはファントムボタンを使えないためペットに変更。役職の見え方の切り替えが要らない）。光の帯が回り（1周12秒・片側8度・届く距離5）、帯に入った人の名前の横に灯台守にだけ印（キルボタンを持つ役職＝`IKiller.CanUseKillButton()`、役職クラスが無い時はインポスター陣営なら ◆赤、それ以外 ◇白）。印は5秒で消え、会議でも消える。灯台は15秒で消え、その後10秒のクールダウン。同時に建てられるのは1つ。ベント中の人は照らさない。
+- 実装：`Roles/Crewmate/LighthouseKeeper.cs`（Role ID `1002500`、`CustomRoles.LighthouseKeeper = 403`、設定オフセット10〜18、`#f5d76e`）。見た目は火薬師の `FireworkTile`（`SetName`/`SnapTo` だけ）を使い、灯台1つ＋光の点4つ。灯台を持っている間だけ、試合に戻って3秒後に作る（会議で消える）。光の点の位置は0.15秒ごとに送る。
+- 登録：`Roles/Core/CustomRoleManager.cs`、`Modules/RoleSettingsReadings.cs`（とうだいもり）、`Patches/GameOptions/RoleSettingsDisplay.cs`（-11＝火薬師の上）、`Resources/string.csv`（16行）、`docs/releases/v2.2.9.md`。`tests/Guesser.RoleNames.Tests` を再生成。
+- ビルド `../lighthouse-20261212/build`（`-p:CopyToAmongUs=false`、ここまでの未配置の変更すべてを含む）成功・0エラー。テスト成功：Guesser.RoleNames 38、OptionCollision.Audit 11、OptionIds.Regression 41、LessThan 88、RoleDisplay 51、Stability.Runtime 252、RoleOrigins 19、RoleButtonLabel 17、Hamo44004.Runtime 138、PrivateChat.Audit 25。**未配置**。
+- 未確認（実機）：灯台と光の点の見え方・位置、印が他の人に見えないこと、タスク数の数え方、光の点を動かす通信の重さ。
+
+### 新役職「火薬師」（インポスター・Shellオリジナル、2026-12-12・未配置・未コミット）
+
+- ユーザーと相談して決めた案：ファントムボタンでその場に花火を打ち上げ（玉が1.5秒上がる）→ 火花の落ちる場所に印（設定秒数、初期1.5秒）→ 模様の形に火花が降り、落ちた点の近く（当たり判定の広さ）の人が死亡（死因 Bombed）。模様は 菊（円8点・中心安全）／牡丹（中心＋内円6点）／星（5角＋中心）／しだれ柳（垂れた弧7点・端から0.15秒ずつ時間差）、ランダムか固定。本人と仲間のインポスター（設定で巻き込み可）、ベント中の人は当たらない。ガード類は `CustomRoleManager.OnCheckMurder` で通常どおり効く。通常キルは設定でON/OFF。
+- 名前の経緯：既存の「花火職人」（FireWorks）と紛らわしいので、候補から「火薬師」を選んだ。
+- 実装：`Roles/Impostor/Kayakushi.cs`（Role ID `1002400`、`CustomRoles.Kayakushi = 402`、設定オフセット10〜18、`#ff8a3d`、`OptionSort (0,-17)`）。見た目は列車と同じく見た目用オブジェクト（`FireworkTile`）の名前欄の文字で、`SetName` と `SnapTo` だけを使う（`SetAppearance`／`TextDummy` のようにホストの服・名前・ペットの値を書き換えて戻す処理は使わない）。玉1つ＋火花8つを試合に戻ってから3秒後に作り（作成は0.4秒間隔なので約4秒かかる）、使い回す。会議で消えるので毎回作り直し。準備中は打ち上げず、クールダウンも消費しない（下に「花火の準備中…」）。
+- 登録：`Roles/Core/CustomRoleManager.cs`、`Modules/RoleSettingsReadings.cs`（かやくし）、`Patches/GameOptions/RoleSettingsDisplay.cs`（-10＝サムライの上）、`Resources/string.csv`（18行）、`docs/releases/v2.2.9.md`。`tests/Guesser.RoleNames.Tests` を `generate_fixture.py` で再生成。
+- ビルド `../kayakushi-20261212/build`（`-p:CopyToAmongUs=false`、ペット送り直し・自動スタートのお知らせも含む）成功・0エラー。テスト成功：Guesser.RoleNames 38、OptionCollision.Audit 11、OptionIds.Regression 41、LessThan 88、RoleDisplay 51、Stability.Runtime 252、RoleOrigins 19、RoleButtonLabel 17、PrivateChat.Audit 25、Streaming43505 341。**未配置**（ユーザー配信中）。
+- 未確認（実機）：絵の大きさ・位置（文字の中心合わせ）、印と火花が見やすいか、15人部屋での重さ、玉の上昇の見え方。
+- 上の別問題を対応（ユーザー指示「それも直して」）：`Modules/CustomNetObject.cs` の `SetAppearance` を、ホストの服の値を書き換えて戻す方式から、`SetVisualName`（ノヴァ用に元からあった安全な方式）と同じ「別の服を丸ごと作って一時的に差し替え、送ったら元の服へ戻す」方式に変更（服は新しい `BuildOutfit` で本編の並びどおりに読み込ませて作る：名前・色・帽子/ペット/スキン/バイザー/ネームプレート・5つの番号）。ダミーのローカルの変身（Shapeshift）は今までどおり差し替え中に行う。`Modules/TextDummy.cs` の `Apply` からホストの服を保存・戻す処理を削除。使う側（TextDummy・DummyHunter・NaturalDisasters・AstelStar・SmokeMaker・DummySpawner・VampireBloodStain）は変更なし。
+- テストの作り物の修正：`tests/Stability.Runtime.Tests/Stubs.cs`（服の読み込みが色0・空の値しか受け付けなかったのを、本編の並びどおりに読むよう変更）、`tests/Stability.Runtime.Tests/Program.cs`（送り用の入れ物が2つになったので「全部1回ずつ片付く」を確認する形に）、`tests/Hamo44004.Runtime.Tests/NativeSubstitutes.cs`（作り物の `SetAppearance` を、ホストの値を書き換えない新しい作りに合わせた）。
+- ビルド `../outfitfix-20261212/build`（`-p:CopyToAmongUs=false`、火薬師・ペット送り直し・自動スタートのお知らせも含む）成功・0エラー。テスト成功：Stability.Runtime 252、Hamo44004.Runtime 138、SessionExit.Diagnostics 52、Nova.Runtime 1324、RoleDisplay 51、OptionIds.Regression 41、Guesser.RoleNames 38。**未配置**。
+- 未確認（実機）：見た目用ダミー（ダミーハンター・スモークメーカー・アステルスター・自然災害の文字・TextDummyを使う役職）の見た目が今までどおりか。ローカルの変身で差し替え中の服がホスト側のデータに残らないか（以前は値を戻していたので残らなかった）。
+- まだ残る直接の書き換え（一度だけの設定変更で、繰り返しの書き換えと戻しではないため今回は対象外）：`Modules/Camouflague.cs`、`Modules/Croissant.cs`、`Modules/Moderator.cs`、`Patches/IntroPatch.cs`、`Patches/onGameStartedPatch.cs`、`Patches/Petactionpatch.cs`、`Patches/PlayerContorols/FixedUpatePatch.cs`。
+
+### 自動スタートの残り秒数のお知らせ（2026-12-12・未配置・未コミット）
+
+- ユーザー要望：自動スタートがONの時だけ「自動スタートまで残り○秒」を出す。`Patches/AutoStartWhenTimerLowPatch.cs` に `AnnounceRemaining` を追加。残りが60秒・30秒・10秒をまたいだ時に1回ずつ、全員のチャットへ `Utils.SendMessage`（タイトル【自動スタート】）。15人で残りが一気に縮んだ等で複数またいだ時は1回だけ本当の残り秒数で出す。自動スタートOFF・部屋の作り直し・開始時に数え直し。新しい設定は追加していない（自動スタートの設定に従う）。
+- 時間になっても準備待ち（人数不足など）の間は何も出さない。
+- ビルド `../autostart-20261212/build`（`-p:CopyToAmongUs=false`、会議後のペット送り直しも含む）成功・0エラー。テスト成功：Streaming43505 341、Stability.Runtime 252、PrivateChat.Audit 25。**未配置**（ユーザー配信中）。実機未確認。
+
+### 「めっちゃアモアス落ちる」調査（2026-12-12・原因未特定・コード変更なし）
+
+- 確認できた落ち方は1回：`Player-prev.log`（12:39終了）が会議中に例外なしで途切れる（メモリ統計なし＝異常終了）。その試合ではホスト（Player 0）が追放済みで、次の会議中に `Player 0 dying for reason Kill` が55回（ホスト死亡中のメッセージ送信 `Modules/ChatManager.cs` の `senderplayer.Die(DeathReason.Kill, false)`、既存処理）。
+- 使用プリセット3：実験モードON・`ExHideChatCommand` ON・会議のコマンド隠しON、サムライ/スノーボーラー/列車運転士/インフェクショナーが有効。落ちた試合にサムライがいたかはゲームのログからは不明。
+- MODのログ（BepInEx `LogOutput.log`）は次の起動で上書きされ、落ちた回の分が残っていない。`AutoLogs` にも無い。デスクトップの見張り（`TOHhamo_Logs/TOHhamoWatchdog.ps1`）は12/2から毎回PowerShellの構文エラー（124行目 Try に Catch が無い、と解釈）で即終了しており、落ちた時の記録・自動復帰が働いていない（既存の別問題。BOM無しUTF-8の日本語をWindows PowerShell 5.1が誤読している可能性、未確認）。
+- 12:40〜12:43の回はメインメニューで普通に終了（落ちていない）。
+- 次：落ちたら Among Us を起動し直す前に `BepInEx/LogOutput.log` を確認する。
+- 13:16:52 に再び落ちた（ユーザー「落ちた」）。ログ一式を `../crash-20261212/`（LogOutput.log・Player.log・Player-prev.log）に退避。2試合目（エアシップ）の開始9秒後、最初の出現位置選びの最中。ホストはゲームマスター。1試合目・2試合目ともサムライはいない（スノーボーラーは2試合目にいた）。MODログに例外なし。
+- Windowsの記録：.NET Runtime の内部エラー（coreclr.dll、0xc0000005、exit code 80131506）。今日は 12:30・12:39・13:16 の3回（どれも12:22のサムライ版DLL配置の後）。ただし **12/10 18:04 にも同じ落ち方**（障害オフセット 0x15e53c は13:16と同じ）があり、これはコマンド隠し（12/10 23:07ビルド）より前のDLL＝v2.2.8 時点。よって今日の変更だけが原因ではなく、以前からある問題の可能性が高い。ダンプは `%LOCALAPPDATA%/CrashDumps/Among Us.exe.*.dmp`（各約60MB）。
+- ユーザー許可のうえ `dotnet-dump`（10.0.750501、グローバルツール）を導入。ただしダンプが簡易版のため .NET の情報を読めず（`mscordaccore.dll` 読み込み失敗、ゲーム同梱のものを指定しても同じ）。代わりに自作スクリプト（スクラッチの `mdstack.py`、ダンプの生データからスタック上のアドレスを部品名に変換）で4回分を比較。
+- 結果：4回とも（12/10 18:04・12/12 12:30・12:39・13:16）同じ形。Unityのメインの流れ（UnityPlayer.dll）→ ゲーム本体（GameAssembly.dll）→ MODの処理を呼ぶ入口（coreclr.dll）→ coreclr.dll の同じ関数（オフセット 0x15e510〜0x15e53c）でメモリ不正アクセス。MODのどのメソッドかは簡易ダンプからは分からない。.NET の内部エラー（80131506）は一般に、.NET のメモリ管理（GC）の管理領域が壊れたときに出る。
+- 結論：今日の変更（サムライ・コマンド隠し）より前、v2.2.8 の時点から同じ落ち方があり、前のDLLに戻しても直らない見込み。原因の処理はまだ特定できていない。コード変更なし。
+- 次の候補：(1) 落ちる直前に何が起きていたかの共通点を集める（試合開始直後・会議中など）、(2) 完全版ダンプを取る設定（Windows の LocalDumps の DumpType=2、ユーザーの許可が必要）にして次回の落ちで MOD のメソッドまで読む。
+- ユーザー許可のうえ完全版ダンプの設定を追加（2026-12-12）：レジストリ `HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\Among Us.exe`（DumpType=2・DumpCount=3・DumpFolder=`%LOCALAPPDATA%\CrashDumps\AmongUsFull`）。1回あたり数百MB〜1GB程度。戻すときはこのキーを削除（管理者権限）。
+- 次に落ちたら：`AmongUsFull` のダンプを `dotnet-dump analyze` で開き、`setclrpath` にゲーム同梱の `dotnet` フォルダ（空白を含むので写した `../crash-20261212/dac` でも可）を指定して `clrstack -all` / `pe` を読む。ユーザーにどうするか確認中（前のDLLに戻す案は `../samurai-20261212/previous-TownOfHost-Shell.dll`）。
+- **原因特定（13:32の落ち・完全版ダンプ `%LOCALAPPDATA%/CrashDumps/AmongUsFull/Among Us.exe.4412.dmp`）**：`dotnet-dump analyze` に `runtimes --DacSignatureVerification false` を付けると読める（ゲーム同梱のDACは署名なし）。落ちたのはメインの流れで、`RPCHandlerPatch.Prefix` → `ChatShield.Relay`（`Modules/ChatShield.cs:204`）→ `ChatShield.WriteData` の `outfit.PetId == NoPet`（同 267行）→ `PlayerOutfit.get_PetId` → `Il2CppStringToManaged` の文字列コピー中に不正アクセス（ExecutionEngineException）。
+- 推定：会議中のペット隠し（2026-12-12追加、未コミット）が PetId をRPCごと・相手ごとに書き換え・戻すたび、MOD側の文字列からゲーム側の文字列を新しく作って入れている。その文字列がゲーム側のメモリ管理から見えず回収され、次に PetId を読んだ時に壊れた文字列を読んで落ちる（12/10の落ちはこの処理の前なので、同種の書き換えが他にもある可能性）。
+- 対応（ユーザー指示「ペット隠しを外す」）：`Modules/ChatShield.cs` から会議中のペット隠し（`NoPet`・`OutfitTypes`・`WriteData` の `hidePet` 引数と PetId の書き換え／戻し、呼び出し側3か所の `hidePet:`）を削除。会議後のペットの残骸は再発する（既知・受け入れ済み）。
+- ビルド `../petfix-20261212/build`（`-p:CopyToAmongUs=false`）成功・0エラー。テスト成功：PrivateChat.Audit 25、Stability.Runtime 252（ログ `../petfix-20261212/`）。**配置済み**（2026-12-12、ユーザー指示「配置して」。配置先 `C:\Program Files (x86)\Steam\steamapps\common\Among Us\BepInEx\plugins`、SHA-256 `6A0B0A83…84CA` 一致。前のサムライ版 `0723A61A…83CA` は `../petfix-20261212/previous-TownOfHost-Shell.dll` に退避）。実機で落ちなくなったかは未確認。
+- ペットの残骸の安全な対策（ユーザー案：EHRの「死亡プレイヤーのペットをなくす」を参考）：EHRは本当に死んだ人のペットを本編のペット変更通信（SetPetStr）で空にするだけなので、会議中の死亡扱いの残骸には直接効かない。代わりに `Modules/ChatShield.cs` に、会議で死亡扱いを本物へ戻した後（`Restore` の Meeting）、試合に戻って1秒後に、生きている人ごとに SetPetStr で「なし → 本物のペット」を全員へ送り直す処理を追加（`TickPetRefresh`/`SendPetRefresh`、1人0.1秒間隔、ホスト側の PetId は書き換えない、`pet_EmptyPet`/空は送らない）。
+- ビルド `../petrefresh-20261212/build`（`-p:CopyToAmongUs=false`）成功・0エラー。テスト成功：PrivateChat.Audit 25、Stability.Runtime 252。**未配置**（ユーザー配信中のため配置しないよう指示。配置中はペット隠しを外した版 `6A0B0A83…84CA`）。
+- 未確認（実機）：付け直しで会議後の残骸が本当に消えるか（残骸がペット本体ではなく別に置き去りの物なら消えない可能性）。ペットボタンの能力が会議後も使えるか。
+
+- 未解決：12/10 18:04 の落ちはペット隠し以前のDLL。同じくMODがゲーム側の文字列を書き換える別の場所が原因の可能性。完全版ダンプ設定は残しているので、また落ちたら `AmongUsFull` のダンプを同じ手順で読む。
+
+### TOH-Zeroのサムライ移植（2026-12-12・未コミット・配置済み・実機未確認）
+
+- ユーザー指示：「TOH-Zeroのサムライを移植してみて」→計画を説明し「立ち合いの技も全部」で承認。表示名はユーザー選択で「サムライ」。Shellには既存のインポスター「侍」（`CustomRoles.Samurai`、`Roles/Impostor/Samurai.cs`、文字列キー `Samurai*`）があるため、内部名は `ZeroSamurai`、文字列キーは `ZeroSamurai*`。
+- 元：TOH-Zero `1c6a0b7162`（2026-12-10）の `Roles/Neutral/Zero/Samurai.cs`・`Samurai.Duel.cs`。取得物は `../samurai-20261212/src`・`../samurai-20261212/zero`（リポジトリ外）。
+- 新規：`Roles/Neutral/ZeroSamurai.cs`（本体）、`Roles/Neutral/ZeroSamurai.Duel.cs`（立ち合いの技：入りの幕・のけぞり・駆け抜け・舌の一撃・口で受ける・回避・武装・ホストのペット反撃・弾き合い・鍔迫り合い・ビームを受ける・影・刀の音）。CustomRoles 401、ConfigId 1002300、OptionSort (0,-16)、`From.TownOfHost_Zero`、`isNewRole`、色 `#4a8cff`、Phantom土台のdesync、CountTypesは既定のCrew（Zeroと同じ）。
+- Shellへの置き換え：ペット＝`PetActionManager.Register`、ファントム＝`IUsePhantomButton.OnClick`（ResetCooldown=false）、Zeroの `RandomSpawn.TP`＝`RpcSnapToForced(Reliable)`、`SendMessageAutoSplit`＝`Utils.SendMessage`、倒す一撃＝`lethalStrike` の間だけ `IsKiller` を真にして `CustomRoleManager.OnCheckMurder(Player, target, target, target)`（ガードを確かめ、斬られた人が自分で倒れる見た目）、ペット反撃でサムライが倒れる＝`OnCheckMurder(by, Player, Player, Player, true, true)`、Zeroの波動砲ビームを受ける＝`OnCheckMurderAsTarget` で死因 `Evaporation`（Shellの波動砲・Nova）の時に `TryBlockBeam`。武装の除外にファントムボタン役職（スノーボーラーなど）を追加（戻す役職が分からなくなるため）。
+- 差し込み：`Patches/PlayerContorols/MurderPatch.cs`（CheckMurderの入口で `BlockKillInDuel`、連打キル防止に `IgnoreRapidKillGuard`）、`Patches/Petactionpatch.cs`（ペット役職でない人のペットを `TryCounterByPet`）、`Modules/Utils/UtilsNotifyRoles.cs`（試合中の名前の一時上書きに `TryGetUltName`、自分・他人の2か所）、`Patches/GameEndPredicate/NormalGameEndPredicate.cs`（Tigerの直後に修羅の単独勝利と `FallenAlive` で人数勝利を止める）。
+- 登録：`Roles/Core/CustomRoleManager.cs`、`main.cs`（CustomWinner）、`Modules/RoleSettingsReadings.cs`（さむらい）、`Patches/GameOptions/RoleSettingsDisplay.cs`（-9＝スノーボーラーの上）、`Resources/string.csv`（16行）、`Modules/Utils/UtilsRoleInfo.cs`（既存の侍の別名から「サムライ」を外し、`/r サムライ` は新しいサムライ、`侍`・`さむらい` は既存の侍）。`docs/releases/v2.2.9.md` に項目追加。Guesserのデータを再生成。
+- 移していない：ホストの画面だけの登場演出（SamuraiIntro）、ボタンの画像。Zeroの文言は日本語の直書きのまま（ボタン名・知らせ・体力表示）。
+- 注意：Shellのペット処理は1〜2秒に1回しか受け付けない（既存の間引き）ため、ペットで斬る・回避・反撃の間隔はZeroより長い。
+- ビルド `../samurai-20261212/build` 成功（0エラー・20警告、サムライ由来の警告なし）。ChatShieldの未配置の修正も含む。テストは下に追記。
+- **配置（ユーザーの「配置して」）**：設定の `AmongUs` とSteamの配置先が一致し、ゲーム停止中を確認。`../samurai-20261212/build/TownOfHost-Shell.dll`（サムライ＋ChatShieldの切断・ペット残骸の修正）のみをコピーし、SHA-256 `0723A61A…83CA` で一致。置き換え前（スノーボーラー版 `11AD6CA5…CFD5`）は `../samurai-20261212/previous-TownOfHost-Shell.dll` に退避。
+- テスト（ログ `../samurai-20261212/tests/`）：配置時点で成功 Guesser.RoleNames 38、OptionCollision.Audit 11、OptionIds.Regression 41、LessThan 88、RoleDisplay 51。続けて全部成功：Stability.Runtime 252、Prankster.Notice 35、RoleOrigins 19、Hamo440.Regression 174、TaskPipeline.Audit 9、PrivateChat.Audit 25、Nova.Runtime 1324、MadAlternate.Runtime 33、RoleButtonLabel 17（14種すべて失敗0）。
+- 未検証（実機）：すべて。特に、倒す一撃のガード判定、武装（立ち合い中だけインポスター化）の切り替えと戻し、名前の演出（必殺技・VS/FIGHT・影）、扉斬り、ペット反撃の間引き。
+### 会議中にホストがサーバーから切断される問題・ペットの残骸（2026-12-12・未コミット・サムライと一緒に配置済み）
+
+- ユーザー報告：「最近、会議の時に部屋から追い出される」。`BepInEx/LogOutput.log` を調査：ホスト（自分）が `切断(理由:Hacking:)` で3回切断（10:45:40・11:33:53・11:38:58）。すべて15人部屋の会議中で、コマンド隠し（`Modules/ChatShield.cs`、commit 3274c0f）が14人へ死亡扱いを送った約10秒後か、投票後に本物へ戻した瞬間。会議中は5秒ごとに全員へ送り直しており、`Packet Spam Detected` の警告も5秒おき。7〜11人分の会議では切断なし（14人分でも1回は切断なし）。サーバーの判定基準は非公開なので、短時間の大量送信が原因という推定（未確定）。
+- 対応（最小限・ChatShield.cs のみ）：会議中の5秒ごとの送り直しをやめた（会議の始めと、人が入ってきた時の再送だけ。ロビーの10秒ごとは残す）。死亡扱いは一度に全員へ送らず、キューに入れて0.1秒に1人ずつ送る（`pending` / `SendPending` / `SendFake`）。投票後に本物へ戻す `Restore` は結果画面に間に合わせるため従来どおり即時。
+- ビルド `../chatshield-fix-20261212/build` 成功（0エラー）。テスト成功：Stability.Runtime 252、PrivateChat.Audit 25、OptionIds.Regression 41。
+- 追加報告：会議の死亡扱いのせいで、会議後のマップにペットの残骸が大量に残る（ユーザー確認：会議後のマップ上）。推定原因：本編では生存→死亡でペットがその場に残って悲しむ（Mourning）。コマンド隠しは会議の始めと、チャットの送り直しのたびに生き返り→死亡扱いを繰り返すため、そのたびに残骸ができる（本編の内部は未確認。TOH-Lのリリースノートにペット関連の修正なし）。対応：`WriteData` に `hidePet` を追加。会議中の嘘の PlayerInfo（`SendFake` の死亡扱いと、`Relay` の生き返り・死亡扱い）では全衣装の PetId を一時的に `pet_EmptyPet` にして書き出し、直後に元へ戻す。本物へ戻す `SendReal` は本物のペット。ロビーは変更なし。ビルド `../chatshield-fix-20261212/build2` 成功、テスト成功：Stability.Runtime 252、PrivateChat.Audit 25。ユーザーが配信中のため未配置。未検証：残骸が出なくなるか、会議中に他の人のペットが消えて見えること（MODの無い客の画面）。
+- 未検証（実機）：15人部屋の会議で切断されなくなるか。会議の始めの約1.5秒（14人×0.1秒）は、まだ死亡扱いが届いていない人の画面でコマンドが見える可能性がある。すぐの回避策は設定「会議のコマンド隠し」をOFF。
+
+
+### sijimiBOTの配信通知状態が無応答・再起動対策（2026-12-12）
+
+- 本人画像の `/配信通知状態` の無応答を調査。`../../sijimi-next-match-20261206/` の専用Botプロセスは未起動、旧PID5184も存在せず、停止マーカーなし。Windows最終起動2026-12-11 09:59:53とSystemの1074/6006/6005が一致。前回復旧は手動起動だけでPC再起動後の自動起動がなく、今回も受付停止していた。YouTube認証切れや初回応答遅延を今回の原因とはしていない。
+- 同フォルダーの新規 `supervise_bot.py` は既存リスナーをファイルロックで確認して待機、終了後に5秒～最大5分のバックオフで再起動。supervisor.lockで監視も単一起動に制限。listener.pidだけでは稼働判断せず、別アプリの停止なし。明示stopは自動起動でも尊重。既存ログは保持、上限で1世代だけ退避。新規 `Enable-AutoStart.ps1` で現在ユーザーのStartupに `sijimiBOT.lnk` を設置してpythonwで隠し起動。管理者権限のサービス/クラウド常駐/新規秘密情報なし。
+- `Start-SijimiNextMatch.ps1` を手動停止解除＋監視起動へ変更し、PowerShell 7専用のEnvironment指定を除去。READMEに原因・起動/停止/自動起動解除・検証範囲を記録。配信コマンド/YouTube認証/設定・参加登録・送信済みSQLite・ゲームDLLは変更せず、TOH-ShellBOTも操作なし。起動時、実際の公開配信に既存設定の開始通知1件が送られた（LIVE_NOTICE_SENT start）。合成テストの実投稿・追加の任意メンションなし。
+- テストは既存52件＋ `test_supervisor.py` 6件＝58件成功。明示停止、既存リスナー採用、二重起動防止、バックオフ、起動失敗時の待機、実際のダミープロセス異常終了後の再起動を確認。Discordは代替処理。PowerShell2スクリプトの構文検査成功。実BotのREADY、5鯖のコマンド登録、stderr空、Bot PID42224＋監視PID4608（最新値は実プロセス/各ログ）、双方のロック保持、Startup解決先一致を確認。本人のコマンド再操作と実際のWindows再起動は未検証。
+- 停止：ローカル設定の `TOH-Shell/SijimiNextMatch/stop`。明示再開：同フォルダーのStart-SijimiNextMatch.ps1。自動起動解除：現在ユーザーStartupのsijimiBOT.lnk削除のみ。PC停止中/ログイン前は動かない。次：本人が `/配信通知状態` を再試行する。共通repoは `codex/mad-alternate` HEAD `3bdc932`、既存のスノーボーラー追記と未追跡を保持し、この記録以外のゲームファイル/Gitは変更なし。
+
+### スノーボーラーをGit保存・push（2026-12-12）
+
+- ユーザーの「Gitとプッシュしていいよ」。スノーボーラー（下の節）の変更18ファイルを commit `3bdc932b20bf64eeafbcbcc544041bd59a56d7f9` として `codex/mad-alternate` へ通常push（`56cdb2d..3bdc932`）。リモートとローカルHEADの一致を確認、コミット前に秘密情報なしを確認。コミット内容は配置済みDLL（`build3`）と同じ。
+- 含めていない：未追跡の `Claude outputs/`、`tools/Build-AndroidDiagnostic.ps1`、この追記。mainへのpush・タグ・リリースはしていない。実機確認はまだ。
+
+
 ### 新役職 スノーボーラー（2026-12-12・未コミット・配置済み）
 
 - ユーザー仕様：ニュートラル・Shellオリジナル。タスク1つで雪玉+1（上限は設定1〜5）。同じ人への1回目は足止め（既定4秒）、2回目でキル。当て方は設定でA（キルボタンで近くの人）/B（ファントムボタンで最後に歩いた左右へ投げる）。ジャッカル同様の人数勝利（単独）。設定画面にプランクスターのかぼちゃと同じ仕組みで雪だるまマーク。会議中は1回当てられた人に全員から見える＊マーク（設定でON/OFF、既定ON。誰が当てたかは出さない）。本人には常に＊。

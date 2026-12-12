@@ -30,6 +30,12 @@ namespace TownOfHost
             if (NaturalDisasters.IsThisMode) return false;
 
             // 処理は全てCustomRoleManager側で行う
+            // サムライ (TOH_Zero から移植) と立ち合い中のキルは、舌の一撃・口で受ける・武装の打ちに置き換える
+            if (TownOfHost.Roles.Neutral.ZeroSamurai.BlockKillInDuel(__instance, target))
+            {
+                __instance.RpcMurderPlayer(target, false);
+                return false;
+            }
             if (!CustomRoleManager.OnCheckMurder(__instance, target))
             {
                 // キル失敗
@@ -85,7 +91,7 @@ namespace TownOfHost
                 float minTime = Mathf.Max(Main.LagTime, AmongUsClient.Instance.Ping / 1000f * 6f); //※AmongUsClient.Instance.Pingの値はミリ秒(ms)なので÷1000
                                                                                                    //TimeSinceLastKillに値が保存されていない || 保存されている時間がminTime以上 => キルを許可
                                                                                                    //↓許可されない場合
-                if (TimeSinceLastKill.TryGetValue(killer.PlayerId, out var time) && time < minTime)
+                if (TimeSinceLastKill.TryGetValue(killer.PlayerId, out var time) && time < minTime && !TownOfHost.Roles.Neutral.ZeroSamurai.IgnoreRapidKillGuard(killer))
                 {
                     Logger.Info($"前回のキルからの時間が早すぎるため、キルをブロックしました。{time} < {minTime}", "CheckMurder");
                     return false;

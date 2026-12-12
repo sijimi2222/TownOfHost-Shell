@@ -104,6 +104,8 @@ internal static class ExternalRpcPetPatch
             handler.Invoke();
             Logger.Info($"{pc.Data?.GetLogPlayerName()} のOnPet実行", "PetActionPatch");
         }
+        // サムライ (TOH_Zero から移植) と立ち合っている人のペットは、反撃・回避になる
+        else Roles.Neutral.ZeroSamurai.TryCounterByPet(pc);
     }
 }
 

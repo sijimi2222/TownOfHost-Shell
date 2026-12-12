@@ -6,8 +6,8 @@ using UnityEngine;
 namespace TownOfHost.Modules;
 
 // hamo's TextDummy adapted to Shell's existing CNO appearance transaction.
-// Never SetName using the dummy's borrowed GameData.NetId. All temporary host outfit
-// fields are restored in finally, including when sending throws.
+// Never SetName using the dummy's borrowed GameData.NetId. The host outfit is never edited:
+// SetAppearance swaps in a separate outfit object and restores the original one.
 internal sealed class TextDummy : CustomNetObject
 {
     static readonly Vector2 ParkPosition = new(50f, 50f);
@@ -75,10 +75,7 @@ internal sealed class TextDummy : CustomNetObject
         if (!IsReady || !CanCreate || art == shown || !names.Take(game, Time.time)) return;
         var host = global::PlayerControl.LocalPlayer;
         if (host?.Data == null) { Remove(); return; }
-        var outfit = host.Data.Outfits[PlayerOutfitType.Default];
-        string oldName = outfit.PlayerName, oldHat = outfit.HatId, oldSkin = outfit.SkinId,
-            oldPet = outfit.PetId, oldVisor = outfit.VisorId;
-        int oldColor = outfit.ColorId;
+        // SetAppearance はホストの服の値を書き換えない (別の服を一時的に差し替える) ので、ここで戻す処理は要らない
         try
         {
             SetAppearance(0, "", "", "", "", displayName: art);
@@ -88,11 +85,6 @@ internal sealed class TextDummy : CustomNetObject
             HideBody();
         }
         catch (Exception e) { failed = true; Logger.Warn("Visual send failed: " + e.GetType().Name, "TextDummy"); Remove(); }
-        finally
-        {
-            outfit.PlayerName = oldName; outfit.ColorId = oldColor; outfit.HatId = oldHat;
-            outfit.SkinId = oldSkin; outfit.PetId = oldPet; outfit.VisorId = oldVisor;
-        }
     }
     void CommitPosition()
     {

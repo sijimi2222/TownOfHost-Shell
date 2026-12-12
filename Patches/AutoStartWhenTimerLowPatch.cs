@@ -17,6 +17,10 @@ namespace TownOfHost.Patches
         private const float JoinSettleSeconds = 5f;
         /// <summary>Among Usで試合を始められる最少人数</summary>
         private const int MinPlayers = 4;
+        /// <summary>自動スタートまでの残りを全員のチャットに知らせる秒数 (大きい順)</summary>
+        private static readonly int[] NoticeMarks = { 60, 30, 10 };
+        /// <summary>前のフレームの残り秒数 (お知らせの秒数をまたいだかを見る)</summary>
+        private static float previousRemaining = float.MaxValue;
 
         public static void Postfix()
         {
@@ -29,6 +33,7 @@ namespace TownOfHost.Patches
                 // 自動スタートを使わない間は数えない(後でONにした時に古い時間から始まらないように)
                 timer = 0f;
                 lastPlayerCount = 0;
+                previousRemaining = float.MaxValue;
                 return;
             }
 
@@ -42,6 +47,7 @@ namespace TownOfHost.Patches
                 timer = 0f;
                 lastPlayerCount = 0;
                 lastCountChangedAt = Time.time;
+                previousRemaining = float.MaxValue;
             }
 
             int playerCount = PlayerControl.AllPlayerControls.Count;
@@ -61,11 +67,14 @@ namespace TownOfHost.Patches
                 ? Options.OptionAutoStartLimitAnother.GetFloat()
                 : Options.OptionAutoStartLimit.GetFloat();
 
+            AnnounceRemaining(limit - timer);
+
             if (timer < limit) return;
             // 時間になっても、全員の準備ができるまでは待つ(タイマーはそのままなので、準備ができたらすぐ始まる)
             if (!IsReadyToStart(playerCount)) return;
 
             timer = 0f;
+            previousRemaining = float.MaxValue;
 
             // 自動スタート前にモデレーター名プレフィックスを除去（暗転防止）
             Moderator.StripModeratorDisplayNamesForGame();
@@ -78,6 +87,27 @@ namespace TownOfHost.Patches
                 gsm.countDownTimer = 0.1f;
                 gsm.startState = GameStartManager.StartingStates.Countdown;
             }, 0.15f, "AutoStart.DelayedStart", true);
+        }
+
+        /// <summary>
+        /// 残りが60秒・30秒・10秒になった時に、全員のチャットに「自動スタートまで残り○秒」を1回ずつ出す。
+        /// 15人になって残りが一気に縮んだ時など、一度に複数またいだ時は1回だけ、本当の残り秒数で出す
+        /// </summary>
+        private static void AnnounceRemaining(float remaining)
+        {
+            try
+            {
+                int crossed = -1;
+                foreach (var mark in NoticeMarks)
+                    if (previousRemaining > mark && remaining <= mark && remaining > 0f) crossed = mark;
+                previousRemaining = remaining;
+                if (crossed >= 0)
+                    Utils.SendMessage($"自動スタートまで残り{System.Math.Min(crossed, Mathf.CeilToInt(remaining))}秒です。", byte.MaxValue, "<#00c1ff>【自動スタート】</color>");
+            }
+            catch (System.Exception e)
+            {
+                Logger.Warn($"自動スタートの残り時間のお知らせに失敗: {e.Message}", "AutoStart");
+            }
         }
 
         /// <summary>試合を始めても壊れない状態か(人数が足りている・入ってきたばかりの人がいない・全員の色が決まっている)</summary>

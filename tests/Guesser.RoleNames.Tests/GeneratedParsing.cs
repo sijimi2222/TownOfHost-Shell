@@ -35,7 +35,7 @@ public static class UtilsRoleInfo {
 
                 "ダブルキラー" or "だぶるきらー" or "だぶきら" or "ダブキラ" => GetString("DoubleKiller"),
 
-                "侍" or "さむらい" or "サムライ" => GetString("Samurai"),
+                "侍" or "さむらい" => GetString("Samurai"),
 
                 "テレポーター" or "てれぽーたー" or "テレポ" or "てれぽ" => GetString("Teleporter"),
 
