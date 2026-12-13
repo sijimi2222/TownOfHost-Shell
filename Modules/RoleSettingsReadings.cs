@@ -14,10 +14,10 @@ internal static class RoleSettingsReadings
     {
         ["Infectioner"] = "いんふぇくしょなー",
         ["TrainDriver"] = "れっしゃうんてんし",
-        ["ZeroSamurai"] = "さむらい",
         ["Kayakushi"] = "かやくし",
         ["LighthouseKeeper"] = "とうだいもり",
         ["BombPasser"] = "ばくだんまわしや",
+        ["Swordsman"] = "けんし",
         ["Snowballer"] = "すのーぼーらー",
         ["Intentioner"] = "いんてんしょなー",
         ["EvilHermit"] = "いびるはーみっと",

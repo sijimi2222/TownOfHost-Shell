@@ -929,6 +929,7 @@ namespace TownOfHost
         Sacrifice = 39,
         RunOver = 40,
         Snowball = 41,
+        Slashed = 42,
 
 
     }
@@ -1116,7 +1117,6 @@ namespace TownOfHost
         Infectioner = CustomRoles.Infectioner,
         TrainDriver = CustomRoles.TrainDriver,
         Snowballer = CustomRoles.Snowballer,
-        ZeroSamurai = CustomRoles.ZeroSamurai,
         BombPasser = CustomRoles.BombPasser,
 
         SuddenDeathRed = 1000, SuddenDeathBlue = 1001, SuddenDeathYellow = 1002, SuddenDeathGreen = 1003, SuddenDeathPurple = 1004

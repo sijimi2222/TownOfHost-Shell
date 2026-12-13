@@ -64,6 +64,8 @@ public sealed class Snowballer : RoleBase, ILNKiller, IUsePhantomButton
         OptionMeetingMark = BooleanOptionItem.Create(RoleInfo, 14, OptionName.SnowballerMeetingMark, true, false);
         OptionThrowSpeed = FloatOptionItem.Create(RoleInfo, 15, OptionName.SnowballerThrowSpeed, new(2f, 20f, 0.5f), 12f, false)
             .SetValueFormat(OptionFormat.Multiplier);
+        // 勝利優先度。無いと勝利条件を満たしても勝者が決まらず、毎フレーム判定が止まってサボタージュでも試合が終わらない
+        SoloWinOption.Create(RoleInfo, 16, defo: 15);
         OverrideTasksData.Create(RoleInfo, 20);
     }
 

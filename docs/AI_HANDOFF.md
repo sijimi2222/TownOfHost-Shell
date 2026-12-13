@@ -4,6 +4,89 @@
 
 ## 最初に確認すること
 
+### 本人指定のDiscord雑談を読み取り（2026-12-13）
+
+- 本人がスクリーンショットの続きの確認を希望し、チャンネル1543633067917180998を明示。既存TOH-ShellBOTの認証をメモリ内だけで使い、対象がShellサーバーの雑談であることを確認してGETのみで直近200件を取得。移植についての前後の会話を確認し、取得時の最新は12/13 14:34。書き込み、リアクション、コマンド実行、Botの設定/権限変更は一切なし。
+- 内容は移植の必要性・公開直後という時期・アンケートの希望に加え、後半で放置運用の対応体制と公式サーバーの規約への懸念に話題が移っていた。参加者の規約やライセンスに関する発言は未検証の意見として扱い、規約違反や本人の悪意を断定しない。会話の生ログ・個人別の発言一覧・認証情報はファイルへ保存していない。
+- 開始HEAD `8febbe2`、`codex/mad-alternate`。別作業のSnowballer.cs修正と既存引き継ぎ追記、未追跡を保持。この正本の作業記録以外のソース/ゲーム/DLL/Gitは変更していない。コード変更やテスト実行は不要な読み取り作業。
+
+### 移植サムライ（ZeroSamurai）を削除（2026-12-13・未コミット）
+
+- ユーザー指示「結局Zeroとどっちもサムライ削除することになったからサムライのデータは消して」。確認の質問で「移植したサムライだけ」（前からあるインポスターの「侍」 `Roles/Impostor/Samurai.cs` は残す）。
+- 削除：`Roles/Neutral/ZeroSamurai.cs`・`ZeroSamurai.Duel.cs`。`CustomRoles.ZeroSamurai = 401`（`Roles/Core/CustomRoleManager.cs`）、`CustomWinner.ZeroSamurai`（`main.cs`）、読み（`Modules/RoleSettingsReadings.cs`）、表示順（`Patches/GameOptions/RoleSettingsDisplay.cs`）、`Resources/string.csv` の `ZeroSamurai*` 16行、リリースノートのコメントにしていた行。ほかの役職のRole ID・Option IDは変えていない。
+- 呼び出し側（`Modules/Utils/UtilsNotifyRoles.cs`・`Patches/GameEndPredicate/NormalGameEndPredicate.cs`・`Patches/Petactionpatch.cs`・`Patches/PlayerContorols/MurderPatch.cs`）は、無効化のコメントごと消し、移植前のコミット（`8febbe2^`）と完全に同じに戻ったことを `git diff` で確認。`Modules/Utils/UtilsRoleInfo.cs` のゲッサーの「サムライ」も移植前と同じく「侍」に戻した。
+- 作業スクリプト（リポジトリ外）：`remove_zerosamurai.py`。`fixcsv.py` で改行0・列の数の違い0。Guesserのテスト用データを作り直した。
+- ビルド `../samurai-removed-20261213/build`（`-p:CopyToAmongUs=false`、剣士の踏み込み斬りなども含む）成功・0エラー、SHA-256 `704F895C7E6D6C7F…1316`。テスト10種類すべて成功（Guesser.RoleNames 38、OptionCollision.Audit 11、OptionIds.Regression 41、RoleDisplay 51、Stability.Runtime 252、RoleOrigins 19、RoleButtonLabel 17、Hamo44004.Localization 324、PrivateChat.Audit 25、LessThan.Localization 83）。**未配置**。上の「サムライを一旦無効化」の節は経緯として残す（今はもう無効化ではなく削除済み）。
+
+### 剣士：踏み込み斬り・剣の周りのスキンの残骸（2026-12-13・未配置・未コミット）
+
+- ユーザー指示「かわいがる押したらもう一回ファントム押さなくても踏み込み切りしてほしい」：`Roles/Impostor/Swordsman.cs` の `OnPet` で、構え中に縮地したら縮地のあとそのまま `SlashWithCooldown()`（`Slash()` ＋ `Player.RpcResetAbilityCooldown()`）。縮地が待ち時間中なら何もしない（構えたまま）。
+- ついでに直したこと：構えて6秒の自動斬りもボタンを押していないので斬りの待ち時間が入らず、すぐ構え直せた。自動斬りも `SlashWithCooldown()` にした。
+- ユーザー報告「スキンの残骸」（スクショ：ホストの画面で、剣の周りにホストの帽子・スキン（浮き輪）・バイザー・ペット（アヒル）が出る）。原因：見た目用の人形（`SwordTile`）は生成後 `CachedPlayerData = ホストのData` なので、ホストの画面ではホストの服で描かれる。体の色だけ透明にしていた。対策：`SwordTile.HideCosmetics()` でホストの画面の中だけ、人形の SpriteRenderer をすべて無効にし、`cosmetics.CurrentPet` を非表示（通信なし・服の値は書き換えない）。生成時と絵を変えるたびに実行。非ホストの画面にも出るかは未確認。
+- 同じ作り（体の色だけ透明）の火薬師・スノーボーラー・列車運転士・爆弾回し屋・灯台守なども、ホストの画面で同じ残骸が出る可能性がある（未確認・未修正）。
+- 説明文 `SwordsmanInfoLong`（英日）とリリースノートに踏み込み斬りを追記。`fixcsv.py` で確認（改行0・列の数の違い0）。Guesserのテスト用データを `generate_fixture.py` で作り直した。
+- ビルド `../swordlunge-20261213/build`（`-p:CopyToAmongUs=false`）成功・0エラー、SHA-256 `A456D63623C01252…9D82`。テスト成功：Stability.Runtime 252、Guesser.RoleNames 38、RoleDisplay 51、LessThan.Localization 83。テスト1にだけ入れて起動（ユーザー指示）。本物は `5B43CE04…` のまま。実機の動きは未確認。
+
+### 剣士の剣を一回り小さく・懐中電灯の試験を終了（2026-12-13・未配置・未コミット）
+
+- 懐中電灯の案はユーザー判断で**やめる**（「もうTOHだからそれはしなくていい、今まで通りで」）。MODを入れた人同士の通信で向きを送る案も採らない。刀の向きは今まで通り歩いた向き。試験用の `Modules/FlashlightProbe.cs` は削除した。
+- ユーザー指示「剣小さくしよもうちょっと」：`Roles/Impostor/Swordsman.cs` の `SwordArt.Render` の文字の大きさの基準を `1800f` → `1450f`（約8割）。剣の置き位置は描いた文字の実寸から計算しているので、絵と位置はずれずに一緒に縮む。斬る範囲（MinRange/MaxRange）や設定の「刀の大きさ」（既定1.0）は変えていない。
+- ビルド `../swordsmall-20261213/build`（`-p:CopyToAmongUs=false`）成功・0エラー、SHA-256 `4DD0686E9C76CC83…67C8`。Stability.Runtime 252成功。テスト1にだけ入れて起動（ユーザー指示）。本物は `5B43CE04…`、テスト2は試験用 `66BD144D…` のまま。実機での大きさは未確認。
+
+### 剣士の刀の向きに、かくれんぼの懐中電灯を使えるかの試験（2026-12-13・試験用ビルドのみ・未配置・未コミット）
+
+- 発端：Discordの人の案「懐中電灯の機能を使えば行ける」。ユーザー確認で、かくれんぼモードの懐中電灯を剣士の刀の向きに使う案。
+- ゲーム本体の調査（`BepInEx/interop/Assembly-CSharp.dll` のメタデータを読み取りだけ）：`PlayerControl.FlashlightAngle`・`IsFlashlightEnabled()`・`SetFlashlightInputMethod()`・`lightSource`、`LightSource.useFlashlight`・`SetFlashlightEnabled(bool)`・`lastFlashlightDirection`。懐中電灯のON/OFFと大きさは `HideNSeekGameOptions` にだけあり、通常モードの設定には無い。`RpcCalls` に懐中電灯の向きを送る種類は無い。→ ①通常モードでONにできるか ②ホストがほかの人の向きを読めるか、は実機で確かめるしかない。
+- 試験用：`Modules/FlashlightProbe.cs`（**一時的。結果が出たら消す**）。試合中に F8 で自分の懐中電灯をONにし、全員の `FlashlightAngle` などを0.5秒ごとに `FLASHLIGHT_PROBE` としてログへ書く。もう一度 F8 で止める。ビルド `../flashprobe-20261213/build`（`-p:CopyToAmongUs=false`、剣士なども含む）成功・0エラー。本来の配置先には**入れていない**（ユーザー指示「本物にはDLLは入れないで」）。`C:/Users/Owner/AmongUs-Test1` の plugins にだけ入れて起動（SHA-256 `66BD144D…`、読み込みエラー無し）。本物のSteam版は剣士版（`5B43CE04…`）のまま。
+
+- **結果（2026-12-13 19:12）**：①テスト1単独でF8 → 通常モードでも懐中電灯の扇形の視界が出た（ユーザーのスクショ）。本人の `FlashlightAngle` はマウスに合わせて -3.1〜3.1 で変わる。②テスト1（ホスト・ID0）とテスト2（ID1）の両方に試験用DLLを入れ同じローカル部屋で実施。19:12:11〜26 の重なる時間に、テスト2の自分の角度は -2.8〜2.8 で変化したが、ホスト側ログのID1の角度は30回すべて 0.0。テスト2側から見たホストの角度も 0.0。→ **懐中電灯の向きはほかの人（ホスト含む）に届かない**。ゲームの `RpcCalls` に向きを送る種類が無いこととも一致。剣士の刀の向きにはこのままでは使えない。また `IsFlashlightEnabled()` はONにした後も False。
+
+### 剣士入りDLLを配置（2026-12-13、ユーザー指示「もう普通にDLL入れ替えていいよ」）
+
+- テスト用を含めて3つ同時に起動したためPCが固まり、全部落ちた（ユーザー報告）。その後ユーザーの指示で本来の配置先へ入れ替えた。
+- csprojの配置先（`C:\Program Files (x86)\Steam\steamapps\common\Among Us`）と一致、Among Usは全部停止中を確認。`../swordsman-20261213/build/TownOfHost-Shell.dll`（SHA-256 `5B43CE04677BBFCF…6232A`）を `BepInEx/plugins` へコピーし一致を確認。前のDLL（`555D6B81…C123`、CSV修正版）は `../swordsman-20261213/previous-TownOfHost-Shell.dll`。
+- このDLLに入っている未コミットの変更：スノーボーラーの勝利優先度（リアクターが終わらない修正）、サムライ（TOH-Zero移植）の無効化、剣士。どれも実機未確認。
+- テスト用の `C:/Users/Owner/AmongUs-Test1`・`AmongUs-Test2` は残したまま（削除はユーザーの確認待ち）。3つ同時起動はPCが固まるので避ける。
+
+### 配信中に剣士を試すためのローカル用Among Us（2026-12-13）
+
+- ユーザー指示「配信してるけど剣士ためしたい、ローカルでいいから開きたい」。C:の空きが約1GBで、ゲームフォルダー（1.3GB）を丸ごとはコピーできないため、`C:/Users/Owner/AmongUs-Test1` と `AmongUs-Test2` を作った。中身が変わらないファイル（`Among Us_Data`・`GameAssembly.dll`・`dotnet` など275個）は元のSteamフォルダーへのハードリンク、ゲームが書き込むもの（`BepInEx`・`TOHhm_DATA`・`Language`、ログ・設定など253個）は本物のコピー。作成スクリプトは作業用の一時フォルダーにあり、リポジトリには入れていない。
+- 両方の `BepInEx/plugins/TownOfHost-Shell.dll` に `../swordsman-20261213/build` のDLL（SHA-256 `5B43CE04…`）を入れた。**配信中のSteamのAmong Usとその配置先DLL（`555D6B81…`）は変更していない。** 空き容量は作成後に約760MB。
+- 2つとも `Among Us.exe` を直接起動し、BepInExのログで `Town Of host-shell 2.2.8` の読み込み完了を確認（エラー無し）。ローカル部屋で剣士を試す想定。実際の剣士の動きはまだ見ていない。
+- 注意：ハードリンクのファイルは元と同じ実体なので、テスト用から書き換えると元も変わる（ゲームは通常書き換えない）。要らなくなったら2つのフォルダーを削除すれば元には影響しない（ハードリンクは片方を消してももう片方は残る）。DLLを更新したら、テスト用2つにも同じDLLを入れる。
+
+### 新役職「剣士」（インポスター・Shellオリジナル、2026-12-13・未配置・未コミット）
+
+- ユーザーと相談して決めた案（TOH-Zeroのサムライとは別物として新しく作った。Zeroのコードは読んでいない・使っていない）。ファントム1回目で構え（足が遅くなる・刀は最後に歩いた向き・刀は全員に見える）、溜めるほど斬れる距離が伸びる（初期 1.25→2.75、溜め1.5秒、構えて6秒で自動で斬る）。ファントム2回目で前方140°を斬る（壁越し不可・ベント中不可・味方インポスターは斬らない）。ペットで縮地（向いている方へ2.5、壁で止まる、クール20秒）。デメリット：返り血（斬ると5秒間、名前の横に赤い●が全員に見える。`CustomRoleManager.MarkOthers`）、刀傷（斬った場所に6秒間 `／` の印）。通常キルは設定で使える（初期ON）。1振りで斬れる人数は設定（初期0＝無制限）。
+- 刀の見た目：名前欄の文字で描いたドット絵（列車運転士と同じ `■`・`<mspace=0.8em>`・3桁色・透明マス `<#0000>.`）。角度ごと（5度刻み）にホストで描き、名前の上限（`NetworkSafety.NameByteLimit` 800バイト、余裕を見て760）に収まるよう行で分けて最大3枚の見た目用オブジェクト（`SwordTile`）に載せる。細かさは設定（24/28/32、初期28＝最大2枚、32は3枚）。各枚の描いた範囲の中心と1マスの大きさをホスト画面で測って置く（`SwordTile.Measure`）。刀傷用に1枚。会議で消え、試合に戻って3秒後に作り直す。構え中は0.1秒ごと、振りは0.05秒×6コマ。
+- 実装：`Roles/Impostor/Swordsman.cs`（Role ID `1002700`、`CustomRoles.Swordsman = 405`、`CustomDeathReason.Slashed = 42`、設定オフセット10〜24、`#c9d6e3`）。登録：`Roles/Core/CustomRoleManager.cs`、`main.cs`、`Modules/RoleSettingsReadings.cs`（けんし）、`Patches/GameOptions/RoleSettingsDisplay.cs`（-13＝爆弾回し屋の上）、`Resources/string.csv`（25行。スクリプトで追記し、CRLF以外の改行0か所・全行8列を確認）、`docs/releases/v2.2.9.md`。`tests/Guesser.RoleNames.Tests` を再生成。
+- ビルド `../swordsman-20261213/build`（`-p:CopyToAmongUs=false`、サムライ無効化とスノーボーラー修正も含む）成功・0エラー。テスト10種類成功（数はサムライ無効化の項と同じ）。**未配置・実機未確認**。
+- 実機で要調整：刀の大きさ（`SwordArt` の `1800f * size / n`、設定「刀の大きさ」でも変えられる）、手元の位置（体から下へ0.1）、構えの角度（向きから±70度）、刀身の色・形、見た目用オブジェクトの位置合わせ（測った1マスの大きさが合っているか）、非ホストでの動きの滑らかさ、通信量。
+
+### サムライ（TOH-Zero移植）を // で一旦無効化（2026-12-13・未配置・未コミット）
+
+- ユーザー指示「論争があってサムライをなくすことになりそうだから一旦//で無効化」。対象はニュートラルの `ZeroSamurai`（TOH-Zero移植のサムライ）。インポスターの「侍」（`Samurai`）は触っていない。
+- `Roles/Neutral/ZeroSamurai.cs`・`Roles/Neutral/ZeroSamurai.Duel.cs`：全行の先頭に `// ` を付けた（先頭2行に説明）。役職クラスが無くなるので設定一覧にも出ない。
+- 呼び出し元は `// [サムライ無効化 2026-12-13]` の印付きでコメントにした：`Modules/Utils/UtilsNotifyRoles.cs`（必殺技の名前表示2か所）、`Patches/GameEndPredicate/NormalGameEndPredicate.cs`（堕ちたサムライの勝利判定）、`Patches/Petactionpatch.cs`（ペットでの反撃）、`Patches/PlayerContorols/MurderPatch.cs`（立ち合い中のキル置き換え、連続キル防止の例外。後者は元の行を残してサムライの条件だけ外した行を追加）。`docs/releases/v2.2.9.md` のサムライの項目はHTMLコメントにした。
+- 残したもの：`CustomRoles.ZeroSamurai = 401`、`CustomWinner.ZeroSamurai`、読み仮名・並び順・`Resources/string.csv` の文字列（IDを空けたまま残し、戻しやすくするため）。ゲッサーの候補一覧（`tests/Guesser.RoleNames.Tests` の生成結果）は変化なし。
+- 戻し方：上の印の行と2ファイルの `// ` を外し、リリースノートのコメントを外す。
+- ビルド `../samurai-off-20261213/build`（`-p:CopyToAmongUs=false`、スノーボーラーの勝利優先度の修正も含む）成功・0エラー。テスト10種類成功（Guesser.RoleNames 38、OptionCollision.Audit 11、OptionIds.Regression 41、RoleDisplay 51、Stability.Runtime 252、RoleOrigins 19、RoleButtonLabel 17、Hamo44004.Runtime 138、PrivateChat.Audit 25、LessThan 88）。**未配置・実機未確認**。
+
+### 「リアクターが終わらない」報告の修正（スレッド1581326881427562566、2026-12-13・未配置・未コミット）
+
+- 報告：v2.2.8のゲーム内報告「リアクターが終わらない」。添付ログは `CustomWinnerHolder.cs:159`（`{winner} is no Data`）が約30回/秒続き、最後に `returned_to_lobby`。受付記録は非公開の `manual-slash/1581326881427562566.json`（Botは質問の回答待ち `awaiting-question-…` のまま。Discordには何も送っていない）。
+- 原因：スノーボーラーに勝利優先度（`SoloWinOption`）が無かった。`Patches/GameEndPredicate/NormalGameEndPredicate.cs` の生存人数判定でスノーボーラーの勝利条件を満たすと、`ResetAndSetAndChWinner(CustomWinner.Snowballer)` がデータ無しで失敗するのに判定は `true` を返す。勝者が決まらないまま毎フレーム同じことが起き、`CheckForEndGame` が後ろのサボタージュ判定まで進まないため、リアクターが0秒になっても試合が終わらない。スノーボーラーの勝利そのものも起きない。
+- 修正：`Roles/Neutral/Snowballer.cs` に `SoloWinOption.Create(RoleInfo, 16, defo: 15)`（新しいOption ID 1002216、列車運転士と同じ初期値）を追加しただけ。既存のIDは変更なし。
+- 確認：ビルド `../snowballer-win-20261213/build`（`-p:CopyToAmongUs=false`）成功・0エラー。テスト成功：OptionCollision.Audit 11、OptionIds.Regression 41、Guesser.RoleNames 38、Stability.Runtime 252、RoleDisplay 51、LessThan 88。**未配置・実機未確認**（報告の試合にスノーボーラーがいたかはログから確認できない）。
+- 同じ「優先度データ無し」の候補を機械的に探すと、OneLove・PoisonedBakery・Catalyst・DarkSheriff・FakeJester・UnHappyJester・Moira・Monika も引っかかった。毎フレームの終了判定ではなく各役職の処理で、登録方法の違いによる誤検出もありうる。今回は変更していない。
+
+### 12/12の変更をGit保存・push（2026-12-13、ユーザー指示「Gitとプッシュして」）
+
+- コミット `8febbe2`（`codex/mad-alternate`）：火薬師・灯台守・爆弾回し屋、TOH-Zeroのサムライ移植、ペット隠しの廃止と会議後のペット付け直し、見た目送信の安全化、自動スタートの残り秒数、翻訳CSVの改行修正。サムライは他のファイルから参照されているため同じコミットに含めた。
+- `origin/codex/mad-alternate` へ通常push。`git ls-remote` でGitHubの先頭が `8febbe2` と一致することを確認。mainへのpush・タグ・Releaseはしていない。
+- コミットしていないもの：`Claude outputs/`、`tools/Build-AndroidDiagnostic.ps1`（前から指示どおり触らない）、この記録自体（このあとの変更）。
+- 新役職とペット付け直しは実機で起動を確認しただけで、動きはまだ確かめていない。
+
 ### 配置したDLLでMODが起動しなかった件（2026-12-12、修正・再配置済み）
 
 - 症状：`BepInEx/LogOutput.log` に `Translator.CreateTemplateFile` で `KeyNotFoundException: The given key '0'`。原因：火薬師・灯台守・爆弾回し屋の InfoLong を `Resources/string.csv` に追記した時、`
