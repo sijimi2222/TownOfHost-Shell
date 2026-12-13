@@ -2472,7 +2472,7 @@ public enum CustomRoles
     Kayakushi = 402,
     LighthouseKeeper = 403,
     BombPasser = 404,
-    Swordsman = 405,
+    // 405: 剣士(Swordsman)で使っていた番号。剣士は削除したので、ほかの役職には使わない
     Notice = 1073,
     // Added without changing any existing Shell role/add-on IDs.
     MadKind = 377,

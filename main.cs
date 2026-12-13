@@ -929,7 +929,7 @@ namespace TownOfHost
         Sacrifice = 39,
         RunOver = 40,
         Snowball = 41,
-        Slashed = 42,
+        // 42: 剣士の「斬殺」(Slashed)で使っていた番号。剣士は削除したので、ほかの死因には使わない
 
 
     }
