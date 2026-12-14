@@ -8,7 +8,7 @@ namespace UnityEngine {
   public static float Dot(Vector2 a,Vector2 b)=>a.x*b.x+a.y*b.y;
  }
  public struct Vector2Int {public int x,y;public Vector2Int(int x,int y){this.x=x;this.y=y;}public static explicit operator Vector2(Vector2Int a)=>new(a.x,a.y);}
- public partial class Transform {public Vector3 lossyScale=new(1,1,1);public Vector3 TransformPoint(Vector3 p)=>new(position.x+p.x,position.y+p.y,position.z+p.z);}
+ public partial class Transform {public Vector3 lossyScale=new(1,1,1);public Vector3 TransformPoint(Vector3 p)=>new(position.x+p.x,position.y+p.y,position.z+p.z);public Vector3 TransformVector(Vector3 v)=>v;}
  public static partial class Mathf {
   public const float Deg2Rad=MathF.PI/180f,Rad2Deg=180f/MathF.PI;
   public static float Abs(float x)=>MathF.Abs(x);public static float Sin(float x)=>MathF.Sin(x);public static float Cos(float x)=>MathF.Cos(x);public static float Atan2(float y,float x)=>MathF.Atan2(y,x);
@@ -21,7 +21,7 @@ namespace UnityEngine {
  public class SpriteRenderer {public bool enabled=true;}
  public class Material {public bool HasProperty(string name)=>false;public float GetFloat(string name)=>0;}
  public static class Resources {public static object Load(string name,Type type)=>null;}
- public struct Bounds {public Vector3 center;}
+ public struct Bounds {public Vector3 center,size;}
 }
 namespace TMPro {
  public class TMP_Settings{public static string defaultFontAssetPath="Fonts & Materials/";}
@@ -29,7 +29,9 @@ namespace TMPro {
  public class TMP_Character {public Glyph glyph=new();}public class Glyph{public GlyphMetrics metrics=new();}
  public class GlyphMetrics{public float width,height,horizontalBearingX,horizontalBearingY,horizontalAdvance;}
  public class FaceInfo{public float scale=1,pointSize=1,ascentLine=1,descentLine;}
- public class TextMeshPro {public string text="";public Color color=new();public Transform transform=new();public Bounds textBounds=new();public Vector2 GetPreferredValues(string text)=>new(2.5f,2.5f);public void ForceMeshUpdate(bool a,bool b){}}
+ public struct TMP_CharacterInfo {public bool isVisible;public int lineNumber;public Vector3 bottomLeft,topRight;}
+ public class TMP_TextInfo {public int characterCount;public TMP_CharacterInfo[] characterInfo=Array.Empty<TMP_CharacterInfo>();}
+ public class TextMeshPro {public string text="";public Color color=new();public Transform transform=new();public Bounds textBounds=new();public TMP_TextInfo textInfo=new();public Vector2 GetPreferredValues(string text)=>new(2.5f,2.5f);public void ForceMeshUpdate(bool a,bool b){}}
 }
 namespace Il2CppInterop.Runtime {public static class Il2CppType {public static Type Of<T>()=>typeof(T);}}
 public static class ObjectCast {public static T TryCast<T>(this object x)where T:class=>x as T;}

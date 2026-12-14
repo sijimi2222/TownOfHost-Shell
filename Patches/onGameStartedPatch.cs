@@ -609,7 +609,8 @@ namespace TownOfHost
 
                             AllPlayers.RemoveAll(x => x.PlayerId == PlayerControl.LocalPlayer.PlayerId);
 
-                            PlayerControl.LocalPlayer.RpcSetCustomRole(Main.HostRole, true);
+                            // ここで役職のクラスを作ると、あとの CreateInstance() でもう1つ作られて、ペットボタンなどが古い方に届かなくなる。ほかの割り当てと同じく役職の記録だけにする
+                            PlayerState.GetByPlayerId(PlayerControl.LocalPlayer.PlayerId).SetMainRole(Main.HostRole);
 
                             PlayerControl.LocalPlayer.RpcSetRole(Main.HostRole.GetRoleInfo()?.BaseRoleType.Invoke() ?? RoleTypes.Crewmate, Main.SetRoleOverride && GameModeManager.IsStandardClass());
 
@@ -618,6 +619,9 @@ namespace TownOfHost
                         }
 
                     }
+                    // 開発用: /debug setrole で指定した人を、次の1試合だけその役職にする
+                    if (DebugModeManager.EnableTOHhmDebugMode.GetBool()) Modules.FixedRoleAssign.Apply(AllPlayers);
+                    else Modules.FixedRoleAssign.Clear();
 
                     if (SuddenDeathMode.NowSuddenDeathMode)
 

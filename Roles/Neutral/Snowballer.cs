@@ -627,16 +627,12 @@ public sealed class FreezeLabel : CustomNetObject
     {
         try { PlayerControl.cosmetics.currentBodySprite.BodySprite.color = Color.clear; } catch { }
         try { PlayerControl.cosmetics.colorBlindText.color = Color.clear; } catch { }
-        SetName($"<size=85%><#9fd8ff>{Translator.GetString("SnowballerFrozenText")}</color></size>");
+        var label = $"<size=85%><#9fd8ff>{Translator.GetString("SnowballerFrozenText")}</color></size>";
+        SetName(NameArtLift.Wrap(label));
         var offset = new Vector2(0f, 0.45f);
         try
         {
-            var text = PlayerControl?.cosmetics?.nameText;
-            if (text != null)
-            {
-                text.ForceMeshUpdate(true, true);
-                offset = (Vector2)text.transform.TransformPoint(text.textBounds.center) - (Vector2)PlayerControl.transform.position;
-            }
+            if (NameArtLift.TryMeasureOffset(PlayerControl, NameArtLift.ArtLines(label), out var o, out _)) offset = o;
         }
         catch (System.Exception e)
         {
@@ -684,7 +680,7 @@ public sealed class SnowballTile : CustomNetObject
         // SetAppearance は呼ばない(ダミーにホストの服を着せると、非ホストに体が見えてしまう)。
         try { PlayerControl.cosmetics.currentBodySprite.BodySprite.color = Color.clear; } catch { }
         try { PlayerControl.cosmetics.colorBlindText.color = Color.clear; } catch { }
-        SetName(Render());
+        SetName(NameArtLift.Wrap(Render()));
         Measure();
         Created = true;
         SnapToPosition(pendingCenter - offset);
@@ -707,12 +703,7 @@ public sealed class SnowballTile : CustomNetObject
     {
         try
         {
-            var text = PlayerControl?.cosmetics?.nameText;
-            if (text == null) return;
-            text.ForceMeshUpdate(true, true);
-            var bounds = text.textBounds;
-            var center = (Vector2)text.transform.TransformPoint(bounds.center);
-            offset = center - (Vector2)PlayerControl.transform.position;
+            if (NameArtLift.TryMeasureOffset(PlayerControl, Art.Length, out var o, out _)) offset = o;
         }
         catch (System.Exception e)
         {

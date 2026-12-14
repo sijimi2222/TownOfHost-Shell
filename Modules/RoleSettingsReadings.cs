@@ -17,6 +17,8 @@ internal static class RoleSettingsReadings
         ["Kayakushi"] = "かやくし",
         ["LighthouseKeeper"] = "とうだいもり",
         ["BombPasser"] = "ばくだんまわしや",
+        ["BubbleBomber"] = "ばぶるぼまー",
+        ["GreedySanta"] = "よくばりさんた",
         ["Snowballer"] = "すのーぼーらー",
         ["Intentioner"] = "いんてんしょなー",
         ["EvilHermit"] = "いびるはーみっと",

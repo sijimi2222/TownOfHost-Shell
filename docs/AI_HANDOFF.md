@@ -1,14 +1,128 @@
 # TOH-Shell 共通引き継ぎ
 
-更新日 2026-12-11（JST）
+更新日 2026-12-14（JST）
 
 ## 最初に確認すること
+
+### 新しい「名言作成BOT」の本体準備（2026-12-14・Discord登録/実接続は未実施）
+
+- ユーザーが既存Botとは別の新しいBotを依頼し、名称を「名言作成BOT」と指定。読み取りは運営が用途と共有先を理解して許可しているという説明を受けた。対象はサーバー全体も希望。運営に用途を明示して管理できる設計とし、名言機能と読み取り機能の両方を説明・ヘルプに記載する。秘密の収集や別機能を装う処理は実装しない。
+- 新規 `../../quote-bot-20261214/` に `bot.py`・`quote_image.py`・`private_store.py`・`main.py`・`bootstrap.py`、Setup/Start/Stop-QuoteBot.ps1、README-ja.md、requirements.txt、test_quote_bot.pyを作成。discord.py2.7.1は既存環境を利用、公式Pillow13.0.0だけをこのBot専用 `.deps` に導入し、既存Botの依存環境は変更していない。
+- `/名言` とメッセージのアプリメニュー「名言にする」で、日本語・表示名・Discordアイコンから名言風PNGをPC内で生成。外部AI送信なし。画像は操作本人限定、通常版と最大400文字/40文字名版のプレビューを生成して見た目を確認（preview-standard/long.png）。新しい画像生成依頼のため既存画像やユーザーの素材は編集していない。
+- `/読む` は最近1〜100件、`/全体を読む` は閲覧可能な通常テキストチャンネル＋Botが取得済みのスレッドを最大50か所・500件・60秒の上限で取得。上限時の省略を明示。本文と時刻/表示名/発言リンクは一時メモリのmessages.txtにして、操作本人限定で返す。常時収集・会話内容のPCログ保存・本文の指示実行・他人のDM/削除済み履歴の復元なし。添付はダウンロードせず件数のみ。
+- 読み取りは既定OFF。運営が `/読取設定` で有効/停止できる。指定本人IDまたはサーバー運営だけが使用でき、Botだけでなく操作本人にも対象の閲覧/履歴権限があることを確認。非公開スレッドは本人の参加確認も行う。停止時には取得途中の結果も破棄。登録先サーバーIDを固定し、他サーバーへ拡張しない。
+- 新しいBotの初期設定スクリプトは新規トークンを非表示入力し、App ID/名前と照合後にWindows DPAPIで暗号化して、専用のLocalAppData領域TOH-Shell/QuoteBotへ保存する設計。既存のBotトークンは読まず、設定・暗号化トークンの実作成も未実施。既存設定を自動上書きしない。Botは閲覧/履歴・送信/埋め込み/添付のみを招待権限とし、管理者・Webhook管理・ロール管理等は要求しない。
+- テスト17件成功。名言PNG/最大長/不正入力、暗号化ラウンドトリップ（ダミー値のみ）、読み取りの権限/サーバー/本人/運営停止/途中停止/上限/本人限定/本文を保存しないことを確認。Python全ファイル、PowerShell3スクリプトの構文検査成功。合成データのみ、実際のDiscordメッセージの送受信なし。
+- **残り：ユーザーがDeveloper PortalでNew Application「名言作成BOT」を作り、Message Content Intentを有効化して新規Botトークンを取得する。** 続いてSetup-QuoteBot.ps1へApplication ID/本人ID/許可サーバーID/新規トークンを入力し、表示される用途説明と招待URLを運営に渡す。追加後にStart-QuoteBot.ps1、運営が読取設定を有効化して実操作を確認する。トークンはチャットへ貼らない。詳細手順は同フォルダーのREADME。PC稼働が必要で自動起動は未設定。
+- 共通repoの開始HEAD `04a4a55`、`codex/mad-alternate`。他作業の役職追加・Swordsman削除・翻訳等の未コミット差分と未追跡を保持。この正本以外のゲームファイルは変更なし、既存TOH-ShellBOT/sijimiBOTの設定/プロセス、ゲームビルド/DLL配置、Gitのadd/commit/pushは一切操作していない。
 
 ### 本人指定のDiscord雑談を読み取り（2026-12-13）
 
 - 本人がスクリーンショットの続きの確認を希望し、チャンネル1543633067917180998を明示。既存TOH-ShellBOTの認証をメモリ内だけで使い、対象がShellサーバーの雑談であることを確認してGETのみで直近200件を取得。移植についての前後の会話を確認し、取得時の最新は12/13 14:34。書き込み、リアクション、コマンド実行、Botの設定/権限変更は一切なし。
 - 内容は移植の必要性・公開直後という時期・アンケートの希望に加え、後半で放置運用の対応体制と公式サーバーの規約への懸念に話題が移っていた。参加者の規約やライセンスに関する発言は未検証の意見として扱い、規約違反や本人の悪意を断定しない。会話の生ログ・個人別の発言一覧・認証情報はファイルへ保存していない。
 - 開始HEAD `8febbe2`、`codex/mad-alternate`。別作業のSnowballer.cs修正と既存引き継ぎ追記、未追跡を保持。この正本の作業記録以外のソース/ゲーム/DLL/Gitは変更していない。コード変更やテスト実行は不要な読み取り作業。
+
+### 試験：MODなしの画面で見た目用ダミーの体が見える件（2026-12-14・未コミット・本番に配置済み）
+
+- ユーザー報告（スマホ＝MODなしの火薬師本人の画面のスクショ）：火薬師の花火のダミーが「見ている人自身の姿（服装）」の人形として並んで見える。ユーザーによると見た目用ダミーを使う役職すべてで同じ。
+- 見立て（未確定）：`CustomNetObject` の生成時に、各受信者へダミーの PlayerId を一時的にその人の番号にしてから254へ戻すため、MODなしの端末はその人自身の服装を覚えたまま体を描く。ホストとMOD入り（Test1/Test2）では体をローカルで消しているので見えない。列車運転士の「体が消えた」報告もMOD入りの画面だった可能性。MODなしに「体だけ消して名前は残す」通常の送信は見当たらない（ベント・死亡・ファントム透明化は名前も消える。無効な色番号はサーバーに不正扱いされる危険があり避けた）。
+- 試験の対応（火薬師だけ）：`Roles/Impostor/Kayakushi.cs` の `FireworkTile`。絵の後ろに `<size=400%>` の空行8行と透明な点を足して文字を体から遠く離し、絵の行だけの範囲を `textInfo.characterInfo`（行番号が絵の行数未満の見える文字）で測って、絵が目的の位置に来るよう体を置く（体は絵から離れた所＝視界の外で影に隠れる狙い）。測ったずれはログ `花火の絵と体のずれ: (x, y)` に出る。
+- ビルド `../kayakushi-lift-20261214/Release/build`（`64ABB4A1…970B`）・`Debug/build`（`342753BC…1A2D`）0エラー、テスト10種類成功。ユーザーの「配置して起動」で本番に通常版を配置（SHA-256一致、前の `4C57EDA2…31D7` は `../kayakushi-lift-20261214/previous-real-TownOfHost-Shell.dll`）し、Steamから起動。Test1は欲張りサンタ作り直し版のまま。
+- 実機1回目：ログのずれ `(0.00, 3.58)`、スマホでは人形が前より下に出たが画面内に見えた。仕組みは効いているので `<size=1000%>`・12行（約13.5離す見込み）に変更。ビルド `../kayakushi-lift-20261214/v2-Release/build`（`04B28C02…928E`）・`v2-Debug/build`（`C48CE826…FCFF7`）0エラー、Stability.Runtime成功。ユーザーの指示で本番に配置（SHA-256一致、前の `64ABB4A1…970B` は `../kayakushi-lift-20261214/previous-v2-real-TownOfHost-Shell.dll`）し起動。
+- 実機2回目：ずれ `(0.00, 11.50)`、まだ見えた。ユーザー指示で2.5倍に：`<size=2000%>`・15行（約29見込み）。ビルド `../kayakushi-lift-20261214/v3-Release/build`（`8EA0F4BA…2813`）・`v3-Debug/build`（`0E95A9A1…F2CA5`）0エラー、Stability.Runtime成功。ユーザーの指示で本番に配置（SHA-256一致、前の `04B28C02…928E` は `../kayakushi-lift-20261214/previous-v3-real-TownOfHost-Shell.dll`）し起動。
+- 実機3回目：ずれ `(0.00, 27.70)`、ユーザー「もうちょっと距離増やして」。`<size=2000%>`・24行（約44見込み）。ビルド `../kayakushi-lift-20261214/v4-Release/build`・`v4-Debug/build`（Release `38B9FC78…B82F`）。本番に配置（SHA-256一致、前の `8EA0F4BA…2813` は `previous-v4-real-TownOfHost-Shell.dll`）し起動。
+- 実機4回目：2000%・24行（約44）で、ユーザーが他の役職にも入れるよう指示（＝火薬師ではうまくいったと判断）。
+- **共通化（2026-12-15・本番に配置済み：SHA-256一致、前の `38B9FC78…B82F` は `../namelift-20261215/previous-real-TownOfHost-Shell.dll`。Test1は欲張りサンタ作り直し版のまま）**：新規 `Modules/NameArtLift.cs`（`Wrap`＝絵の後ろに `<size=4800%>`＋空行10＋`<#0000>.`、計30バイトで約44離す見込み／名前上限800を超える時は足さずに警告／`ArtLines`／`TryMeasure`・`TryMeasureOffset`＝絵の行だけの範囲を `textInfo.characterInfo` で測る）。4800%・10行は2000%・24行と同じ距離の見込みだが**実機未確認**（バイト節約のため。列車の機関車は汽笛込み767バイトで、2000%・24行の59バイトだと上限超え）。
+- 入れた所：火薬師 `FireworkTile`（灯台守も同じクラス）、列車運転士 `TrainTile`（`SendArt` 経由、大きさ `Size` も絵の行だけで測る）、スノーボーラー `SnowballTile` と凍った人のメッセージ `FreezeLabel`、バブルボマー `BubbleTile`、欲張りサンタ `SantaTile`（網のかけら・袋）、`Modules/TextDummy.cs`（爆弾回し屋・ギムレット・スラッガー）。ジェイラー・トラッパー・シーアなど、わざと色付きの体を見せている昔からの役職と、ノヴァ（別の送り方）は変えていない。
+- テスト：`tests/Hamo44004.Runtime.Tests` に `NameArtLift.cs` を追加し、代わりのクラスへ `TMP_TextInfo`・`TMP_CharacterInfo`・`Bounds.size`・`Transform.TransformVector` を足した。「TextDummy holds until binding ready」は送った名前が `safe` ちょうどかを見ていたので、`safe` で始まるかに変更（空行を足す仕様のため）。ビルド `../namelift-20261215/Release/build`（`B241D6B8…9E64`）・`Debug/build`（`FA2E77E6…8F48`）0エラー。テスト：いつもの10種類＋Hamo44004.Runtime 138＋Nova.Runtime 1324 すべて成功。
+- 未検証（実機）：4800%・10行で体が見えなくなるか、各役職の絵の位置と当たり判定（列車の `Size`）、体が下の別の部屋に出ないか、色覚サポートONの端末の色名。
+
+- **未検証**：スマホで体が見えなくなるか、花火の文字が正しい位置に出るか、体が別の部屋にいる人から見えないか、ログのずれの大きさ（小さすぎれば行数・大きさを増やす）。うまくいけば他の役職（列車・雪玉・サンタ・バブル・灯台など）にも広げる。
+
+### 新役職「欲張りサンタ」（2026-12-14・未コミット・本番とTest1に配置済み・実機未確認）
+
+- 剣士の代わりの「振り回す系」の役職。侍・刃物・斬る動きには寄せない方針。ユーザーと仕様を決めた：網で捕まえる、ペンギン／アブダクター（1人をつかんで引きずる）と差別化して網に入った人を全員捕まえる、袋の中身は見えない、人数が多いほど遅くなる、触れられたら袋が破れて助かる、下ろすと強制キル。名前は「欲張りサンタ」（Shellにはサンタ・サンタクロース・イビルサンタ・ブラックサンタがあるが、欲張りサンタは無い。内部名 `GreedySanta` は既存の `Greedier` と別）。
+- `Roles/Impostor/GreedySanta.cs`（役職と `SantaTile`）：インポスター、ファントムボタン。1回目で網（前方の扇形、距離と角度は設定、壁の向こうは不可、仲間は不可）に入った人を全員袋へ。袋の中の人はマップの外（`(-60,60)` から横に3ずつ）へ `RpcSnapToForced` で隠し、0.5秒ごとに戻す。速さは1人につき設定値ずつ遅く（最低30%、剣士と同じ `Main.AllPlayerSpeed` の保存・復元）。ほかの人（仲間以外）が設定距離内に来たら袋が破れて全員その場に出る。2回目のボタン、または担げる時間切れで、全員を自分の所へ戻して0.25秒後にキル（死因は普通のキル）。会議・通報では中の人は助かる。担いでいる間はベント不可。網と袋は全員に見える名前の絵（袋は色をまとめて800バイト以内）。
+- 登録：`CustomRoles.GreedySanta = 408`、Role ID 1003000（Option 1003010〜1003018）、読み「よくばりさんた」、表示順 -16、CSV 14行、リリースノートに追加。Guesserのテスト用データを作り直した。
+- ビルド `../greedysanta-20261214/Release/build`（`CB439E082CB2FD14…3FC4`）・`Debug/build`（`EE633A16C47E2A2F…9E53`）ともに0エラー。テスト10種類すべて成功。
+- 配置（2026-12-14）：本番 `C:\Program Files (x86)\Steam\steamapps\common\Among Us` に通常版（`CB439E08…3FC4`、前のDLLは `../greedysanta-20261214/previous-real-TownOfHost-Shell.dll` = `FEB7D0E8…DFD1`）、Test1 にデバッグ版（`EE633A16…9E53`、前のDLLは `../greedysanta-20261214/previous-Test1-TownOfHost-Shell.dll` = `0ED93429…C144`）。SHA-256一致を確認。本番をSteamから起動した。本番のDLLは未コミットの変更（バブルボマー・`/debug setrole`・`/cr` 修正・欲張りサンタ）を含み、どのコミットとも一致しない。
+- **作り直し（2026-12-14）**：本番で試したユーザーから「こういうのじゃない。剣士の振り方で、捕まえ方だけ違う」と指示。振り方を剣士（`cc2d78e^:Roles/Impostor/Swordsman.cs`）と同じにした：1回目で網を構える（足が遅くなる・網は向きの斜め後ろ・溜めで距離が伸びる・6秒で自動で振る）、2回目で140°の弧を6コマで振る。当たった人は全員袋へ（人数の上限なし）。縮地・返り血・刀傷は入れていない。網は角度ごとのドット絵（柄＋赤い輪＋白い網目、溜め完了で輪が金色）を最大4枚に分けて載せる（計算では最大3枚・1枚746バイト）。捕まえた時はクールダウンを入れず、すぐ「下ろす」を押せる（前の版は網を振るとクールダウンが入り、担げる時間内に下ろせなかった）。
+- 設定を入れ替えた（未コミットなのでID変更の問題なし）：Option 1003010〜1003021 = キルCD／網のCD／溜めなしの距離／溜めきった距離／溜め時間／構え中の速さ／担げる時間／1人あたりの遅さ／助けられる距離／網の大きさ／通常キル／ベント。CSVは `NetRange`・`NetAngle`・`NetButton` を消し、`MinRange`・`MaxRange`・`ChargeTime`・`ChargeSpeed`・`NetSize`・`ReadyButton`・`SwingButton`・`Charging`・`ChargeFull` を足して20行（`scratchpad/update_greedysanta_swing.py`）。
+- ビルド `../greedysanta-20261214/swing-Release/build`（`4C57EDA2…31D7`）・`swing-Debug/build`（`76943403…2626`）ともに0エラー、テスト10種類成功。その後「DLL配置して」で配置済み：本番に通常版（前の `CB439E08…3FC4` は `../greedysanta-20261214/swing-previous-real-TownOfHost-Shell.dll`）、Test1にデバッグ版（前の `EE633A16…9E53` は `swing-previous-Test1-TownOfHost-Shell.dll`）。SHA-256一致を確認。起動はしていない。
+- **実機で未確認**：網と袋の大きさ・位置、マップの外に隠した人の画面と、隠し場所から勝手に戻らないか、袋を下ろした時に死体がその場に残るか、離れた所のキルで体が動かないか、足の遅さ。
+
+### 剣士の削除をコミット・push（2026-12-14）
+
+- ユーザー指示「Gitしてpushして」。作業コピーにはバブルボマーなどの作りかけが混ざっていたため、04a4a55 に剣士を外す処理だけをかけた版を別フォルダで作り、その内容だけをステージしてコミットした（作りかけは混ぜていない）。コミット前に、その内容そのものでビルド（0エラー）とテスト10種類（すべて成功）を確認した。
+- コミット `cc2d78e`「剣士(Swordsman)を削除する」：`Roles/Impostor/Swordsman.cs` を削除、登録・読み・表示順・CSV 25行（死因「斬殺」を含む）・リリースノートの行を削除。役職番号405と死因番号42は「剣士で使っていた番号。ほかには使わない」というコメントにした（作業コピーも同じ）。
+- `git push origin codex/mad-alternate`（`04a4a55..cc2d78e`）。GitHubの `codex/mad-alternate` とローカルが `cc2d78e13d76eab19dc53755974c7306ac573039` で一致することを `ls-remote` で確認。
+- ローカルブランチ `codex/swordsman` を削除（GitHubには一度も上げていない）。作業用の剣士のコピーと剣士用の作業スクリプトも削除した。
+- ユーザー指示「配置して」で、**本物に剣士なしのDLLを配置した**。作業コピーには未コミットの作りかけ（バブルボマーなど）が混ざっているため、コミット済みの `cc2d78e` を `git archive` で `../deploy-cc2d78e-20261214/src` に取り出してビルド（`-p:CopyToAmongUs=false`、Release、0エラー。取り出したソースはビルド後に削除）。配置先は csproj の `<AmongUs>` と同じ `C:\Program Files (x86)\Steam\steamapps\common\Among Us`、Among Usが起動していないことを確認。元のDLL（`704F895C…1316`、剣士入り）を `../deploy-cc2d78e-20261214/previous-TownOfHost-Shell.dll` にバックアップし、`TownOfHost-Shell.dll` だけを入れ替えた。配置後のSHA-256はビルド成果物と同じ `FEB7D0E88D5F26D6…DFD1`。DLLに「Swordsman」の文字列が無いことも確認。**起動しての動作は未確認**。
+- **残っているもの**：過去のコミット 04a4a55（剣士を追加）はGitHubの履歴に残る（履歴の書き換え・強制pushはしない方針）。本物のAmong Usは剣士なしのDLL（`FEB7D0E8…`）に入れ替え済み。ビルド成果物のフォルダ（`../samurai-removed-20261213` など）にも剣士入りのDLLが残っている。
+- コミットに入れていないもの：バブルボマー、`/debug setrole`（`Modules/FixedRoleAssign.cs`）、`/cr` の役職二重作成の修正、この引き継ぎ文書の更新。
+
+### パパラッチの削除と、剣士の扱いの決定（2026-12-14・未コミット）
+
+- ユーザー指示「パパラッチは削除していい」。未コミットだったパパラッチをすべて取り除いた（`Roles/Neutral/Paparazzo.cs`、`CustomRoles.Paparazzo = 406`、`CustomWinner.Paparazzo`、読み、表示順、`CheckGameEndPatch` の呼び出し、CSV 24行、リリースノートの行、READMEのNebulaクレジットへの追記）。READMEと `Patches/CheckGameEndPatch.cs` はHEADと同じに戻った。一度も公開・pushしていないので、406は空き番号のまま（バブルボマーの407は変えない）。スクリプト：作業用の `remove_paparazzo.py`。
+- ビルド `../no-paparazzo-20261214/Release/build`（`2364550B2CF2DD49…F4A4`）・`Debug/build`（`90974317F120B407…6813`）ともに0エラー。テスト10種類すべて成功。どちらも未配置（テスト1は `0ED93429…` のパパラッチ入りのデバッグ版のまま）。
+- **剣士**：Zero側の責任者（Discordの「ぼつ」さん）との話し合いで、ユーザーが「剣士のコードもサムライのコードもお互い全部削除」を受け入れた。移植サムライ（ZeroSamurai）は 04a4a55 で削除・push済み。剣士は作業コピーからは外してある（未コミット）が、**GitHubの `codex/mad-alternate` の最新（04a4a55）にはまだ剣士が入っている**。残っている場所：ローカルブランチ `codex/swordsman`（未push）、作業用メモのコピー。提案：剣士を外した変更だけをコミット＆push、`codex/swordsman` を削除、コピーを削除。履歴の書き換え（強制push）はしない方針で提案済み。**Git操作はユーザーの「Gitして」「pushして」待ち**。昔からある「侍」（`Roles/Impostor/Samurai.cs`）は今回の削除に含めない想定だが、ユーザーに未確認。
+
+### 新役職「バブルボマー」と `/cr` の役職二重作成の修正（2026-12-13・未コミット・未配置・実機未確認）
+
+- **`/cr` の不具合修正**：テスト1でパパラッチ（`/cr` でホストに固定）のペットボタンが効かなかった。原因は、`Patches/onGameStartedPatch.cs` のホストの役職固定が `RpcSetCustomRole` で役職のクラスを作り、あとの `CustomRoleManager.CreateInstance()` でもう1つ作られていたこと（`AllActiveRoles.TryAdd` で古い方が残り、ペットボタンは新しい方に届くが `RoleAbilityContext` が「現在の役職ではない」と判断して何もしない）。ホストの役職固定と `FixedRoleAssign.Apply` を、ほかの割り当てと同じ `PlayerState.SetMainRole` だけにした。パパラッチの枠は、止まっている時は位置を送らないようにした（パケットの送りすぎ警告が出ていたため）。
+- **パパラッチは見送り**：ユーザーが「自分は絶対に写らないので、公開するとすぐばれる」と指摘し、「ちょっとやめとくか」。コード（`Roles/Neutral/Paparazzo.cs` と登録）は消さずに未コミットのまま残している。消すか残すかはユーザーに未確認。
+- **バブルボマー（インポスター・Shellオリジナル）**：ユーザーが仕様を指定。`Roles/Impostor/BubbleBomber.cs`（役職と `BubbleTile`）。ファントムボタンで、歩いた向きにシャボン玉をゆっくり飛ばす（壁か一定距離で割れる。仲間のインポスターには当たらない）。当たった人を誘拐（全員にキルフラッシュとお知らせ）し、泡は壁に跳ね返りながらランダムに進み、中の人を `RpcSnapToForced` で運ぶ。ほかの人（バブルボマーとその仲間以外）が泡に触れると割れて助かる（全員にお知らせ）。時間切れで爆発し、中の人と範囲内の人（バブルボマー自身・仲間も含む。自分は最後）を死因「爆死」（`CustomDeathReason.Bombed`、既存）で倒す。会議で泡は消えて中の人は助かる。泡は1つまで。
+- 登録：`CustomRoles.BubbleBomber = 407`、Role ID 1002900（Option 1002910〜1002918）、読み「ばぶるぼまー」、表示順 -15、`Resources/string.csv` に15行、リリースノートに追加。Guesserのテスト用データを作り直した。
+- ビルド `../bubblebomber-20261213/Release/build`（SHA-256 `85131FEFF08E1610…19D1`）と `../bubblebomber-20261213/Debug/build`（テスト1用、`0ED93429CA212657…C144`）ともに0エラー。テスト10種類すべて成功。
+- ユーザー指示「入れ替えて起動」で、テスト1を閉じてデバッグ版（`0ED93429…`）を入れ、起動した。本物は `704F895C…` のまま。
+- **実機で未確認**：泡の大きさと位置、飛ぶ速さ（よけられるか）、誘拐中の運ばれ方とカクつき、救出、爆発の巻き込み、バブルボマーが離れた所から倒した時に体が動かないこと、通信量（泡と中の人を0.15秒ごとに送る）。
+
+### 開発用コマンド `/debug setrole`（2026-12-13・未コミット・テスト1に配置・実機未確認）
+
+- ユーザー要望「1人の時はインポぜったいでるから、だれだれはこんな役って指定できるようにできない？」。もとからある「ホストの役職固定（ロビーで `/cr 役職名`、`Main.HostRole`）」と同じやり方を、ほかの人にも使えるようにした。
+- 追加：`Modules/FixedRoleAssign.cs`。`Patches/ChatCommandPatch.cs` の `/debug` に `setrole` を追加（`/debug setrole` で一覧、`/debug setrole clear` で全消去、`/debug setrole ID` でその人の指定を消す、`/debug setrole ID 役職名` で次の1試合だけその役職にする）。`Patches/onGameStartedPatch.cs` のホストの役職固定の直後で `FixedRoleAssign.Apply(AllPlayers)` を呼ぶ（TOHhmデバッグモードがOFFなら指定を消す）。
+- 使えるのは、今の `/debug` と同じく、デバッグキー認証済みで「TOHhmデバッグモード」をONにしたホスト本人のローカル入力だけ。指定は試合開始で消える（本番に残らない）。ホスト以外には、人ごとに見え方を変える役職（`IsDesyncImpostor`、`IsCantSeeTeammates`、インポスター陣営でないのにインポスター系の見た目の役職）は指定できない。指定時のフレンドコード（無ければ名前）と違う人が同じIDにいる時は使わない。
+- ビルド `../setrole-20261213/build`（パパラッチ入り・剣士なし）成功・0エラー、SHA-256 `E15A8481344C225C…6FDA8`。テスト10種類すべて成功。テスト1を閉じてこのDLLを入れ、起動した（読み込み完了を確認）。本物は `704F895C…` のまま。
+- 「TOHhmデバッグモード」の項目が出ないと報告あり。調べると、本物・テスト1とも設定ファイルの `Debug Key` がハッシュと一致せず（キーの値は記録しない）、`DebugModeManager.AmDebugger` が false のため、デバッグ用の項目・`/debug`・`/cr` が使えなかった。ユーザーの選択で、**テスト1にだけデバッグビルド**（`-c Debug`、`#if DEBUG` で AmDebugger=true）`../setrole-debug-20261213/build`（0エラー、SHA-256 `07617F845332E39B…BC42`）を入れて起動した。**デバッグビルドは本物に入れないこと**。
+- **実機で未確認**：指定した役職が付くこと（特にホスト以外）、1人だけの部屋で試合が始まって続くこと。
+
+### 新役職「パパラッチ」（Nebula on the Ship から移植・2026-12-13・未コミット・未配置・実機未確認）
+
+- ユーザー指示「出所とクレジットを絶対載せるのを条件に作ってくれる？」。剣士の代わりの新役職。写真家の案が Nebula のパパラッチとほぼ同じだったため、移植として作る。Nebula にはライセンスファイル・移植の禁止規定が無く（README はクレジット掲載と配布ページへのリンクを求めるのみ）、Shell は既に Nebula の役職（ドクター・スナイパーなど9つ）を出所表示＋READMEのクレジットで移植している。
+- 仕様の出所：Nebula 公式Wiki https://dolly1016.github.io/NebulaWiki/assignable.html?neutral/paparazzo （Nebula の役職のソースコードは非公開。コードは Shell で新しく書いた）。勝利条件は Wiki と同じ「撮影した人（重複なし・自分以外）と、公開した写真に写った人（重複なし）が設定人数以上になったうえで、会議を1回生きたまま乗り切る」。
+- Shell版の違い：Nebula はマウスでファインダーを動かすが、ホストはほかの人のマウスの向きを受け取れない（懐中電灯の試験で確認）ため、歩いた向き（上下左右）の前に長方形の枠を出す。枠はカメラの四隅のかぎの絵で、**パパラッチにだけ見える**（ほかの参加者には `Hide(pc)` で消す。パパラッチがホスト以外の時は、ホストの画面だけ文字を透明にして大きさを測れるようにした）。ペットボタンで撮影（壁の向こうは写らない）。会議では、自分に投票→「公開モード」→誰かに投票で、その人が写った未公開の写真を全員に公開（1会議1枚・投票は取り消し）。
+- 追加・変更：`Roles/Neutral/Paparazzo.cs`（役職と `PaparazzoFrame`）、`CustomRoles.Paparazzo = 406`、`CustomWinner.Paparazzo`（`main.cs`）、Role ID 1002800（Option 1002810〜1002815、勝利優先度は15）、出所 `From.NebulaontheShip`、読み「ぱぱらっち」、表示順 -14、`Patches/CheckGameEndPatch.cs` に `Paparazzo.CheckWinOnGameEnd()`、`Resources/string.csv` に24行、**README の Nebula のクレジットにパパラッチを追記**、リリースノートに「Nebula on the Ship から移植」と明記。Guesserのテスト用データを作り直した。
+- ビルド `../paparazzo-20261213/build`（`-p:CopyToAmongUs=false`、剣士を外した状態）成功・0エラー、SHA-256 `F75F83FE38E218A6…21C0`。テスト10種類すべて成功（Guesser.RoleNames 38、OptionCollision.Audit 11、OptionIds.Regression 41、RoleDisplay 51、Stability.Runtime 252、RoleOrigins 19、RoleButtonLabel 17、Hamo44004.Localization 324、PrivateChat.Audit 25、LessThan.Localization 83）。
+- ユーザー指示「テスト1に入れて」で、テスト1にだけこのDLL（`F75F83FE…`）を入れた。本物は `704F895C…`（剣士入り）のまま。
+- **実機で未確認**：枠の大きさ・位置（最初の1回に描いた横幅から文字の大きさを合わせる）、ほかの人に枠が見えないこと、公開モードの投票の流れ、会議後の単独勝利。枠の文字は最大24×24マスで約720バイト（上限800）。
+
+### 剣士を開発ブランチから外す（2026-12-13・未コミット・未配置）
+
+- 経緯：移植サムライの騒動の直後に剣士を作っていたため、Discordで「サムライと似ている、消せば解決する」と指摘された（モデレーター用チャンネル）。ユーザーが「公開版には入れず手元に置き、出すなら公開前に確認を取る」と返し、👍が付いた。ユーザー指示「じゃあ一旦内部のやつから外そうか」。
+- 剣士のコードは **ローカルブランチ `codex/swordsman`**（コミット `04a4a55` を指す。剣士の最新の状態：踏み込み斬り・残骸の修正・剣を小さくした版）に残した。このブランチは**まだpushしていない**（`04a4a55` 自体は `origin/codex/mad-alternate` の履歴にもある）。ブランチは切り替えていない。
+- 開発ブランチ `codex/mad-alternate` の作業コピーから外したもの：`Roles/Impostor/Swordsman.cs`、`Resources/string.csv` の `Swordsman*` 24行と `DeathReason.Slashed`、読み（`Modules/RoleSettingsReadings.cs`）、表示順（`Patches/GameOptions/RoleSettingsDisplay.cs`）、リリースノートの剣士の行。Guesserのテスト用データを作り直した。
+- **番号は空けてある**：`CustomRoles` の 405 と `CustomDeathReason` の 42 は、ほかで使わないようにコメントを残した（`Roles/Core/CustomRoleManager.cs`・`main.cs`）。剣士のOption IDは 1002700〜1002724（ほかの役職で使わない）。移植サムライの 401 も欠番のまま（こちらはコメント無し）。
+- ビルド `../no-swordsman-20261213/build`（`-p:CopyToAmongUs=false`）成功・0エラー、SHA-256 `EAC887569E245551…A60F`。テスト10種類すべて成功（Guesser.RoleNames 38、OptionCollision.Audit 11、OptionIds.Regression 41、RoleDisplay 51、Stability.Runtime 252、RoleOrigins 19、RoleButtonLabel 17、Hamo44004.Localization 324、PrivateChat.Audit 25、LessThan.Localization 83）。
+- 戻すとき：`codex/swordsman` から `Roles/Impostor/Swordsman.cs` と上の各行を戻す（`git diff codex/swordsman -- <ファイル>` で差分が見られる）。
+- **本物のAmong Usとテスト1のDLL（`704F895C…`）にはまだ剣士が入っている**。配信で役職一覧に出ないようにするには、剣士を外したビルドの配置が要る（ユーザーの「配置して」待ち）。
+
+### テスト1・2のAmong Usのファイアウォールを許可に変更（2026-12-13、ユーザー指示「1も2も許可する」）
+
+- スマホからテスト1の部屋に入れなかった原因：Windowsファイアウォールに `C:/Users/Owner/AmongUs-Test1/Among Us.exe`・`AmongUs-Test2` の受信ブロック規則（パブリックのみ）があり、Wi-Fiがパブリック扱いだった（本物のSteam版は許可済み）。
+- ユーザーの許可を得て、この2つのexeの受信規則（各2本）だけを管理者権限で `Action Allow`・`Profile Any`（本物と同じ）に変更し、確認済み。ほかの規則・アプリは触っていない。スクリプトはリポジトリ外（作業用の一時フォルダー）。
+- 戻すとき：管理者のPowerShellで、2つのexeの規則を `Set-NetFirewallRule -Action Block -Profile Public` にする（またはWindowsセキュリティの「ファイアウォールによるアプリケーションの許可」でチェックを外す）。スマホから実際に入れるかは未確認。
+
+### commit 04a4a55 のビルドを本物に配置（2026-12-13、ユーザー指示「配置して本物閉じたから」）
+
+- Among Usが動いていないこと、csprojの配置先（`C:\Program Files (x86)\Steam\steamapps\common\Among Us`）と一致することを確認。ビルド `../samurai-removed-20261213/build` はコミット `04a4a55` と同じソースから作ったもの（ビルド後に変えたのは引き継ぎ文書だけ）。
+- `TownOfHost-Shell.dll`（SHA-256 `704F895C7E6D6C7F…1316`）だけを `BepInEx/plugins` へコピーし一致を確認。前のDLL（`5B43CE04…`）は `../samurai-removed-20261213/previous-TownOfHost-Shell.dll`。
+- その後ユーザー指示「入れて」でテスト1にも同じDLL（`704F895C…`）を入れた。テスト2は懐中電灯の試験用のまま。実機の確認（剣士の踏み込み斬り・残骸・サムライが消えたこと）は未。
+
+### 剣士・サムライ削除などをGit保存・push（2026-12-13、ユーザー指示「一旦Gitとプッシュだけしとこう」）
+
+- commit `04a4a559ba862479e4ce43bf9aa82c6f741bc881`（19ファイル：剣士の追加、移植サムライの削除、スノーボーラーの勝利優先度、説明文・リリースノート・Guesserのテスト用データ、引き継ぎ文書）。`origin/codex/mad-alternate` へ通常push（`8febbe2..04a4a55`）。`git ls-remote` でGitHubの先頭が `04a4a55` と一致することを確認。
+- 含めていない：未追跡の `Claude outputs/`、`tools/Build-AndroidDiagnostic.ps1`、この追記。mainへのpush・タグ・Releaseはしていない。
+- 配置はしていない（本物は `5B43CE04…`、テスト1は `A456D636…` でどちらもサムライ入りの古いビルド）。剣士の実機確認（踏み込み斬り・残骸）とスマホから入れない件（テスト1・2のファイアウォールがブロック）は未解決。
 
 ### 移植サムライ（ZeroSamurai）を削除（2026-12-13・未コミット）
 

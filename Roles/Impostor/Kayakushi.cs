@@ -332,8 +332,8 @@ public sealed class FireworkTile : CustomNetObject
         if (text != art)
         {
             art = text;
-            SetName(text);
-            Measure();
+            SetName(NameArtLift.Wrap(text));
+            Measure(NameArtLift.ArtLines(text));
         }
         MoveTo(point);
     }
@@ -352,17 +352,12 @@ public sealed class FireworkTile : CustomNetObject
         SnapToPosition(ParkPosition);
     }
 
-    // 名前の文字は体の上に出るので、描かれた範囲の中心と体の位置のずれをホストの画面で測る
-    void Measure()
+    // 名前の文字は体から離れた所に出る(MODなしの人に体を見せないため。NameArtLift)ので、絵の行だけの範囲の中心と体の位置のずれをホストの画面で測る
+    void Measure(int artLines)
     {
         try
         {
-            var text = PlayerControl?.cosmetics?.nameText;
-            if (text == null) return;
-            text.ForceMeshUpdate(true, true);
-            var bounds = text.textBounds;
-            if (bounds.size.x <= 0f) return;
-            offset = (Vector2)text.transform.TransformPoint(bounds.center) - (Vector2)PlayerControl.transform.position;
+            if (NameArtLift.TryMeasureOffset(PlayerControl, artLines, out var o, out _)) offset = o;
         }
         catch { }
     }

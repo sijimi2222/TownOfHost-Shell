@@ -64,8 +64,11 @@ internal sealed class TextDummy : CustomNetObject
         string before = label.text;
         try
         {
-            label.text = art; label.ForceMeshUpdate(true, true);
-            return (Vector2)label.transform.TransformPoint(label.textBounds.center) - (Vector2)PlayerControl.transform.position;
+            // 文字は体から離れた所に出る(MODなしの人に体を見せないため。NameArtLift)ので、絵の行だけを測る
+            label.text = NameArtLift.Wrap(art);
+            if (NameArtLift.TryMeasure(label, NameArtLift.ArtLines(art), out var center, out _))
+                return center - (Vector2)PlayerControl.transform.position;
+            return new Vector2(0f, 0.6f);
         }
         catch { return new Vector2(0f, 0.6f); }
         finally { label.text = before; }
@@ -78,9 +81,10 @@ internal sealed class TextDummy : CustomNetObject
         // SetAppearance はホストの服の値を書き換えない (別の服を一時的に差し替える) ので、ここで戻す処理は要らない
         try
         {
-            SetAppearance(0, "", "", "", "", displayName: art);
+            var lifted = NameArtLift.Wrap(art);
+            SetAppearance(0, "", "", "", "", displayName: lifted);
             shown = art;
-            if (PlayerControl.cosmetics?.nameText != null) PlayerControl.cosmetics.nameText.text = art;
+            if (PlayerControl.cosmetics?.nameText != null) PlayerControl.cosmetics.nameText.text = lifted;
             if (!parked) wanted = point - MeasureOffset();
             HideBody();
         }

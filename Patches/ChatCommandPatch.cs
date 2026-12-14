@@ -4314,6 +4314,52 @@ namespace TownOfHost
 
                             {
 
+                                case "setrole":
+                                    {
+                                        // /debug setrole            … 今の指定を見る
+                                        // /debug setrole clear      … 指定を全部消す
+                                        // /debug setrole ID         … その人の指定を消す
+                                        // /debug setrole ID 役職名  … 次の1試合だけ、その人をその役職にする
+                                        if (GameStates.InGame)
+                                        {
+                                            SendMessage("役職の指定はロビーでしてね(試合中の変更は /cr 役職名 ID)", PlayerControl.LocalPlayer.PlayerId);
+                                            break;
+                                        }
+                                        if (args.Length < 3)
+                                        {
+                                            SendMessage(FixedRoleAssign.Describe(), PlayerControl.LocalPlayer.PlayerId);
+                                            break;
+                                        }
+                                        if (args[2] == "clear")
+                                        {
+                                            FixedRoleAssign.Clear();
+                                            SendMessage("役職の指定を全部消したよ", PlayerControl.LocalPlayer.PlayerId);
+                                            break;
+                                        }
+                                        if (!byte.TryParse(args[2], out var fixId) || GetPlayerById(fixId) is not PlayerControl fixTarget)
+                                        {
+                                            SendMessage("IDの人が見つからないよ(IDは /id で確認できるよ)", PlayerControl.LocalPlayer.PlayerId);
+                                            break;
+                                        }
+                                        if (args.Length < 4)
+                                        {
+                                            SendMessage(FixedRoleAssign.Remove(fixId) ? $"{fixTarget.Data?.PlayerName} の指定を消したよ" : $"{fixTarget.Data?.PlayerName} には指定がないよ", PlayerControl.LocalPlayer.PlayerId);
+                                            break;
+                                        }
+                                        if (!GetRoleByInputName(string.Join(" ", args.Skip(3)), out var fixRole, true))
+                                        {
+                                            SendMessage("その役職名が見つからないよ", PlayerControl.LocalPlayer.PlayerId);
+                                            break;
+                                        }
+                                        if (!FixedRoleAssign.CanFix(fixTarget, fixRole, out var fixReason))
+                                        {
+                                            SendMessage(fixReason, PlayerControl.LocalPlayer.PlayerId);
+                                            break;
+                                        }
+                                        FixedRoleAssign.Set(fixTarget, fixRole);
+                                        SendMessage($"次の試合だけ、{fixTarget.Data?.PlayerName} を {ColorString(GetRoleColor(fixRole), GetString($"{fixRole}"))} にするよ\n" + FixedRoleAssign.Describe(), PlayerControl.LocalPlayer.PlayerId);
+                                    }
+                                    break;
                                 case "noimp":
 
                                     Main.NormalOptions.NumImpostors = 0;

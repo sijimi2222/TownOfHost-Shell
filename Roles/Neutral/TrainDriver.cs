@@ -396,10 +396,10 @@ public sealed class TrainTile : CustomNetObject
         // SetAppearance は呼ばない(ダミーにホストの服を着せると、非ホストに体が見えてしまう)。
         try { PlayerControl.cosmetics.currentBodySprite.BodySprite.color = Color.clear; } catch { }
         try { PlayerControl.cosmetics.colorBlindText.color = Color.clear; } catch { }
-        SetName(TrainArt.Render(art, left, null));
+        SendArt(TrainArt.Render(art, left, null));
         Measure();
         Created = true;
-        if (horn) SetName(TrainArt.Render(art, left, TrainArt.Horn));
+        if (horn) SendArt(TrainArt.Render(art, left, TrainArt.Horn));
         SnapToPosition(pendingCenter - offset);
     }
 
@@ -412,7 +412,15 @@ public sealed class TrainTile : CustomNetObject
     {
         if (horn == value || !Created) return;
         horn = value;
-        SetName(TrainArt.Render(art, left, horn ? TrainArt.Horn : null));
+        SendArt(TrainArt.Render(art, left, horn ? TrainArt.Horn : null));
+    }
+
+    // MODなしの人に体を見せないため、文字だけを体から遠く離して送る(NameArtLift)
+    int shownLines = 1;
+    void SendArt(string rendered)
+    {
+        shownLines = NameArtLift.ArtLines(rendered);
+        SetName(NameArtLift.Wrap(rendered));
     }
 
     public void Place(Vector2 center, bool send)
@@ -429,16 +437,10 @@ public sealed class TrainTile : CustomNetObject
     {
         try
         {
-            var text = PlayerControl?.cosmetics?.nameText;
-            if (text == null) return;
-            text.ForceMeshUpdate(true, true);
-            var bounds = text.textBounds;
-            var scale = text.transform.lossyScale;
-            var size = new Vector2(Mathf.Abs(bounds.size.x * scale.x), Mathf.Abs(bounds.size.y * scale.y));
+            if (!NameArtLift.TryMeasureOffset(PlayerControl, shownLines, out var o, out var size)) return;
             if (size.x < 0.2f || size.y < 0.2f) return;
-            var center = (Vector2)text.transform.TransformPoint(bounds.center);
             Size = size;
-            offset = center - (Vector2)PlayerControl.transform.position;
+            offset = o;
             Logger.Info($"列車の車両: 大きさ={size} ずれ={offset}", nameof(TrainDriver));
         }
         catch (System.Exception e)
