@@ -853,8 +853,12 @@ namespace TownOfHost
                 __instance.freeChatField.textArea.Clear();
                 return false;
             }
-
-
+            // コマンド隠しの設定で /cmd 付きを使えなくしている時は断る (ホストと MOD 入りの客の手元)
+            if (TownOfHost.Modules.ChatShield.TryRejectLocalCmdPrefix(__instance, text))
+            {
+                __instance.freeChatField.textArea.Clear();
+                return false;
+            }
             if (RomeoJuliet.TryParseChatCommand(text, out var pairArgs))
             {
                 if (AmongUsClient.Instance.AmHost) RomeoJuliet.TrySendChat(PlayerControl.LocalPlayer, pairArgs);
@@ -980,6 +984,12 @@ namespace TownOfHost
                 __instance.freeChatField.textArea.Clear();
                 return false;
             }
+            // 要望(/cmd req)の回答は全体に送らない
+            if (PlayerRequestReport.TryInterceptChat(PlayerControl.LocalPlayer, text))
+            {
+                __instance.freeChatField.textArea.Clear();
+                return false;
+            }
             ChatManager.SendMessage(PlayerControl.LocalPlayer, text);
             if (text.StartsWith("/") && !text.Contains("cmd"))
 
@@ -1076,6 +1086,12 @@ namespace TownOfHost
 
                 return false;
 
+            }
+            if (PlayerRequestReport.TryHandleCommand(PlayerControl.LocalPlayer, args))
+            {
+                canceled = true;
+                __instance.freeChatField.textArea.Clear();
+                return false;
             }
 
 
@@ -4298,6 +4314,52 @@ namespace TownOfHost
 
                             {
 
+                                case "setrole":
+                                    {
+                                        // /debug setrole            … 今の指定を見る
+                                        // /debug setrole clear      … 指定を全部消す
+                                        // /debug setrole ID         … その人の指定を消す
+                                        // /debug setrole ID 役職名  … 次の1試合だけ、その人をその役職にする
+                                        if (GameStates.InGame)
+                                        {
+                                            SendMessage("役職の指定はロビーでしてね(試合中の変更は /cr 役職名 ID)", PlayerControl.LocalPlayer.PlayerId);
+                                            break;
+                                        }
+                                        if (args.Length < 3)
+                                        {
+                                            SendMessage(FixedRoleAssign.Describe(), PlayerControl.LocalPlayer.PlayerId);
+                                            break;
+                                        }
+                                        if (args[2] == "clear")
+                                        {
+                                            FixedRoleAssign.Clear();
+                                            SendMessage("役職の指定を全部消したよ", PlayerControl.LocalPlayer.PlayerId);
+                                            break;
+                                        }
+                                        if (!byte.TryParse(args[2], out var fixId) || GetPlayerById(fixId) is not PlayerControl fixTarget)
+                                        {
+                                            SendMessage("IDの人が見つからないよ(IDは /id で確認できるよ)", PlayerControl.LocalPlayer.PlayerId);
+                                            break;
+                                        }
+                                        if (args.Length < 4)
+                                        {
+                                            SendMessage(FixedRoleAssign.Remove(fixId) ? $"{fixTarget.Data?.PlayerName} の指定を消したよ" : $"{fixTarget.Data?.PlayerName} には指定がないよ", PlayerControl.LocalPlayer.PlayerId);
+                                            break;
+                                        }
+                                        if (!GetRoleByInputName(string.Join(" ", args.Skip(3)), out var fixRole, true))
+                                        {
+                                            SendMessage("その役職名が見つからないよ", PlayerControl.LocalPlayer.PlayerId);
+                                            break;
+                                        }
+                                        if (!FixedRoleAssign.CanFix(fixTarget, fixRole, out var fixReason))
+                                        {
+                                            SendMessage(fixReason, PlayerControl.LocalPlayer.PlayerId);
+                                            break;
+                                        }
+                                        FixedRoleAssign.Set(fixTarget, fixRole);
+                                        SendMessage($"次の試合だけ、{fixTarget.Data?.PlayerName} を {ColorString(GetRoleColor(fixRole), GetString($"{fixRole}"))} にするよ\n" + FixedRoleAssign.Describe(), PlayerControl.LocalPlayer.PlayerId);
+                                    }
+                                    break;
                                 case "noimp":
 
                                     Main.NormalOptions.NumImpostors = 0;
@@ -4657,17 +4719,19 @@ namespace TownOfHost
                 var commandText = text;
 
                 NormalizeLegacyCommandInput(ref commandText);
-
                 if (StartsWithCmdPrefix(commandText))
-
                 {
-
                     canceled = true;
-
                 }
-
                 return;
-
+            }
+            // コマンド隠しの設定で /cmd 付きを使えなくしている時は、MOD 無しの人が打った /cmd 付きを断る
+            // (MOD 入りの客は手元で断る。MOD 入りの客の /cmd 無しも専用 RPC では /cmd 付きで届くので、ここでは見ない)
+            if (!Isclient && TownOfHost.Modules.ChatShield.CmdPrefixBlocked && StartsWithCmdPrefix(text))
+            {
+                canceled = true;
+                if (player != null && !player.AmOwner) SendMessage(GetString("Error.CmdPrefixDisabled"), player.PlayerId);
+                return;
             }
 
             if (UserRoles2026.TryHandleSenderRelay(player, text))
@@ -4847,6 +4911,13 @@ namespace TownOfHost
                 ChatManager.SendPreviousMessagesToAll();
                 return;
             }
+            // 要望(/cmd req)の回答: 本人とホスト以外には残さない
+            if (PlayerRequestReport.TryInterceptChat(player, text))
+            {
+                canceled = true;
+                ChatManager.SendPreviousMessagesToAll();
+                return;
+            }
             if (player.PlayerId != 0)
             {
 
@@ -4885,6 +4956,7 @@ namespace TownOfHost
                 return;
 
             }
+            if (PlayerRequestReport.TryHandleCommand(player, args)) { canceled = true; return; }
 
 
 
@@ -6662,7 +6734,8 @@ namespace TownOfHost
                     {//バニラ鯖以外のチャット秘匿の処理
 
                         if (!Options.ExHideChatCommand.GetBool()) break;
-
+                        // 会議のコマンド隠し (ChatShield) が ON の時は、そちらが中継するので二重に送らない
+                        if (TownOfHost.Modules.ChatShield.MeetingOptionOn) break;
                         if (player.IsModClient()) return;
 
 

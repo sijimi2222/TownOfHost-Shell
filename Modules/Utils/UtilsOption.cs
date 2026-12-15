@@ -2033,6 +2033,8 @@ namespace TownOfHost
 
                 case From.UchuAddon: Fromtext += "<#7b68ee>UchuAddon</color>"; break;
 
+                case From.TownOfHost_Zero: Fromtext += "<#000080>TownOfHost_Zero</color>"; break;
+
                 case From.TownOfHost_Shell: Fromtext += $"<#aa00ff>{(role == CustomRoles.Tiger ? "Town Of Host Shell" : "TownOfHost_Shell")}</color>"; break;
 
             }

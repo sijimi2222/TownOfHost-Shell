@@ -38,8 +38,8 @@ public sealed class Intentioner : RoleBase, IKiller, IUsePhantomButton, IAdditio
         suicided = false;
     }
 
-    static OptionItem OptionKillCooldown, OptionAbilityCooldown, OptionAbilityDuration, OptionSuicideKillCount;
-    enum OptionName { IntentionerAbilityCooldown, IntentionerAbilityDuration, IntentionerSuicideKillCount }
+    static OptionItem OptionKillCooldown, OptionAbilityCooldown, OptionAbilityDuration, OptionSuicideKillCount, OptionAdditionalWin;
+    enum OptionName { IntentionerAbilityCooldown, IntentionerAbilityDuration, IntentionerSuicideKillCount, IntentionerAdditionalWin }
 
     float killTimer;
     float willTimer;
@@ -57,6 +57,9 @@ public sealed class Intentioner : RoleBase, IKiller, IUsePhantomButton, IAdditio
             .SetValueFormat(OptionFormat.Seconds);
         OptionSuicideKillCount = IntegerOptionItem.Create(RoleInfo, 13, OptionName.IntentionerSuicideKillCount, new(1, 14, 1), 3, false)
             .SetValueFormat(OptionFormat.Times);
+        // オン: 追加勝利 (従来の動作)。オフ: 勝利優先度に従って単独勝利
+        OptionAdditionalWin = BooleanOptionItem.Create(RoleInfo, 14, OptionName.IntentionerAdditionalWin, true, false);
+        SoloWinOption.Create(RoleInfo, 15, show: () => OptionAdditionalWin?.GetBool() != true, defo: 15);
     }
 
     int KillLimit => OptionSuicideKillCount.GetInt();
@@ -185,12 +188,19 @@ public sealed class Intentioner : RoleBase, IKiller, IUsePhantomButton, IAdditio
         CustomRoleManager.OnCheckMurder(Player, target, Player, target, true, false);
     }
 
-    public bool CheckWin(ref CustomRoles winnerRole) => Player.IsAlive() && killCount < KillLimit;
+    public bool CheckWin(ref CustomRoles winnerRole)
+    {
+        if (!Player.IsAlive() || killCount >= KillLimit) return false;
+        if (OptionAdditionalWin.GetBool()) return true;
+        winnerRole = CustomRoles.Intentioner;
+        // 勝利優先度が現在の勝者より高ければ単独勝利、同じなら共に勝利、低ければ勝利しない。
+        return CustomWinnerHolder.ResetAndSetAndChWinner(CustomWinner.Intentioner, Player.PlayerId, true);
+    }
 
     public override string GetMark(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false)
     {
         seen ??= seer;
-        if (seen == seer && Is(seen) && Player.IsAlive() && killCount < KillLimit) return Utils.AdditionalAliveWinnerMark;
+        if (seen == seer && Is(seen) && Player.IsAlive() && killCount < KillLimit && OptionAdditionalWin.GetBool()) return Utils.AdditionalAliveWinnerMark;
         return "";
     }
 

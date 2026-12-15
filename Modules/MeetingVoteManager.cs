@@ -206,6 +206,8 @@ public class MeetingVoteManager
         }
         // MVP(便利機能): 正しい投票を数える
         Modules.MvpAnnouncer.OnMeetingEnd(AllVotes.Values.Select(v => (v.Voter, v.VotedFor)));
+        // インフェクショナー: この会議の投票で感染を広げる
+        Roles.Neutral.Infectioner.OnMeetingEnd(AllVotes);
         var logName = result.Exiled == null ? (result.IsTie ? "同数" : "スキップ") : result.Exiled.Object.GetNameWithRole().RemoveHtmlTags();
         logger.Info($"追放者: {logName} で会議を終了します");
         AntiBlackout.voteresult = result;
@@ -235,6 +237,8 @@ public class MeetingVoteManager
                 });
             }
         }
+        // コマンド隠し (ChatShield) の死亡扱いを、投票の結果を送る前に本物へ戻す (結果の送り方が 2 通りあるので、ここで戻す)
+        TownOfHost.Modules.ChatShield.OnVotingEnd();
         Main.CanUseAbility = false;
         if (!AntiBlackout.OverrideExiledPlayer())
         {

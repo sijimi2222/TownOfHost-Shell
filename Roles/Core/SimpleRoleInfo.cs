@@ -34,7 +34,8 @@ public enum From
     TownOfHost_hamo,
     TownOfHost_Shell,
     TownOfHost_Temp,
-    UchuAddon = 25
+    UchuAddon = 25,
+    TownOfHost_Zero = 26
 }
 public class SimpleRoleInfo
 {

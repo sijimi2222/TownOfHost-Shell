@@ -927,6 +927,9 @@ namespace TownOfHost
         etc = -1,
         MagicC = 38,
         Sacrifice = 39,
+        RunOver = 40,
+        Snowball = 41,
+        // 42: 剣士の「斬殺」(Slashed)で使っていた番号。剣士は削除したので、ほかの死因には使わない
 
 
     }
@@ -938,6 +941,7 @@ namespace TownOfHost
     {
         Informant = CustomRoles.Informant,
         Germaphobia = CustomRoles.Germaphobia,
+        Intentioner = CustomRoles.Intentioner,
 
 
         Draw = -1,
@@ -1110,6 +1114,10 @@ namespace TownOfHost
         Typewriter = CustomRoles.Typewriter,
 
         VillainWolf = CustomRoles.VillainWolf,
+        Infectioner = CustomRoles.Infectioner,
+        TrainDriver = CustomRoles.TrainDriver,
+        Snowballer = CustomRoles.Snowballer,
+        BombPasser = CustomRoles.BombPasser,
 
         SuddenDeathRed = 1000, SuddenDeathBlue = 1001, SuddenDeathYellow = 1002, SuddenDeathGreen = 1003, SuddenDeathPurple = 1004
 

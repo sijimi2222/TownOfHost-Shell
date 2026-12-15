@@ -153,3 +153,9 @@ TOH-Shellの直接のフォーク元・ベースとなった旧TOH-hamoです。
 
 [ExtremeRoles](https://github.com/yukieiji/ExtremeRoles)<br>
 　アサシンとマーリンの参考/移植、イーター、エボルバーの移植をさせていただきました。<br>
+
+[Town Of Host_Zero](https://github.com/botsu221211/TownOfHost_Zero)<br>
+　インフェクショナーを移植させていただきました<br>
+
+[Town Of Host_L](https://github.com/haru03741-glitch/TownOfHost_L)<br>
+　会議・ロビーで /cmd 無しのコマンドを他の人に見せない機能を参考にさせていただきました（LKの案を参考にした：他の人を死亡扱いにする仕組みは Town Of Host_K の案）<br>

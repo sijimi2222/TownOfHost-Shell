@@ -918,6 +918,7 @@ namespace TownOfHost
                 CustomRoles.Obolus or
                 CustomRoles.DarkHide or
                 CustomRoles.LessThan or
+                CustomRoles.Snowballer or
                 CustomRoles.Eliminator;
 
         }

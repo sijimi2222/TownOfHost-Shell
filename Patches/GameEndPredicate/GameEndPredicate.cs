@@ -262,6 +262,7 @@ public abstract class GameEndPredicate
 
                 CountTypes.Villain => CustomWinner.Villain,
                 CountTypes.Daoshi => CustomWinner.Daoshi,
+                CountTypes.Snowballer => CustomWinner.Snowballer,
 
                 _ => (CustomWinner)role,
 

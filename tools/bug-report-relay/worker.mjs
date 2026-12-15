@@ -1,7 +1,19 @@
-const maxRequestBytes = 32 * 1024;
+import { handleRequest } from "./requests.mjs";
+import { handleIdentityLookup } from "./request-identities.mjs";
+export { RequestIdentityStore } from "./request-identities.mjs";
+
+const maxRequestBytes = 40 * 1024;
 const snowflake = /^[0-9]{17,20}$/;
 const accessKeyFormat = /^[A-Za-z0-9_-]{32,128}$/;
 const diagnosticLine = /^\d+\.\d{3}s (?:round_started|meeting_started|round_ended|left_game|returned_to_lobby|(?:Warning|Error|Fatal) (?:[A-Za-z0-9._-]{1,60}):\d+)$/;
+// BugReportRoundLog.Note emits fixed event names and state counters, never raw log text.
+// Keep these schemas aligned with ChatStateCode and the meeting/chat diagnostics.
+const chatDiagnosticLine = /^\d+\.\d{3}s (?:command_typed|command_received|command_received_rpc|host_chat_blocked|message_limit_reached|meeting_chat_release_forced) meeting=[01] host=[01] alive=[01] chatblock=[01] nameblock=[01] forcesend=[01] queue=\d{1,10} meg=-?\d{1,10}$/;
+const meetingDiagnosticLine = /^\d+\.\d{3}s (?:meeting_names_reset_forced|meeting_chat_released|meeting_names_reset|(?:meeting_start_error|dead_host_send_failed) (?:[A-Za-z_][A-Za-z0-9_]{0,80})?Exception(?:Wrapper)?)$/;
+
+function validDiagnosticLine(line) {
+    return diagnosticLine.test(line) || chatDiagnosticLine.test(line) || meetingDiagnosticLine.test(line);
+}
 
 function reply(status, body) {
     return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -33,9 +45,9 @@ async function readReport(request) {
             || /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/u.test(description)) return null;
         if (typeof version !== "string" || !/^[A-Za-z0-9._+-]{1,32}$/.test(version)) return null;
         if (diagnostics != null) {
-            if (typeof diagnostics !== "string" || diagnostics.length > 16000) return null;
+            if (typeof diagnostics !== "string" || diagnostics.length > 24 * 1024) return null;
             const lines = diagnostics.split("\n");
-            if (lines.length > 160 || !lines.every(line => diagnosticLine.test(line))) return null;
+            if (lines.length > 160 || !lines.every(validDiagnosticLine)) return null;
         }
         return { title: title.trim(), description: description.trim(), version, diagnostics };
     } catch {
@@ -56,6 +68,9 @@ function authHeaderMatches(request, key) {
 }
 
 export async function handleReport(request, env, discordFetch = (url, options) => fetch(url, options)) {
+    if (new URL(request.url).pathname.startsWith("/v1/request-identities/")) return handleIdentityLookup(request, env);
+    // ゲーム内の要望(/cmd req)は別の送り先へ(requests.mjs)
+    if (new URL(request.url).pathname === "/v1/requests") return handleRequest(request, env, discordFetch);
     if (new URL(request.url).pathname !== "/v1/bug-reports") return reply(404, { error: "not_found" });
     const checkOnly = request.method === "GET";
     if (!checkOnly && request.method !== "POST") return reply(405, { error: "method_not_allowed" });

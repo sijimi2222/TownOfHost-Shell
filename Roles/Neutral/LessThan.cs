@@ -264,7 +264,7 @@ public sealed class LessThan : RoleBase, IKiller
         if (p.GetCountTypes() is CountTypes.Impostor or CountTypes.Jackal or CountTypes.Remotekiller
             or CountTypes.GrimReaper or CountTypes.MilkyWay or CountTypes.Pavlov or CountTypes.Eater
             or CountTypes.Victim or CountTypes.Monika or CountTypes.StandMaster or CountTypes.Villain
-            or CountTypes.Daoshi or CountTypes.Hunter) return true;
+            or CountTypes.Daoshi or CountTypes.Hunter or CountTypes.Snowballer) return true;
         return p.GetCustomRole().IsNeutral() && p.GetRoleClass() is IKiller killer && killer.IsKiller;
     }
     public static bool TryChooseWinner()

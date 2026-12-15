@@ -171,18 +171,21 @@ public class CustomNetObject
         catch { }
     }
 
+    // ホストの服の名前・帽子・ペットなどの値を直接書き換えて戻すと、そのたびにゲーム側の文字列が新しく作られ、
+    // ゲーム側のメモリ管理から見えずに回収されて、後でその値を読んだ時にゲームごと落ちる (2026-12-12 の落ちの原因と同じ種類)。
+    // そこで SetVisualName と同じく、別の服を丸ごと作って一時的に差し替える (値の書き換えはしない)。
     protected void SetAppearance(int colorId, string skinId = "", string hatId = "", string petId = "", string visorId = "", string displayName = null)
     {
         if (PlayerControl == null || !CanTransmit) return;
 
         var capturedPC = PlayerControl;
-        var outfit = PlayerControl.LocalPlayer.Data.Outfits[PlayerOutfitType.Default];
-        string origName = outfit.PlayerName;
-        int origColor = outfit.ColorId;
-        string origHat = outfit.HatId;
-        string origSkin = outfit.SkinId;
-        string origPet = outfit.PetId;
-        string origVisor = outfit.VisorId;
+        var host = PlayerControl.LocalPlayer;
+        var data = host == null ? null : host.Data;
+        if (data == null) return;
+        var outfits = data.Outfits;
+        var original = outfits[PlayerOutfitType.Default];
+        if (original == null) return;
+        var visual = BuildOutfit(displayName ?? original.PlayerName, colorId, hatId ?? "", petId ?? "", skinId ?? "", visorId ?? "");
 
         using var sender = CustomRpcSender.Create("CNO.SetAppearance", SendOption.Reliable);
         MessageWriter writer = sender.stream;
@@ -190,43 +193,54 @@ public class CustomNetObject
 
         try
         {
-            outfit.PlayerName = displayName ?? origName;
-            outfit.ColorId = colorId;
-            outfit.HatId = hatId ?? "";
-            outfit.SkinId = skinId ?? "";
-            outfit.PetId = petId ?? "";
-            outfit.VisorId = visorId ?? "";
+            outfits[PlayerOutfitType.Default] = visual;
 
-        writer.StartMessage(1);
-        writer.WritePacked(PlayerControl.LocalPlayer.Data.NetId);
-        PlayerControl.LocalPlayer.Data.Serialize(writer, false);
-        writer.EndMessage();
+            writer.StartMessage(1);
+            writer.WritePacked(data.NetId);
+            data.Serialize(writer, false);
+            writer.EndMessage();
 
-        try { capturedPC.Shapeshift(PlayerControl.LocalPlayer, false); }
-        catch (Exception e) { Logger.Error(e.ToString(), "CNO.SetAppearance.Shapeshift"); }
+            try { capturedPC.Shapeshift(host, false); }
+            catch (Exception e) { Logger.Error(e.ToString(), "CNO.SetAppearance.Shapeshift"); }
 
-        sender.StartRpc(capturedPC.NetId, RpcCalls.Shapeshift)
-            .WriteNetObject(PlayerControl.LocalPlayer)
-            .Write(false)
-            .EndRpc();
+            sender.StartRpc(capturedPC.NetId, RpcCalls.Shapeshift)
+                .WriteNetObject(host)
+                .Write(false)
+                .EndRpc();
         }
         finally
         {
-            outfit.PlayerName = origName;
-            outfit.ColorId = origColor;
-            outfit.HatId = origHat;
-            outfit.SkinId = origSkin;
-            outfit.PetId = origPet;
-            outfit.VisorId = origVisor;
+            outfits[PlayerOutfitType.Default] = original;
+            GC.KeepAlive(original); GC.KeepAlive(visual);
         }
 
         writer.StartMessage(1);
-        writer.WritePacked(PlayerControl.LocalPlayer.Data.NetId);
-        PlayerControl.LocalPlayer.Data.Serialize(writer, false);
+        writer.WritePacked(data.NetId);
+        data.Serialize(writer, false);
         writer.EndMessage();
 
         sender.EndMessage();
         sender.SendMessage();
+        GC.KeepAlive(original); GC.KeepAlive(visual);
+    }
+
+    // 本編の PlayerOutfit.Serialize と同じ並び (名前・色・帽子/ペット/スキン/バイザー/ネームプレート・5つの番号) を読み込ませて服を作る。
+    // Deserialize はゲーム側の処理で値を入れるので、MOD から文字列の値を書き換えない
+    static NetworkedPlayerInfo.PlayerOutfit BuildOutfit(string name, int colorId, string hat, string pet, string skin, string visor)
+    {
+        var visual = new NetworkedPlayerInfo.PlayerOutfit();
+        var buffer = MessageWriter.Get(SendOption.Reliable);
+        try
+        {
+            buffer.Write(name ?? ""); buffer.WritePacked(colorId);
+            buffer.Write(hat ?? ""); buffer.Write(pet ?? ""); buffer.Write(skin ?? ""); buffer.Write(visor ?? ""); buffer.Write("");
+            for (int i = 0; i < 5; i++) buffer.Write((byte)0);
+            var reader = MessageReader.Get(buffer.ToByteArray(false));
+            try { visual.Deserialize(reader); }
+            finally { reader.Recycle(); }
+        }
+        finally { buffer.Recycle(); }
+        return visual;
     }
 
     // Nova's visual transaction never edits the borrowed host outfit or invokes local

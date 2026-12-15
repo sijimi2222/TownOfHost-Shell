@@ -2466,6 +2466,15 @@ public enum CustomRoles
     Butcher = 395,
     Busker = 396,
     Intentioner = 397,
+    Infectioner = 398,
+    TrainDriver = 399,
+    Snowballer = 400,
+    Kayakushi = 402,
+    LighthouseKeeper = 403,
+    BombPasser = 404,
+    // 405: 剣士(Swordsman)で使っていた番号。剣士は削除したので、ほかの役職には使わない
+    BubbleBomber = 407,
+    GreedySanta = 408,
     Notice = 1073,
     // Added without changing any existing Shell role/add-on IDs.
     MadKind = 377,

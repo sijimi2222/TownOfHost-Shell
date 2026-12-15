@@ -17,7 +17,7 @@ namespace TownOfHost {
  public enum CustomRoles {Crewmate=0,Impostor=1,GM=2,OtherNeutral=3,CrewKiller=4,Jackal=5,LessThan=376,Tiger=498,NotAssigned=500}
  public enum CustomWinner {Crewmate=0,Impostor=1,OtherNeutral=3,LessThan=376,Tiger=498,Default=-2,Draw=-1,None=-3}
  public enum CustomRoleTypes {Crewmate,Impostor,Neutral}
- public enum CountTypes {OutOfGame,None,Crew,Impostor,Jackal,Hunter,Remotekiller,TaskPlayer,GrimReaper,Fox,MilkyWay,Pavlov,Eater,Victim,Monika,StandMaster,Villain,Daoshi,LessThan}
+ public enum CountTypes {OutOfGame,None,Crew,Impostor,Jackal,Hunter,Remotekiller,TaskPlayer,GrimReaper,Fox,MilkyWay,Pavlov,Eater,Victim,Monika,StandMaster,Villain,Daoshi,LessThan,Snowballer}
  public enum GeneralOption {KillCooldown,CanVent}public enum OptionFormat{Seconds,Times}
  public enum CustomRPC:byte {CustomRoleSync=81}
  public enum CustomDeathReason{Kill,Suicide}

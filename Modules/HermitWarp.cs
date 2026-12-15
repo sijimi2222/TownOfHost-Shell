@@ -152,7 +152,7 @@ internal sealed class HermitWarp
     }
 
     // 床だと分かっている点: マップのスポーン地点(ランダムスポーンの一覧)、ベント、自分以外の生存者の足元
-    static List<Vector2> FloorAnchors(PlayerControl self)
+    internal static List<Vector2> FloorAnchors(PlayerControl self)
     {
         var anchors = new List<Vector2>();
         RandomSpawn.SpawnMap map = Main.NormalOptions.MapId switch
@@ -173,7 +173,7 @@ internal sealed class HermitWarp
         return anchors;
     }
 
-    static bool IsReachable(Vector2 p, List<Vector2> anchors)
+    internal static bool IsReachable(Vector2 p, List<Vector2> anchors)
     {
         foreach (var anchor in anchors)
         {
