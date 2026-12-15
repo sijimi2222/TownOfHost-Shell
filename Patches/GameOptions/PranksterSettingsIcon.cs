@@ -6,11 +6,12 @@ namespace TownOfHost;
 // Settings-row decoration only. Role names, translations and gameplay displays stay unchanged.
 internal static class PranksterSettingsIcon
 {
-    // Roles that show a picture next to their name in the settings list (Prankster's pumpkin, Snowballer's snowman).
+    // Roles that show a picture next to their name in the settings list (Prankster's pumpkin, Snowballer's snowman, Greedy Santa's Santa).
     static (string Name, string Resource) IconFor(CustomRoles role) => role switch
     {
         CustomRoles.Prankster => ("PranksterSettingsPumpkin", "TownOfHost.Resources.TOHhm.Label.PranksterPumpkin.png"),
         CustomRoles.Snowballer => ("SnowballerSettingsSnowman", "TownOfHost.Resources.TOHhm.Label.SnowballerSnowman.png"),
+        CustomRoles.GreedySanta => ("GreedySantaSettingsSanta", "TownOfHost.Resources.TOHhm.Label.GreedySantaSanta.png"),
         _ => (null, null)
     };
 
