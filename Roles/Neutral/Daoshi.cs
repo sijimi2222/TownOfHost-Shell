@@ -31,7 +31,7 @@ public sealed class Daoshi : RoleBase, IKiller, IKillFlashSeeable
             SetupOptionItem,
             "dao",
             "#7986CB",
-            true,
+            isDesyncImpostor: true,
             countType: CountTypes.Daoshi,
             isNewRole: true
         );
