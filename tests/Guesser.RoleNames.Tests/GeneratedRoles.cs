@@ -769,6 +769,8 @@ public enum CustomRoles
     BubbleBomber = 407,
     GreedySanta = 408,
     HyperSaw = 409,
+    ChargeKiller = 410,
+    TimeWatcher = 411,
     Notice = 1073,
     // Added without changing any existing Shell role/add-on IDs.
     MadKind = 377,
