@@ -20,6 +20,7 @@ internal static class RoleSettingsReadings
         ["BubbleBomber"] = "ばぶるぼまー",
         ["GreedySanta"] = "よくばりさんた",
         ["HyperSaw"] = "はいぱーそー",
+        ["ChargeKiller"] = "ちゃーじきらー",
         ["Snowballer"] = "すのーぼーらー",
         ["Intentioner"] = "いんてんしょなー",
         ["EvilHermit"] = "いびるはーみっと",
