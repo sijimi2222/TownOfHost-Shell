@@ -301,6 +301,14 @@ namespace TownOfHost
 
     public static class CustomRpcSenderExtensions
     {
+        // NotifyRoles のキャッシュに変更がない宛先には、空の GameDataTo すら作らない。
+        internal static void QueueRoleName(ref CustomRpcSender sender, int clientId, uint netId, string name)
+        {
+            if (clientId < 0) throw new ArgumentOutOfRangeException(nameof(clientId));
+            sender ??= CustomRpcSender.Create("NotifyRoles", SendOption.None).StartMessage(clientId);
+            sender.StartRpc(netId, RpcCalls.SetName).Write(netId).Write(name).Write(true).EndRpc();
+        }
+
         public static void RpcSetRole(this CustomRpcSender sender, PlayerControl player, RoleTypes role, int targetClientId = -1)
         {
             sender.AutoStartRpc(player.NetId, (byte)RpcCalls.SetRole, targetClientId)

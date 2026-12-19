@@ -192,11 +192,9 @@ namespace TownOfHost
 
                 var clientId = seer.GetClientId();
 
-                if (clientId == -1) continue;
+                if (clientId < 0) continue;
 
-                var sender = CustomRpcSender.Create("NotifyRoles", Hazel.SendOption.None);
-
-                sender.StartMessage(clientId);
+                CustomRpcSender sender = null;
 
                 string fontSize = Main.RoleTextSize.ToString();
 
@@ -230,15 +228,7 @@ namespace TownOfHost
 
                     {
 
-                        sender.StartRpc(seer.NetId, (byte)RpcCalls.SetName)
-
-                        .Write(seer.NetId)
-
-                        .Write("<size=0>")
-
-                        .Write(true)
-
-                        .EndRpc();
+                        CustomRpcSenderExtensions.QueueRoleName(ref sender, clientId, seer.NetId, "<size=0>");
 
                     }
 
@@ -424,15 +414,7 @@ namespace TownOfHost
 
                         if (IsDebugLogEnabled) Logger.Info($"{seer?.Data?.GetLogPlayerName()} (Me) => {SelfName}", "NotifyRoles");
 
-                        sender.StartRpc(seer.NetId, (byte)RpcCalls.SetName)
-
-                        .Write(seer.NetId)
-
-                        .Write(SelfName)
-
-                        .Write(true)
-
-                        .EndRpc();
+                        CustomRpcSenderExtensions.QueueRoleName(ref sender, clientId, seer.NetId, SelfName);
 
                     }
 
@@ -440,9 +422,7 @@ namespace TownOfHost
 
                     {
 
-                        sender.EndMessage();
-
-                        sender.SendMessage();
+                        sender?.SendMessage();
 
                         continue;
 
@@ -451,10 +431,6 @@ namespace TownOfHost
                 }
 
                 var rolech = seerRole?.NotifyRolesCheckOtherName ?? false;
-
-                bool Sended = false;
-
-
 
                 //seerが死んでいる場合など、必要なときのみ第二ループを実行する
 
@@ -505,18 +481,6 @@ namespace TownOfHost
 
 
 
-                        if (Sended)
-
-                        {
-
-                            sender = CustomRpcSender.Create("NotifyRoles", Hazel.SendOption.None);
-
-                            sender.StartMessage(clientId);
-
-                            Sended = false;
-
-                        }
-
                         var targetisalive = target.IsAlive();
 
 
@@ -531,15 +495,7 @@ namespace TownOfHost
 
                             {
 
-                                sender.StartRpc(target.NetId, (byte)RpcCalls.SetName)
-
-                                .Write(target.NetId)
-
-                                .Write("<size=0>")
-
-                                .Write(true)
-
-                                .EndRpc();
+                                CustomRpcSenderExtensions.QueueRoleName(ref sender, clientId, target.NetId, "<size=0>");
 
                             }
 
@@ -800,15 +756,7 @@ namespace TownOfHost
 
 
 
-                                sender.StartRpc(target.NetId, (byte)RpcCalls.SetName)
-
-                                .Write(target.NetId)
-
-                                .Write(TargetName)
-
-                                .Write(true)
-
-                                .EndRpc();
+                                CustomRpcSenderExtensions.QueueRoleName(ref sender, clientId, target.NetId, TargetName);
 
                                 sendedcount++;
 
@@ -818,11 +766,8 @@ namespace TownOfHost
 
                                     sendedcount = 0;
 
-                                    sender.EndMessage();
-
                                     sender.SendMessage();
-
-                                    Sended = true;
+                                    sender = null;
 
                                     Logger.Info($"780超えたから分けるね！", "NotifyRoles");
 
@@ -836,15 +781,7 @@ namespace TownOfHost
 
                 }
 
-                if (!Sended)
-
-                {
-
-                    sender.EndMessage();
-
-                    sender.SendMessage();
-
-                }
+                sender?.SendMessage();
 
             }
 

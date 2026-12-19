@@ -237,6 +237,7 @@ public class MeetingVoteManager
                 });
             }
         }
+        if (AmongUsClient.Instance.AmHost) SendTrafficRecorder.BeginVoteResult();
         // コマンド隠し (ChatShield) の死亡扱いを、投票の結果を送る前に本物へ戻す (結果の送り方が 2 通りあるので、ここで戻す)
         TownOfHost.Modules.ChatShield.OnVotingEnd();
         Main.CanUseAbility = false;
@@ -255,14 +256,7 @@ public class MeetingVoteManager
 
         if (AmongUsClient.Instance.AmHost)
         {
-            var sender = AmongUsClient.Instance.StartRpcImmediately(PlayerControl.LocalPlayer.NetId, (byte)CustomRPC.SyncModSystem, Hazel.SendOption.None, -1);
-            sender.Write((int)RPC.ModSystem.SyncVoteResult);
-            sender.Write(result.Exiled?.PlayerId ?? byte.MaxValue);
-            sender.Write(result.IsTie);
-            sender.Write(result.OverrideExiled);
-            sender.Write(result.OverruleNonce);
-            sender.Write(resulttext);
-            AmongUsClient.Instance.FinishRpcImmediately(sender);
+            MeetingResultSender.SendModSummary(result, resulttext);
         }
         if (AntiBlackout.OverrideExiledPlayer())
         {
@@ -278,30 +272,7 @@ public class MeetingVoteManager
         else
         {
             Logger.Info($"DeMeetingEndRpc branch: OverrideExiledPlayer=false, Exiled={(result.Exiled == null ? "null" : result.Exiled.PlayerId.ToString())}, Tie={result.IsTie}", "MeetingDebug");
-            foreach (var player in PlayerCatch.AllPlayerControls)
-{
-    if (player.GetClient() is null || /* player.IsModClient() ||*/
-            player.PlayerId == PlayerControl.LocalPlayer.PlayerId) continue;
-            var sender = CustomRpcSender.Create("DeMeetingEndRpc");
-            sender.StartMessage(player.GetClientId());
-            sender.StartRpc(meetingHud.NetId, RpcCalls.VotingComplete)
-                .WritePacked(states.ToArray().Length);
-            foreach (MeetingHud.VoterState voterState in states)
-            {
-                voterState.Serialize(sender.stream);
-            }
-            if (result.Exiled == null)
-                sender.Write(byte.MaxValue);
-            else
-                sender.Write(result.Exiled.PlayerId);
-            sender.Write(result.IsTie);
-            sender.Write(result.OverrideExiled != byte.MaxValue); // wasOverruled
-            sender.Write(result.OverruleNonce);
-            sender.EndRpc();
-            sender.SendMessage();
-        }
-        
-                    meetingHud.VotingComplete(states.ToArray(), null, true, false, 0);
+            MeetingResultSender.Complete(meetingHud, states.ToArray(), result);
         }
         if (result.Exiled != null)
         {

@@ -45,6 +45,7 @@ public static class SendTrafficRecorder
     // 受け取りは通信の裏側の流れで呼ばれるので、Unityの時計ではなくこちらを使い、出し入れは鍵をかける
     private static readonly Stopwatch clock = Stopwatch.StartNew();
     private static readonly object gate = new();
+    private static readonly VoteTrafficWindow voteTraffic = new();
     private static readonly Queue<Entry> entries = new();
     private static readonly Queue<(double Time, string Platform)> leaves = new();
     private static double lastDumpAt = -100;
@@ -52,10 +53,28 @@ public static class SendTrafficRecorder
 
     private static double Now => clock.Elapsed.TotalSeconds;
 
+    internal static void BeginVoteResult()
+    {
+        lock (gate) voteTraffic.Begin(Now);
+    }
+
+    [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Start)), HarmonyPrefix]
+    private static void OnNextMeeting()
+    {
+        lock (gate) voteTraffic.Reset();
+    }
+
+    [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnGameEnd)), HarmonyPostfix]
+    private static void OnRoundEnd()
+    {
+        lock (gate) voteTraffic.Reset();
+    }
+
     private static void Add(Entry e)
     {
         lock (gate)
         {
+            voteTraffic.Record(e.Time, e.Received, e.Option == SendOption.Reliable, e.Keys == "(空)", e.Length);
             entries.Enqueue(e);
             while (entries.Count > 0 && (entries.Count > MaxEntries || e.Time - entries.Peek().Time > KeepSeconds)) entries.Dequeue();
         }
@@ -257,7 +276,12 @@ public static class SendTrafficRecorder
     public static void Dump(string reason, double firstAt, string reportHead)
     {
         List<Entry> all;
-        lock (gate) all = entries.ToList();
+        string voteSummary;
+        lock (gate)
+        {
+            all = entries.ToList();
+            voteSummary = voteTraffic.Describe(firstAt);
+        }
         var before = all.Where(e => e.Time < firstAt).ToList();
         var after = all.Count - before.Count;
         string Keys(Entry e) => e.Received ? DescribeReceived(e.Raw) : e.Keys;
@@ -268,6 +292,7 @@ public static class SendTrafficRecorder
         var sent = before.Where(e => !e.Received).ToList();
         var recv = before.Where(e => e.Received).ToList();
         Logger.Info($"==== 通信記録 ({reason}) 1人目が抜ける前{KeepSeconds}秒: 送信{sent.Count}件/{sent.Sum(e => e.Length)}B 受信{recv.Count}件/{recv.Sum(e => e.Length)}B 抜けた後{after}件 ====", "TrafficDump");
+        if (voteSummary != null) Logger.Info(voteSummary, "TrafficDump");
         if (before.Count == 0) return;
 
         // 1秒ごとの件数(1人目が抜けた時刻から数えて、古い順)
