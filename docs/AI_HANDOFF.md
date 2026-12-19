@@ -4,6 +4,43 @@
 
 ## 最初に確認すること
 
+### タイムウォッチャー：承認後のビルド失敗を補正し、再開用の追加確認（2026-12-19 11時台）
+
+- 対象は受付1583664779141320866／スレッド1583376953090637898。本人の承認後、候補6ファイルの反映は完了したが `BUILD_FAILED` で停止。`PetActionManager` を使う `Roles/Crewmate/TimeWatcher.cs` に `using TownOfHost.Patches;` がなく、84・88行のCS0103が出ていた。ゲーム側の補正は同ファイル冒頭へのこの1行だけ。既存の他5ファイル・別作業・未追跡出力は保持した。
+- 開始・終了時の共通HEADは `012a4d6beebd91e3875c4081e8b6a0404811b2ff`、ブランチ `codex/mad-alternate`。本書と元の候補の未コミット変更を維持。この作業で実リポジトリのcommit／push・DLL配置は行っていない。
+- 補正後の実Releaseビルドは `-p:CopyToAmongUs=false -p:ShellPlatform=Windows --no-incremental` でエラー0件（警告20件）。成果物は `../../bot-build-recovery-20261219/build/` に置き、ゲームへコピーしていない。
+- BOTと同じ条件で選んだ回帰テスト7プロジェクトは全件成功：Eliminator.Localization、Hamo44004.Display、Hamo44004.Localization、ReportedRoles.Runtime、RoleButtonLabel、RoleDisplay、Stability.Runtime。`../../bot-build-recovery-20261219/game-tests.json` と個別ログに記録。ゲーム内の過去表示・ダミー・移動停止は未確認。
+- BOT側は `../../nightly-repair-command-20261125/` の新規 `role_imports.py`・`test_role_imports.py`、変更 `implementation_worker.py`・`application_recovery.py`・`discord_bridge.py`・README。PetActionManager／RoleAbilityContext／IUsePhantomButtonの実際の宣言を確認し、新役職の完全な新規ソースに不足するusingを候補DM前に補う。コメント・文字列・完全修飾名・別名・同名のローカル型は対象外。既存ファイルの部分編集は変更しない。全コンパイルエラーの汎用自動修正を実装したわけではない。
+- ビルド前の停止からも、反映済み候補を再適用せず検証へ戻れるようにした。元の承認差分を一時インデックスで再現し、既知APIのusing補正だけを適用した内容と完全一致することを確認する。他のゲーム処理変更・任意namespaceは拒否。元の承認だけでは実行せず、補正後の全ファイル内容・HEAD・インデックス・remoteを新しい一覧と本人の追加確認へ束縛する。
+- 検証は候補生成24件、既存再開・新規補正18ケース、補正DM1件が成功（否認ケースのテストが拒否タイミングを誤っていたため期待を修正し、そのケースを再確認）。`candidate-tests.log`・`resume-tests.log`・`approval-tests.log`・`correction-dm-test.log` は `../../bot-build-recovery-20261219/`。一時Git・偽DLLでのテスト以外にGit保存はしていない。
+- 実際の作業コピーについても、元の承認内容との差がTimeWatcherの既知using1行だけであること、追加確認付きの再開対象になれることを検査した。新受付31424、`listener-managed-20261219-115441-446883.stdout.log` の準備完了を確認。`../../bot-build-recovery-20261219/restart.log` を参照。
+- 次は本人のDMへ「ビルド停止の補正内容」を通知し、「検証を再開して配置・push」「今はしない」を提示する。送信ヘルパーは `../../bot-build-recovery-20261219/send_build_choice.py`、送信結果は `build-choice-delivery.json`。本人が新しい一覧を確認するまで再開しない。確認一覧を変えないため、この通知後は本書も編集しない。
+
+### TOH-ShellBOT：資料不足時の自動追加調査（2026-12-19 11時台）
+
+- 対象は受付1583664779141320866／スレッド1583376953090637898のタイムウォッチャー依頼と、`/実装`・`/修正` の共通調査経路。開始時の共通HEADは `012a4d6beebd91e3875c4081e8b6a0404811b2ff`、`codex/mad-alternate`。既存変更は本書31行と未追跡 `Claude outputs/` のみ。チャージキラーは既に前回の保存HEADから進んでいるため、旧停止記録の再開操作を繰り返さない。
+- 原因：候補生成3回・追加資料2往復で打ち切り。空の `Modules/Fakedeadbodyplacer.cs` に0文字を渡しても不在を明示せず、別ファイルの宣言も検索しなかった。新しい要求が古い補足資料に押され、登録例や共通APIの資料も不足していた。実ファイルの `Customnetobject.cs` は24,455文字で、旧24,000文字の境界により小さな抜粋となり、同じクラスのメソッドを繰り返し要求していた。
+- BOT変更は `../../nightly-repair-command-20261125/` 内。新規 `source_investigation.py`・`test_source_investigation.py`、変更 `implementation_worker.py`・`implementation_scope.py`・`repair_worker.py`・両workerの既存テスト・`README-ja.md`。許可されたゲームソースのカタログ内で宣言を横断検索し、参照しかない場合は実際の定義を優先する。空／存在しないシンボルはフィードバックし、空のプレースホルダーは資料候補から除外する。新しい要求と宣言を優先し、大きなファイルでも後から求めたメソッドを先に含める。
+- 候補生成は最大7回（追加資料6往復）、早期の `source_context_missing` でも選択された同じAIで資料選択を最大2回やり直す。キャンセル・既存CLIのタイムアウトを維持し、無限に続行しない。モデルへのツール提供・任意パス・ファイル操作・実行権限は追加していない。従来の秘密情報検査・差分の変更前ブロック照合・本人承認を維持する。
+- 初期資料にRoleBase・設定API・現在の最新役職の登録位置を含め、依頼文からダミー表示・ペット・移動停止の既存宣言も選ぶ。登録例／切り詰めは抜粋と明記。全文は28,000文字まで、それ以上の抜粋は24,000文字、実装用補足は最大128,000文字かつ全ソース192,000文字以内。実際の仕様不足は従来のスレッド質問・回答監視へ回す。
+- 調査記録は各候補ラウンドの `source-context-manifest.json`、実装の `decision-metadata.json`。依頼やソース本文を入れず、ファイル名・文字数・抜粋・不在／定義先・正規化した制御状態だけを残す。モデルの自由文や資格情報は記録しない。
+- 検証：BOT全体233件成功（全体試験開始後の最終補正については、資料取得・両workerの76件を別途実行して全件成功）。記録は `../../bot-source-investigation-20261219/full-tests.log`・`context-tests.log`。候補だけ作り作業コピーを変えないこと、元のAIを維持すること、3回目以降の追加調査、空ファイル／宣言の別ファイル検索、最新要求の優先、上限・キャンセル・不正パス拒否を検証。
+- 実依頼の再調査：初回は7回でも資料要求が続いて失敗。共通APIと初期資料・全文境界の補正後、2回目は抜粋の説明文を加えた分だけ上限を超える既存の計算ミスで `SOURCE_CONTEXT_LIMIT` に停止した。説明文込みで192,000文字を超えないよう補正し、境界の回帰テストも追加した。途中の失敗DMは2件送られたため、古い通知と最新候補を区別する。
+- **最終結果（11:30 JST）：同じ保存済みClaude依頼が3回の候補生成で `candidate` となり、差分の適用可否を確認し、承認ボタン付きDMの送信成功を確認した。** privateのジョブ末尾は `automatic-source-retry-20261219-112714`。旧失敗結果と送信マーカーは各再調査ジョブに保存し、古い承認は使い回していない。実行ヘルパーと状態記録は `../../bot-source-investigation-20261219/retry_saved_request.py`・`timewatcher-retry-v3.json`・同ログ。候補は通常の所有者レビュー待ちで、ここでは反映・ゲームのビルド・実機確認をしていない。
+- 稼働：最終受付31940、`listener-managed-20261219-112957-808042.stdout.log` の `UPDATED_BOT_READY` 相当の準備完了とstderr空を確認。再起動記録は `../../bot-source-investigation-20261219/restart-catalog.log`。開始前からの `QUESTION_WATCH_CHECK_FAILED` が別途反復しているため、質問への実回答を受けて再開する通信経路は今回の確認済み範囲に含めない。必要時は既存質問のどの記録で失敗しているかを別途調べる。
+- この作業でゲーム側のコード・DLL・実リポジトリのcommit／pushは操作していない。共通HEADは引き続き `012a4d6`。次は本人が最新の候補DMをレビューする。通常の承認後の反映処理と、ゲーム内の動作確認は別段階。
+
+### TOH-ShellBOT：チャージキラーのテスト停止を修正し、検証から再開（2026-12-19 10時台）
+
+- 受付1583534797043531921／スレッド1582731288337457163は、本人の追加承認により既存変更を `88da03b063c3753595c187568696054bc518603b` に保存し、チャージキラー5ファイルを反映、Releaseビルド成功。その後、回帰テスト9番の `TaskPipeline.Audit.Tests` で停止し、DLL配置・候補コミット・pushは未実行。共通HEADはこの保存コミット。既存の保存内容・反映済み役は維持した。
+- 原因：前のExperiencer修正時に更新した `Hamo43502.Logic.Tests` とは別に、同クラスをリンクする `TaskPipeline.Audit.Tests` のスタブが古かった。Patches/PetActionManager、CanTaskのvirtual、AfterMeetingRole等が不足し、コンパイル不可。テストの初期化にもペットでのタスクモード準備が必要だった。`tests/TaskPipeline.Audit.Tests/Stubs.cs`・`Program.cs` のみ補正し、9件成功。ゲームの役職コードは変更していない。
+- エラー表示の原因：`command()` が `test-9` から `TEST-9_FAILED` を作り、上位の形式検査（英数字・アンダースコアのみ）で不明エラー扱いになっていた。`TEST_9_FAILED` / `TEST_9_TIMEOUT` のように正規化する。実行中・完了済みのテストプロジェクトも記録し、DMへ確認中のテスト名を表示する。
+- 再開の実装：`../../nightly-repair-command-20261125/approved_application.py`、`application_recovery.py`、`discord_bridge.py`、新規 `test_application_resume.py`、同README。本人DMに「検証を再開して配置・push」「今はしない」を出す。新しい一覧と追加承認に検証補正も含め、反映済み候補は保存HEAD＋元の承認差分から一時インデックスで導いた内容と完全一致することを確認する。候補以外の製品ソース変更は拒否。保存コミットの作り直し・候補の再適用・resetはせず、ビルド・回帰テストから再開し、成功後に配置・候補と検証補正のコミット・通常pushへ進む。
+- 実データの照合でも、反映済み5ファイルが元承認と一致し、追加変更が上記の検証用2ファイルのみであることを確認した。docsの作業メモは再開後の候補コミットへ含めない。
+- 検証：新しい再開ロジック8件・新UI2件、既存適用／承認／受付／旧続行を含む48件成功。実際に選ばれる回帰テスト10プロジェクトを、反映済みソース＋テスト補正で全件実行して成功（`../../bot-recovery-choice-20261219/pending-validation-summary.log`、個別は同 `pending-validation/`）。テストのスキップや判定緩和はしていない。`resume-tests.log`・`resume-ui-tests.log`・`resume-regression-tests.log` にBot側の結果を記録。
+- 稼働：進行中の承認処理0件を確認して受付だけ再起動。新受付34000、`listener-managed-20261219-104346-328011.stdout.log` の準備完了を確認。保存コミット88da03b・反映済み役・未追跡の別出力は保持している。
+- この対応中の実Shellでのcommit・push・DLL配置は未実施。検証用2ファイルを含む新しい確認DMで本人が追加承認するまで再開しない。再起動・DM再送結果は `../../bot-recovery-choice-20261219/validation-choice-delivery.json` と再起動ログを参照。確認一覧を変えないため、再送後はこの正本も編集しない。
+
 ### TOH-ShellBOT：続行後の開発ブランチ不一致を修正（2026-12-19）
 
 - 本人がチャージキラーの保存・続行ボタンを押したが、受付 `1583534797043531921`／スレッド `1582731288337457163` は `LOCAL_REMOTE_NOT_SYNCHRONIZED` で全段階未実行。保存コミットも作られていない。
@@ -1386,5 +1423,45 @@ Git履歴はローカルオブジェクトで比較し、差分の重複は実�
 - 記録日時：2026-12-19T02:52:43.539475+09:00。
 - 反映 False / Releaseビルド False / 回帰テスト False / DLL配置 False / commit `なし` / 通常push False。
 - 対象ファイル：反映前に停止。
+- 本人が追加承認した既存変更の保存コミット：`なし`。
+- 実ゲームの動作は未確認。未完了時は候補・実行記録を照合してから再開し、変更のリセットや再適用をしない。この追記は未コミット。
+
+
+### TOH-ShellBOT 承認後の自動処理
+
+- 受付ID `1583534797043531921`、結果 `stopped`、停止理由 `APPLICATION_CHECK_FAILED`。
+- 記録日時：2026-12-19T10:24:43.672491+09:00。
+- 反映 True / Releaseビルド True / 回帰テスト False / DLL配置 False / commit `なし` / 通常push False。
+- 対象ファイル：Modules/RoleSettingsReadings.cs, Patches/GameOptions/RoleSettingsDisplay.cs, Resources/string.csv, Roles/Core/CustomRoleManager.cs, Roles/Impostor/ChargeKiller.cs。
+- 本人が追加承認した既存変更の保存コミット：`88da03b063c3753595c187568696054bc518603b`。
+- 実ゲームの動作は未確認。未完了時は候補・実行記録を照合してから再開し、変更のリセットや再適用をしない。この追記は未コミット。
+
+
+### TOH-ShellBOT 承認後の自動処理
+
+- 受付ID `1583534797043531921`、結果 `complete`、停止理由 `APPLICATION_CHECK_FAILED`。
+- 記録日時：2026-12-19T10:56:14.109492+09:00。
+- 反映 True / Releaseビルド True / 回帰テスト True / DLL配置 True / commit `012a4d6beebd91e3875c4081e8b6a0404811b2ff` / 通常push True。
+- 対象ファイル：Modules/RoleSettingsReadings.cs, Patches/GameOptions/RoleSettingsDisplay.cs, Resources/string.csv, Roles/Core/CustomRoleManager.cs, Roles/Impostor/ChargeKiller.cs, tests/TaskPipeline.Audit.Tests/Program.cs, tests/TaskPipeline.Audit.Tests/Stubs.cs。
+- 本人が追加承認した既存変更の保存コミット：`88da03b063c3753595c187568696054bc518603b`。
+- 実ゲームの動作は未確認。未完了時は候補・実行記録を照合してから再開し、変更のリセットや再適用をしない。この追記は未コミット。
+
+
+### TOH-ShellBOT 承認後の自動処理
+
+- 受付ID `1583664779141320866`、結果 `stopped`、停止理由 `BUILD_FAILED`。
+- 記録日時：2026-12-19T11:35:26.928430+09:00。
+- 反映 True / Releaseビルド False / 回帰テスト False / DLL配置 False / commit `なし` / 通常push False。
+- 対象ファイル：Modules/GameOptionsSender/PlayerGameOptionsSender.cs, Modules/RoleSettingsReadings.cs, Patches/GameOptions/RoleSettingsDisplay.cs, Resources/string.csv, Roles/Core/CustomRoleManager.cs, Roles/Crewmate/TimeWatcher.cs。
+- 本人が追加承認した既存変更の保存コミット：`なし`。
+- 実ゲームの動作は未確認。未完了時は候補・実行記録を照合してから再開し、変更のリセットや再適用をしない。この追記は未コミット。
+
+
+### TOH-ShellBOT 承認後の自動処理
+
+- 受付ID `1583664779141320866`、結果 `complete`、停止理由 `BUILD_FAILED`。
+- 記録日時：2026-12-19T12:03:48.985738+09:00。
+- 反映 True / Releaseビルド True / 回帰テスト True / DLL配置 True / commit `c38525948a2ccae2feeaef9b593c78f2d2aa2b4a` / 通常push True。
+- 対象ファイル：Modules/GameOptionsSender/PlayerGameOptionsSender.cs, Modules/RoleSettingsReadings.cs, Patches/GameOptions/RoleSettingsDisplay.cs, Resources/string.csv, Roles/Core/CustomRoleManager.cs, Roles/Crewmate/TimeWatcher.cs。
 - 本人が追加承認した既存変更の保存コミット：`なし`。
 - 実ゲームの動作は未確認。未完了時は候補・実行記録を照合してから再開し、変更のリセットや再適用をしない。この追記は未コミット。
