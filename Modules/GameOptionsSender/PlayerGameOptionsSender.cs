@@ -780,6 +780,8 @@ namespace TownOfHost.Modules
                 if (state.CanMove is false) speed = Main.MinSpeed;
                 if (player.GetRoleClass() is TownOfHost.Roles.Impostor.Butcher { IsMovementLocked: true })
                     speed = Main.MinSpeed;
+                if (player.GetRoleClass() is TownOfHost.Roles.Crewmate.TimeWatcher { IsMovementLocked: true })
+                    speed = Main.MinSpeed;
 
                 AURoleOptions.PlayerSpeedMod = Mathf.Clamp(speed, Main.MinSpeed, 10f);
 
