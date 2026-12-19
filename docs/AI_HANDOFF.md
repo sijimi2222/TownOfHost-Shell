@@ -1,8 +1,235 @@
 # TOH-Shell 共通引き継ぎ
 
-更新日 2026-12-14（JST）
+更新日 2026-12-19（JST）
 
 ## 最初に確認すること
+
+### TOH-ShellBOT：続行後の開発ブランチ不一致を修正（2026-12-19）
+
+- 本人がチャージキラーの保存・続行ボタンを押したが、受付 `1583534797043531921`／スレッド `1582731288337457163` は `LOCAL_REMOTE_NOT_SYNCHRONIZED` で全段階未実行。保存コミットも作られていない。
+- 実測：共通HEAD `e2347a06ec25acb8d9e2e60d6cc95d16098c8a0b`、GitHubの `codex/mad-alternate` は `0b3dad8771cbd236212823fdd20c67f23f1ed602`。`HEAD...FETCH_HEAD` は9先行／0遅れで、分岐なし。原因は保存前に完全一致しか認めない判定だった。履歴を合わせるreset・rebase・mergeやpushは実行していない。調査のfetchは履歴情報の取得のみ。
+- 変更：`../../nightly-repair-command-20261125/application_recovery.py`、`approved_application.py`、`discord_bridge.py`、`test_application_recovery.py`、`README-ja.md`。共通 `AGENTS.md` に先行履歴の追加承認範囲も記録した。先行のみの履歴をSHA・件名付きで確認一覧に含め、本人が新たに追加承認した場合だけ既存コミットも通常pushへ含める。GitHub先行・分岐・通知後のremote変更は停止する。旧承認を勝手に使い回さない。反映前停止に対する新しい確認一覧は再発行でき、作業フォルダーと結果DMの記録は追加承認ごとに分ける。
+- 予防確認：新役職追加時に `tests/ReportedRoles.Runtime.Tests` の固定の役職列挙体コピーが古くなって停止することも分かったため、同csprojでビルド時に実ソースから `obj/` 内へ生成する形にした。正本とのハッシュ比較は維持し、Git対象のファイルをテスト中に書き換えない。READMEも更新。ゲーム側の役職・動作コードは今回変更していない。
+- 検証：履歴・再試行を含むBot29件＋履歴のみ1件、既存の適用・承認・受付43件、役職回帰19件成功。履歴のみの場合に空コミットを作らない追加確認結果は `../../bot-recovery-choice-20261219/history-only-tests.log`。ログは同作業フォルダーの `ahead-recovery-tests.log`、`ahead-existing-tests.log`、`actual-enum-tests.log`。実作業コピーでも読み取りだけで51ファイル・先行9コミットを確認した。`git diff --check` 成功。
+- 稼働：03:05に進行中の承認処理0件を確認して受付だけ再起動。新受付22884、`listener-managed-20261219-030523-533874.stdout.log` で準備完了を確認。監視とsijimiBOTは変更していない。
+- 次の確認DMは、9件の履歴も含む新しい一覧になる。本人の続行ボタン待ちであり、実Shellのcommit・push・ビルド・DLL配置はこの対応で行っていない。再起動・確認DM再送の結果は `../../bot-recovery-choice-20261219/ahead-choice-delivery.json` と同フォルダーのログを参照。通知後に一覧を変えてしまわないよう、再送後はこの正本も編集しない。
+
+### TOH-ShellBOT：未コミット変更で停止したときの保存・続行ボタン（2026-12-19）
+
+- ユーザーのチャージキラー承認後の `OTHER_SOURCE_CHANGES` の画像を受け、停止時のDMに保存対象ファイル一覧の添付と「変更をコミットして配置・push」「今はしない」を追加。`/実装` と `/修正` の両方に共通。ビルド失敗後など、すでに候補を反映した処理にはこの保存ボタンを出さない。
+- 新規：`../../nightly-repair-command-20261125/application_recovery.py`、`test_application_recovery.py`。変更：同フォルダーの `approved_application.py`、`discord_bridge.py`、`README-ja.md`、`test_role_idea.py`。共通リポジトリでは `AGENTS.md` に追加承認の範囲を記録し、この引き継ぎを更新した。ゲームの役職・ソース・DLLは今回変更していない。
+- 処理：本人が一覧の現在の内容（ステージ済み含む）を追加承認した場合のみ、その内容を先に保存コミット → 候補を反映 → Releaseビルド・関連回帰テスト → ゲーム終了待ち・DLLのみ配置 → 候補分を別コミット → 既存開発ブランチへ両コミットを通常push。main・タグ・正式公開は対象外。「今はしない」は記録のみでGit・ビルド・配置をしない。
+- 一覧作成は読み取りのみ。追加承認は候補・結果のSHA、本人、DM・通知ID、HEAD、インデックス、変更ファイル・新規ファイルのハッシュに結び付ける。通知後・クリック後に別の編集が入れば停止する。作業ファイルのreset・stash・上書きをしない。一時インデックスで固定した保存内容を実インデックスのロック下で公開し、HEADの比較更新で別コミットを上書きしない。元の保存コミットは後続失敗時にも残す。
+- 二重押し・再起動・第三者・サーバー内・転送した通知は再実行不可。重い再確認より先にDiscordへ応答する。候補が既存変更と衝突する場合は保存コミット前に停止。認証ファイル・秘密情報らしい記述・不明なビルド入力も止める。動画など `Claude outputs/` の補助出力はコミットしない。
+- 古い停止通知は自動送信し直していない。最新の候補DMの「反映を許可」を再度押した場合にだけ、上記条件で反映前停止だったものへ新しい選択肢をDMする。追加ボタンを押さない限り実リポジトリの保存・反映・配置・pushは始めない。
+- 検証：`python -X utf8 -m unittest discover -p 'test_*.py' -q` で **201件すべて成功**（新規25件・既存176件）。実Gitの使い捨てリポジトリで保存→候補の2コミット、staged／untracked／部分ステージ、保留時の無操作、通知後・クリック後・保存中の変更検出、秘密情報・未知入力・異なるremote・候補衝突の停止、ビルド失敗時に旧DLLを維持すること、ゲーム起動中の配置待ち、二重実行の拒否、本人DM限定、先行応答、DM曖昧失敗時の非再送を確認した。全体検査で既存テストのcp932でのJSON読み取りと、既に存在する `/照合` を期待値へ含めていない古いテストを確認したため、実稼働と同じ `-X utf8` で実行し、`test_role_idea.py` の期待値だけ現状の4コマンドへ合わせた（コマンドの権限・種類自体は変更していない）。ログ：`../../bot-recovery-choice-20261219/verified-all-tests.log`。再起動用PowerShellの構文検査、`git diff --check` も成功。
+- 稼働反映：実行中の承認処理0件と受付プロセスの実体を確認し、TOH-ShellBOTの受付だけ再起動。既存の監視23320は維持し、新しい受付30324を起動。`listener-managed-20261219-025039-672013.stdout.log` の `READY /修正 /実装` と `APPROVED_CHANGE_RECOVERY_READY` を確認した。sijimiBOTは操作していない。停止済みの依頼は自動で再実行・DM再送せず、本人が元の候補DMを操作するまで待機。
+- 実Gitは使い捨てのテスト用リポジトリのみで操作。実ShellのHEADは開始時 `e2347a06ec25acb8d9e2e60d6cc95d16098c8a0b`、既存の全未コミット変更を保持。今回の実Shellでのビルド・DLL配置・コミット・pushはしていない。作業用記録は `../../bot-recovery-choice-20261219/`。実際のDiscordボタン押下から配置・pushまでの運用確認は未実施。
+
+### 一斉切断の要約をバグ報告用ログにも残す（2026-12-19・未配置・未コミット）
+
+- 他のホストの部屋で起きた一斉切断も、バグ報告フォーム経由で傾向を比べられるようにした。変更は `Modules/SendTrafficRecorder.cs` のみ。
+  - 記録を出すときに、`BugReportRoundLog.Note` へ名前を含まない要約を4行入れる。
+    - `traffic leave left=N plat=Switch.Switch.Android`（ホスト切断のときは `traffic host_dc reason=…`）
+    - `traffic_2s sent=件数n.バイトB recv=…`（1人目が抜ける前2秒の送受信）
+    - `traffic_sent` / `traffic_recv`（Dataを除いた通信の種類の上位4件。例: `RPC_SnapTo=12`）
+  - BugReportRoundLog の方針どおり、名前・文章・パスは入れない。試合中に記録しているときだけ残る。
+  - 退出者の機種を取るため、OnPlayerLeft の Prefix で `[HarmonyArgument(0)] ClientData` を受け取るようにした。DisconnectInternal の reason も `[HarmonyArgument(0)]` にした。
+- ビルド: Release を `-p:CopyToAmongUs=false` でビルドし、成功（0エラー）。出力は `../traffic-log-20261219/TownOfHost-Shell.dll`（SHA-256 先頭 `f8c923afea4b9159`）。ゲーム内では未確認。2026-12-19 に配置済み。前のDLL（`5450113a…`）は `../traffic-log-20261219/previous-real-TownOfHost-Shell.dll` に退避し、SHA-256 が一致することを確認した。
+- 他のホストの人から集めるには、この変更を入れたバージョンを公開する必要がある（未着手）。
+
+### 一斉切断の通信記録を改良（2026-12-18・未配置・未コミット）
+
+- 変更ファイル: `Modules/SendTrafficRecorder.cs` のみ。ゲームの通信内容は変えず、見るだけ。
+  1. 退出の時刻は `AmongUsClient.OnPlayerLeft` の Prefix（Priority.First）で取る。MODの後始末の送信より前の時刻になる。記録は「1人目が抜けた時刻より前」を中心に出す。1秒ごとの送受信、種類別の件数、大きいもの5件、直前3秒の中身を最大50件（受け取った移動の通知は除く）。
+  2. ホストが受け取ったものも記録する（`InnerNetClient.HandleMessage` の Prefix）。この処理は通信の裏の流れで呼ばれるので、生の番号だけを鍵付きで記録し、名前はログに出すときに調べる。時計は Stopwatch。RPCには送り主（プレイヤー番号と名前）を付ける。退出通知（Tag4）なども記録に残る。
+  3. ホスト自身の切断は `InnerNetClient.DisconnectInternal` の Prefix で記録する。理由が ExitGame・Destroy の普通の終わり方は除く。前の `OnDisconnected` フックは削除した。
+  - 記録は直近10秒、最大12000件。
+- ビルド: Release を `-p:CopyToAmongUs=false` でビルドし、成功（0エラー）。出力は `../traffic-log-20261218/TownOfHost-Shell.dll`（SHA-256 先頭 `5450113a998b0fcc`）。作業コピーごとビルドしたので、Codexの6件の修正（未配置）も含まれる。
+- テスト: この部分の自動テストはない。ゲーム内では未確認。特に、受信記録が通信の裏の流れで問題なく動くかは、実際の部屋で確認が必要。
+- 配置済み（2026-12-18）。ゲームが止まっていることを確認してから、前のDLL（`EB2DF6D2…`）を `../traffic-log-20261218/previous-real-TownOfHost-Shell.dll` に退避し、`5450113a…` を `BepInEx/plugins` にコピーした。SHA-256 が一致することを確認済み。
+
+### 12/17のホスト切断と通信記録の確認（2026-12-18・調査のみ・変更なし）
+
+- 外部の人から届いた `toh-shell-round3.log`: 105.52秒の時点で12人分の接続情報が見つからず、続けて3人の退出（キャラはすでに消えていた）、1秒後に試合終了。一斉切断と同じ症状。この人の詳しいログはない。
+- 12/17の `BepInEx/LogOutput.log`（20:25〜23:00）: 22:41:50 の試合開始（SetRole）直後に、ホスト自身の接続が切れた（`Reliable packet 28680 (size=432) was not ack'd after 7520ms (9 resends)`）。5秒前の 22:41:45 に、YouTube連携の通信が `socket=HostNotFound`（名前解決の失敗）で失敗している。つまりホストPCのネット回線そのものが落ちていた。MODの送信が原因かどうかは、この記録からは言えない。
+- `TrafficDump` は0件だった。理由: ホスト切断時の記録は `AmongUsClient.OnDisconnected` にフックしているが、実際の切断は `InnerNetClient.DisconnectInternal`（`Patches/PlayerJoinAndLeftPatch.cs:~285` のPrefix）を通っていて、OnDisconnected では記録が出ない。直すなら、そのPrefixから `SendTrafficRecorder.Dump("ホスト自身が切断")` を呼ぶ（未実施）。
+- 同時退出（1.5秒以内に3人以上）は12/17にはなく、22:43:00 の2人が最多。
+- 訂正: 12/17 22:41 のホスト切断は、ユーザーによると家のブレイカーが落ちただけ。
+- 自動保存ログ（`%USERPROFILE%/AppData/LocalLow/Innersloth/Among Us/TownOfHost-Shell/Logs/AutoLogs/`、ゲーム終了ごとに1ファイル）が残っていた。`TownOfHost-Shell-v2.3.0-2026-12-17_07.56.07.log` の 19:15:22 に、通信記録の仕組みが初めて動いた（3人が1.5秒以内に抜けた）。
+  - 直前8秒の送信は少なく、1秒あたり2〜51件・数百バイト程度。1人目が抜ける直前の1〜2秒はほぼ送っていない（-2秒は2件）。-1秒の63件・約20KBは、抜けた後の後始末（幽霊化のSetRole、名前、プレイヤー情報）。ホストの大量送信が引き金という説は弱い。
+  - 記録の作りの問題: 「最後の30件」が抜けた後の後始末で埋まり、1人目が抜ける直前の内訳が見えない。
+- 全ての自動保存ログで、2秒以内に3人以上抜けた例を機種付きで集計した。12/15の 20:22（v2.2.8）・20:45・21:08・21:54・22:05・22:29、12/17の19:15。どの例でも Switch の人が最初か最初の方に抜けている（20:22 だけは Steam版の次）。理由は全部 `ExitGame`。直前10秒の出来事（サボタージュ・キル・ファントム・会議など）には共通点がない。v2.2.8 でも起きていた。
+- 推測（未確認）: Switch版が先に落ちるような何かが届いている。ホストが送ったものとは限らず、他のプレイヤーが全員あてに送ったものかもしれない。
+- 次: 記録を直すかどうか、ユーザーの判断待ち。直す案は3つ。(1) 1人目が抜けた瞬間の直前の記録を残す。(2) ホストが受け取った全員あての通信も記録する。(3) ホスト切断時（DisconnectInternal）にも記録を出す。地域選択の件は、ユーザーの再現手順の結果待ち。
+
+### 指定されたバグ報告6件をBOTで取得し修正（2026-12-18・未配置・未コミット）
+
+- 作業元はこの共通リポジトリ、`codex/mad-alternate`、開始HEAD `e2347a06ec25acb8d9e2e60d6cc95d16098c8a0b`。既存のシーズンポイント・Guesser UI・HyperSaw・文書等の変更を保持した。Downloadsの旧本体は編集していない。
+- ユーザーが「コマンドは実行していないのでBOTで読む」と指定した6件（1583008931264077976 / 1582767813146312804 / 1582720858055647312 / 1582699381117681805 / 1582404461006032976 / 1582335237978066974）を、既存TOH-ShellBOTの認証・閲覧権限でDiscord RESTから読み取り専用で取得できた。**下の旧調査の「6件は手元になく `/修正` かブラウザログインが必要」という制約は解消済み。** コマンド代行・キュー登録・投稿・DM・外部AIへの送信はしていない。秘密情報は出力・Git保存していない。
+- 修正：エクスペリンサーはペットでタスク／キル切り替え（タスク配布は一度だけ・重複加点防止・説明追加）。ナイスハーミットはホストのエンジニア／ベント許可を修正。オボルスは勝利名・優先度を自分のものにする。バンカーは自爆死亡の誤加点を防ぎ、死亡減点を勝利判定前に一度だけ適用。ミューターはクルーを含めて勝利優先度で判定。列車は走行中の乗員位置にも床・壁・有限座標を検査し、不正な着地候補を排除、死亡・役職破棄時に片付ける。
+- 変更：`Roles/Impostor/Experiencer.cs`、`Roles/Crewmate/NiceHermit.cs`、`Roles/Neutral/Banker.cs`・`Muter.cs`・`Obolus.cs`・`TrainDriver.cs`、`main.cs`（CustomWinner.Obolus追加のみ）、`Resources/string.csv`（対象説明1行・表示2行のみ）、`tests/Hamo43502.Logic.Tests/Program.cs`・`Stubs.cs`、新規 `tests/ReportedRoles.Runtime.Tests/`、[詳細記録](BUGFIX-SIX-THREADS-20261218-ja.md)。CSVとこの引き継ぎは他作業の既存変更を含むので、今後Gitするときは丸ごと今回分だと思わないこと。
+- 検証：Experiencer実ソースの既存25＋追加5＝30件、新しい他5役職＋勝利判定の実ソース19件、Stability.Runtime252件、計301件成功。新しい19件を修正前ソースで実行すると14件失敗し、修正版では全件成功。`git diff --check` 成功。
+- 別の `Hamo440.Regression.Tests` は未変更のNiceHackerと古いテスト用スタブの引数・SetVision不整合でコンパイル不可。このテスト群は未成功として記録し、対象外のスタブは変更していない。
+- 最終Releaseビルドは `-p:CopyToAmongUs=false --no-restore`、出力 `../../bugfix-six-20261217/build`、0エラー。ログは同作業用フォルダーの `build-final.log`。DLLは他作業の既存変更も含むため、ゲームには配置していない。コミット・push・公開・ゲーム起動もしていない。
+- 未確認：実機のタスク配布・ペット／ベント・勝利画面・複数端末同期。列車の全員切断はログがなく直接原因未確定で、今回直した場外追従との因果関係も未確認。ナイスハーミットの添付ログは開始・終了の2行のみ。次は配置の指示があればゲーム終了と配置先を確認して最新DLLのみを配置し、詳細記録の実機確認項目を試す。地域選択の別スレッド1583126489468113027は今回対象外。
+
+### バグ報告スレッド7件の修正依頼（2026-12-17・調査中・コード変更なし）
+
+- この節は先行調査の履歴。後から指定された6件の取得・修正結果は上の2026-12-18の節を優先する。
+- ユーザーからDiscordスレッドID 7件（1583126489468113027 / 1583008931264077976 / 1582767813146312804 / 1582720858055647312 / 1582699381117681805 / 1582404461006032976 / 1582335237978066974）。
+- 取得方法：TOH-ShellBOTの `discord_bridge.py --nightly-root ../dm-approval-required-20261024 list|read <id>`（読み取りのみ。トークンは見ていない）。受付（manual-slash）にあるのは 1583126489468113027 だけで、残り6件は `/修正` が使われておらず本文が手元に無い。内蔵ブラウザのDiscordは未ログイン（ログイン画面で停止、パスワードは扱っていない）。
+- 1583126489468113027「地域選択画面に関するバグ」（v2.3.0・ゲーム内報告・本人）：オンラインで部屋を探す画面で北米/欧州/アジアを選ぶ地域選択のバーが異常に小さい。ログ・画像なし。
+- 調査メモ：地域選択を触っているのは `Patches/EnterCodeManagerPatch.cs`（コード入力画面用に `ServerDropdown` を `FindObjectsOfTypeAll` で拾って複製し、0.4倍で配置）、`Patches/SeasideCodeEntryView.cs`（その複製と選択肢ボタンを毎フレーム拡縮・並べ替え）、`Patches/ClientPatch.cs`（部屋作成画面のドロップダウン位置）。`Patches/FindAGameManagerPatch.cs` は地域選択に触れていない。どの画面のどのバーか・画像が無いと原因を確定できないため未修正。
+- 次：本人に「どの画面か（オンライン→部屋を探す／コードで参加／部屋を作る）」と画面写真を確認。残り6件はスレッドで `/修正` を使ってもらうか、内蔵ブラウザでDiscordにログインしてもらって読む。
+
+### TOH-ShellBOT /修正の無応答・ログイン時の自動起動（2026-12-17）
+
+- 本人の地域選択バグ報告スレッドで23:29の `/修正` が無応答。ユーザーは「BOTの応答を直す」を選択したため、ゲーム側の地域選択処理は変更していない。
+- 調査時のWindows最終起動は23:22:05。Botの記録PID18740は存在せず、該当リスナーも未起動。旧ログは12/14 09:29まで。今回の操作時には受信プロセスが無かった。古いBotがいつ・なぜ止まったかの断定はしていない。
+- `../../nightly-repair-command-20261125/Start-TOH-ShellBOT.ps1` の既存の停止マーカー・ロック確認を通して復旧。23:32:11の `listener-recovery-20261217-233211.stdout.log` に `READY /修正 /実装`、質問投稿権限True、`QUESTION_WATCH_READY`。stderr空。
+- 再発対策：同Botフォルダーに `supervise_bot.py`、`Enable-AutoStart.ps1`、`test_supervisor.py` を追加し、`Start-TOH-ShellBOT.ps1` と `README-ja.md` を更新。現在ユーザーのStartupへ `TOH-ShellBOT.lnk` を設置し、既存Pythonのpythonwで隠し起動。sijimiBOTや従来の無効化済み夜間修正タスクには手を入れていない。
+- 監視はリスナーのファイルロックを確認して既存プロセスを採用。終了時に5秒～最大5分の待機で再起動。監視自体もロックで二重起動を防ぐ。本人の `manual-slash/stop` は自動解除せず、受付と監視を停止する。過去ログ・受付データ・秘密情報・AIの権限・承認方式は維持。新しい起動分だけ `listener-managed-日時.*.log` を作る。
+- テスト：新規監視7件＋既存のコマンド受付・Discord bridge31件＝38件成功。実際のダミー子プロセス異常終了→再起動も確認（Discordは代替処理）。PowerShell2本の構文検査成功。監視は稼働中Botを二重起動せず採用できた。
+- 最終確認：Bot21768、監視14032（最新は実プロセスと各pidファイル）。両ロック保持・停止マーカーなし、Startupの参照先/引数/作業フォルダー一致。`TOH-Shell Nightly Repair` はDisabled。以前からの `QUESTION_WATCH_CHECK_FAILED` は残っており、個別原因は別件として未調査。
+- 元ランチャーの保存先は `../../bot-recovery-20261217/Start-TOH-ShellBOT.before.ps1`。運用・停止・自動起動解除はBotのREADMEに記録。PCがOFF中・ログイン前には動かない。
+- 次：本人が同じ報告スレッドで `/修正` を再試行。過去の失敗操作は自動再送していない。本人による実コマンド成功とWindows再起動後の実確認は未実施。ゲームソース・DLL・Git操作は変更なし。共通HEADは `e2347a06ec25acb8d9e2e60d6cc95d16098c8a0b`、既存のシーズンポイント等の未コミット変更を保持。
+
+### シーズンポイント：ホストの「/cmd おみくじ」「/cmd カード」が反応しない（2026-12-17・調査中・未配置）
+
+- 本番ログ（16:34）では「Command Canceled」だけで、シーズンポイントの受付は返事をしていない。この取り消しは `ChatCommands.Prefix` の switch の default（知らないコマンド）から出ているので、文字は `/cmd` と半角スペースで届いており、`SeasonPointsChatPatch` が「自分のコマンドではない」として素通しした形。保存された設定（`TOHhm_DATA/SaveData/Options_TOHhmv4.json` の SingleOptions `1400185`）は 1（オン、16:34:17 保存）。ユーザーの入力は半角スペースだった（最初に疑った全角スペースは外れ）。原因は未特定。
+- 変更：`SeasonPointsStore.ParseCommand`（全角スペース・全角「／ｃｍｄ」・半角カナ・スペースなし・`/おみくじ` のような /cmd なしも受ける。テスト1件追加で計10件成功）。`SeasonPoints.TryHandle` に、コマンドらしい文字なのに受け付けなかった時だけ、タグ `SeasonPoints` で「受け付けず: 設定/値/ホスト/送り主/読み取り/文字（ASCII以外は U+XXXX）」を出す記録を追加。受け付けた時は「シーズンポイントのコマンド: 〇〇」。
+- ビルド `../season-points-20261217/Release/build`（`94A5954F…`）・`Debug/build`（`631DEE96…`）0エラー。SeasonPoints 10・Convenience43505 36・Stability.Runtime 252 成功。ゲーム起動中のため未配置。
+- ユーザー「閉じたら配置して」：ゲーム終了を待って本番に `94A5954F…` を配置、SHA-256一致。前の `BC55DBB5…` は `../season-points-20261217/previous-real-TownOfHost-Shell.dll`。
+- 2026-12-17 16:49 再試行：ログに `SeasonPoints` の記録（受け付けず／コマンド）が1行も無く、`ChatCommands.Prefix` の「Command Canceled」だけ。配置DLLに新コードが入っていることは確認済み。→ `ChatController.SendChat` に別に付けた `SeasonPointsChatPatch`（Priority.First）が呼ばれていない。理由は未特定（同じ形の `RoleWinStatsChatPatch` の `/stats` も同じく動いていない可能性あり。未確認）。
+- 対応：`SeasonPointsChatPatch` を削除し、`Patches/ChatCommandPatch.cs` の `ChatCommands.Prefix` 内（ShellAI の後、UserRoles2026 の前）でホストなら `SeasonPoints.TryHandle(text, LocalPlayer)` を呼ぶ形にした（要望 `/cmd req` などと同じ経路）。ビルド `../season-points-20261217b/Release/build`（`EB2DF6D2…`）・`Debug/build`（`C494E162…`）0エラー、SeasonPoints 10・Convenience43505 36・Stability.Runtime 252・Guesser.RoleNames 38 成功。未配置。
+- ユーザー「配置して起動」：本番に `EB2DF6D2…` を配置しSHA-256一致、Steamから起動。前の `94A5954F…` は `../season-points-20261217b/previous-real-TownOfHost-Shell.dll`。
+- **ユーザー確認：`EB2DF6D2…` でホストの `/cmd おみくじ`・`/cmd カード` が反応した（解決）。** ほかの人のコマンド・ロビーの順位の印・ファイル書き出しは未確認。
+- 補足：記録はホストごとのPCに別々に残る（ホストAとBの試合は合算されない）。合算するかは未決定。
+- （以下は解決前の記録）- 次：配置してもう一度打ってもらい、ログに「受け付けず」が出るか（理由が分かる）、何も出ないか（`SeasonPointsChatPatch` 自体が呼ばれていない）を見て直す。
+
+### シーズンポイント：ゲーム側の出力とCodexの取り込みのつなぎ確認（2026-12-17）
+
+- Codexの試し用データは仕様書から作ったものだったので、ゲーム側の `SeasonPointsStore` で本物と同じ形のファイルを作り（11月→12月の月替わり、おみくじの保留、同日の連続、廃村、PuIdの人、非公開化を含む）、`tools/season-points/season_points.py --demo` に通した。結果 OK（5ファイル、公開3人）。
+- 公開用の出力に `fc:`・`puid:`・フレンドコード・非公開の人の名前は無し。非公開の人は過去シーズン（2026-11）からも消え、今月の3位は空いたまま（繰り上げ無し）。役職の日本語名も変換された。
+- 作業用の生成物はスクラッチ（リポジトリ外）だけ。リポジトリ・サイト・Codexの保存先には何も書いていない。
+
+### シーズンポイントの外側：保存・バックアップ・Wiki（2026-12-17・未コミット・未公開）
+
+- ユーザー依頼：仕様書 v0.2 を正本として、ホスト SeasonData の読取・非公開保存・バックアップ、公開用データの生成、Wiki の今月ランキング／過去月／公開IDごとの個人ページ、日本語役職名、架空データでの確認を担当。ゲーム側 `Modules/SeasonPoints*.cs` は変更禁止。
+- 共通開発元はこのリポジトリ、ブランチ `codex/mad-alternate`、HEAD `e2347a06ec25acb8d9e2e60d6cc95d16098c8a0b` のまま。開始時からゲーム側のシーズン機能・ゲッサー画面・ハイパーソー・送信記録等の未コミット変更あり。既存変更は保持。新規の `tools/season-points/`、`docs/SEASON_POINTS_EXTERNAL-ja.md` とこの記録が本体側での今回の変更。
+- 新規ツール：`tools/season-points/season_points.py`、`make_demo.py`、`Update-SeasonWiki.ps1`、`test_season_points.py`、`.gitignore`。入力には書き込まない。UTF-8・schemaVersion 1・日付・順位・個人ID等を検査し、更新中の入力は再読込、書きかけJSONLは停止。私有保存先の `current/` と `backups/<内容SHA-256>/` に原文保存、同内容を重複保存せず既存バックアップも照合。管理マーカーなしの出力やパスの重なり・リンクを拒否。二重実行ロックあり。自動送信・常駐監視・世代削除はしない。
+- 公開用は明示的な許可項目だけで作り、`key` とその識別部分を渡さない。`hidden:true` の人は現在・過去・個人ページ・検索から除外。元順位を繰り上げず、同点・0点を保持。新しい非公開イベントも確認し、公開イベントだけで hidden を解除しない。イベントは非公開保管のみで、Wikiに生ログを出したりポイントを再集計したりしない。古い公開プロフィール等はサイト再生成時に除去する。
+- Wikiは既存の `../../toh-shell-website/`（ローカル専用、別ディレクトリ）を拡張。`src/season-points.mjs`、`assets/season-points.css`、`tests/season-points.test.mjs`、`START-SEASON-POINTS.cmd`、`docs/SEASON-POINTS-ja.md` を追加。`src/site.mjs`、`scripts/build.mjs`、`scripts/serve.mjs`、`scripts/inspect-output.mjs`、`tests/site.test.mjs`、`tests/publication.test.mjs`、`README.md` を更新。既存の公開保留条件・セキュリティヘッダー・許可ファイル検査は維持。
+- 画面：`/season-points`、`/season-YYYY-MM`、`/player-<publicId>`。今月は日本時間05:00で切替。入力が古い月なら当月の成績として扱わず、締め前は「未締め」。名前が同じ人も publicId ごとに別ページ。熟練度は `Resources/string.csv` のヘッダー `11` の日本語名を使い、内部の role 値は変えない。辞書にない役職は未登録と明示する。
+- 入力形式・仕様書は変更していない。ゲーム実装の `season_end` は全体の合図で個人の key/publicId がなく、仕様書7章の「すべての行に」と記述差がある。取り込み側はこの合図を非公開保存するだけ。詳しくは [外側の手順](SEASON_POINTS_EXTERNAL-ja.md)。
+- 実ホストの標準 SeasonData フォルダーは未作成だった。架空入力を `../../season-points-private-20261216/demo-source/SeasonData/`、保存・バックアップを `../../season-points-private-20261216/demo-store/` に作成。実データ用には空の `../../season-points-private-20261216/host-store/backups/` と保存先の `.gitignore` を準備済み。サイトの `content/season-points/` に公開用だけを生成、すべてのシーズン画面に「試し用データ」。同名2人・同点・非公開の上位者・0点・過去の公開者の非公開化を含む。実データと混ぜない。
+- テスト：Python 16件成功（バックアップ原文一致・重複抑制・破損検出・入力不変・公開範囲・過去分の非公開・書きかけログ・二重実行・朝5時等）。サイトは追加11件を含む182件成功。更新用PowerShellを架空データで実行し、取り込み→Wiki生成の完了を確認。最終生成物28ファイルの出力検査成功。ログはサイトの `audit/season-points-tests-20261217.txt`、`audit/season-points-build-20261217.json`。
+- 実ブラウザ：PC 1440×1000 とスマホ390×844でランキング表示、個人ページ、日本語役職名、過去月リンクを確認。横はみ出しなし（1440に対しscrollWidth1425、390に対し375）、確認ページのコンソールエラーなし。最初の接続失敗はプレビュー用サーバーの実行環境を直して解消。検証用サーバーは作業終了時に停止する。
+- 保護対象のSHA-256は開始時と同一：`Modules/SeasonPoints.cs` は `331BD83A…`、`Modules/SeasonPointsStore.cs` は `987E6455…`、仕様書は `C7CC4E5A…`。ゲームのビルド・DLL配置、Git追加・コミット・push・公開・端末操作はしていない。
+- 次：実際のゲーム保存データができたら、プレビューを停止し `Update-SeasonWiki.ps1 -PrivateStore ../../season-points-private-20261216/host-store`（実データに `-Demo` は付けない）で更新、プレビューを再起動して確認。正確な手順とエラー時の扱いは [外側の手順](SEASON_POINTS_EXTERNAL-ja.md)。非公開設定の反映は次の成功した取り込み・再生成時。バックアップは同じPC内の私有コピーで、暗号化・別媒体保存・将来の配信キャッシュ削除は別途の検討が必要。
+
+### シーズンポイントのゲーム側を実装（2026-12-16・未コミット・未配置・実機未確認）
+
+- ユーザーの追加決定：勝ち +15・負け -5（合計は0未満にならない、廃村±0、参加+5は無し）。ロビーで今月の上位3人の名前の後ろに金・銀・銅の色の「1位」「2位」「3位」（絵文字は使わない、ロビーだけ、非公開の人には付けず繰り上げない、0点には付けない）。
+- 新規 `Modules/SeasonPointsStore.cs`（計算と保存。ゲームに依存しない。数字は先頭の定数）、`Modules/SeasonPoints.cs`（ゲームとのつなぎ：試合終了の記録・`/cmd カード|おみくじ|ランキング|非公開|公開`（英字 card/omikuji/ranking/rank/rankhide/rankshow）・ロビーの順位の印）。
+- つなぎ込み：`Patches/OutroPatch.cs`（RoleWinStats の次で `SeasonPoints.OnGameEnd()`）、`Patches/ChatCommandPatch.cs`（`OnReceiveChat` の RoleWinStats の次で `TryHandle`）、ホスト自身のコマンドは `SeasonPointsChatPatch`（ChatController.SendChat の Prefix）、`Modules/Moderator.cs`（開始前に `SeasonPoints.StripForGame()`）、`Modules/Utils/Utils.cs`（ホスト自身の名前に `SuffixForLocalHost()`）、`Modules/MvpLobbyMark.cs`（前回MVPの名前比較で順位の印を除く）、`Modules/OptionHolder.cs`（新しい設定 `1_400_185`「シーズンポイントを記録する」、既定オフ）。
+- 書き出し先は `Application.persistentDataPath/TownOfHost-Shell/SeasonData/`。人の見分けはフレンドコード→PuId。最後までいて、どちらかが読める人だけ記録。通常モードのみ。
+- `docs/SEASON_POINTS_SPEC.md` を v0.2 に更新（ポイント表、★は3・10・25・50・100回、`omikuji.pendingPoints`、`matchId` の形、`seasons` ファイルの形（keyなし）、英字コマンド）。Codex にはこの文書を渡す。
+- ビルド `../season-points-20261216/Release/build`（`BC55DBB5…`）・`Debug/build`（`9251EA6E…`）0エラー。新しいテスト `tests/SeasonPoints.Tests` 9件成功（勝敗と0止まり、来場と連続・節目、朝5時の区切り、★、おみくじの保留、順位と非公開、月替わり、ファイルの形）。既存 Convenience43505 36・Stability.Runtime 252・MadAlternate.Runtime 33・Guesser.RoleNames 38・RoleDisplay 51 成功。
+- 2026-12-17 ユーザー「閉じたら配置して」：ゲーム停止を確認し、本番（Steam）に `Release/build`（`BC55DBB5…`）を配置、SHA-256一致。前の `121B7B90…`（送信記録版）は `../season-points-20261216/previous-real-TownOfHost-Shell.dll`。この版は送信記録・ゲッサー画面・ハイパーソー・暗転修正も含む。
+- 未確認：実機での名前の印（MOD なしの人の見え方、前回MVPの♛と並んだ時）、コマンドの返事、ファイルの書き出し。設定はオフが既定なので、配置後に設定でオンにする必要がある。
+- 未決定：役職の日本語名を外側に渡す方法、記録の消し方。
+
+### シーズンポイント（設計中・2026-12-16・コード未着手）
+
+- ユーザーの決定：シーズンランキング（月ごと）を作る。ポイントは試合の勝敗に加え、熟練度の上昇・常連の節目（○日目）・1日1回のおみくじ（大吉など）でも入る。**ランキングはポイント1本**（実力の順位は作らない）。結果はWikiに載せる。
+- **分担**：ゲーム内（判定・ポイント計算・表示・コマンド・ファイル書き出し）は Claude、書き出したデータの保存先とWiki掲載は Codex。境目は `docs/SEASON_POINTS_SPEC.md`（下書き v0.1）。形を変える時は先にこの文書を直す。
+- 下書きの要点：書き出し先は `%USERPROFILE%/AppData/LocalLow/Innersloth/Among Us/TownOfHost-Shell/SeasonData/`（`players.json`・`events/日付.jsonl`・`seasons/年-月.json`）。人の見分けはフレンドコード、空ならPuId（外へは出さず、SHA-256先頭12文字の `publicId` だけ公開）。`/cmd 非公開` の人はWikiに載せない。1日の区切りは日本時間5時、シーズンは1か月。
+- 保留していた「常連カード」「役職の熟練度」はこの中に入る。
+- 未決定：ポイントの数字、名前の横の印、★の上がり方、役職の日本語名の用意、記録の消し方。
+
+### 保留中の新機能案：常連カード（2026-12-16・ユーザーが「いいね、保留」）
+
+- 試合に関係しない機能として提案。フレンドコードごとに参加回数・連続参加日数・初参加日・よく引いた役職を記録し、入室時に「今日で100試合目」「3日連続」などをお祝い、`/cmd カード` で自分の記録を表示。前試合参加者の記録（PreviousSession）の延長で作れる見込み。
+- 作る前に決めること：何を保存するか、本人が記録を消せるようにするか（ホストPCにフレンドコードと一緒に保存するため）。まだ手を付けていない。
+- 同じく保留（2026-12-16）：**役職の熟練度**。役職ごとの使用回数・勝利数で★が増え、その役職を引いた時に本人にだけ「列車運転士 ★3：通算12回、8勝」と出す（図鑑＝集める、に対して、使い込む機能）。常連カードと同じ記録の置き場所にまとめる想定。
+
+### 一斉切断の調査用の送信記録を追加（2026-12-15 22:3x・未コミット・未配置）
+
+- さらに 22:29:19 に7人の一斉切断（本番の `BepInEx/LogOutput.log`）。この試合（22:25開始）にはスノーボーラーがいないので、スノーボーラー犯人説は消えた。直前10秒は送信過多の警告が連続（約133/10秒、22:05と同じ形）。22:05・22:29の試合には欲張りサンタがいたが、21:08・21:54の試合にはいない。
+- 新規 `Modules/SendTrafficRecorder.cs`：ホストが `SendOrDisconnect` で送ったものを直近8秒ぶん覚える（`Patches/ClientPatch.cs` の `SendOrDisconnectPatch` 先頭から `Record(msg)`、送る内容は変えない）。中身は「RPC名>送り先の持ち主（ダミー(クラス名)/プレイヤー/マップ等）>全員or1人」の形に読む。3人以上が1.5秒以内に抜けた時（`OnPlayerLeft`）とホスト自身の切断時に、タグ `TrafficDump` で 1秒ごとの件数・種類ごとの件数上位20・大きい送信5件・最後1.5秒の送信を順に出す。
+- ビルド `../traffic-log-20261215/Release/build`（`121B7B90…`）・`Debug/build`（`BECF21DC…`）0エラー。テスト Stability.Runtime 252・MadAlternate.Runtime 33・Guesser.RoleNames 38 成功。このビルドには未確認のゲッサー画面・ハイパーソーも入っている。
+- ユーザー「閉じたら配置して」：ゲーム停止を確認し、本番（Steam）に `Release/build`（`121B7B90…`）を配置、SHA-256一致。前の `701E17B8…`（暗転修正版）は `../traffic-log-20261215/previous-real-TownOfHost-Shell.dll`。
+- 未確認：実機で記録が出るか、記録による負荷。
+
+### 一斉切断の続報（2026-12-15 22:06・原因未特定・コード変更なし。前の「MOD外の可能性が高い」は見直し）
+
+- ログ `TownOfHost-Shell-v2.3.0-2026-12-15_22.06.35.log`：一斉切断（全員理由 ExitGame、Switch/PS/iPhone/Android中心、0.1秒以内）が 21:54:57（6人）と 22:05:30（6人）にも発生。20:45:10 にも3人。PSの sorryray#4932 は3回とも含まれる。
+- **新しいDLLに替えてから起き始めた**：v2.2.8 の自動保存ログ（12/14夜〜12/15 20:22、10試合以上・最大16役の部屋）では一斉切断0回。20:24に暗転修正入りの v2.3.0 系DLL（ハイパーソー入り）を配置してからの6試合で3〜4回。ただし役職の組み合わせも今夜は新役職中心に変わっている。
+- 落ちた試合（20:34・21:03・21:47・22:02開始）には4つともスノーボーラーがいた。落ちなかった20:51にはいない、21:15（27分）にはいた。今夜の雪玉の「構えた/投げた」記録はほぼ0（20:41の当たり1回だけ）で、雪玉の見た目（ダミー）が作られた形跡は薄い。21:54:57は列車の発車の0.04秒後だが、往復78msより短いので列車が原因とは言えない。21:08は列車もない。
+- 送信過多の警告は22:05の前（ホストがスノーボーラー）だけ連続（約125/10秒）。21:08・21:54の前には無い。ゲーム本体の Player.log にも切断理由は無い。
+- 次の切り分け案：①スノーボーラーを外して数試合 ②落ちる直前2秒にホストが何を送ったかが分かる記録（送信の種類と量、見た目用ダミーの生成/削除）を足す ③必要なら v2.2.8 DLLに戻して同じ役職で比べる。
+
+### ハイパーソーの本番での見え方（2026-12-15・ユーザーの録画から確認）
+
+- ユーザーの画面録画（エアシップ、ホストがハイパーソー、15人部屋）で、ペットで取り出す → 刃が向いた方へ伸びる・画面が赤くなる・下に「チェーンソー作動中!」→ 刃に触れた人が死ぬ、までホスト視点で動いていた。会議の表示「ペットボタンでチェーンソーを取り出せる」も出ていた。
+- 他の人の画面での見え方、通信量（開始直後に送信過多の警告が最大322）は未確認。録画の確認のため winget で ffmpeg（Gyan.FFmpeg 9.1）を入れた（ユーザー許可済み）。
+
+### 「謎の回線落ち」調査（2026-12-15 21:08・原因はMOD外の可能性が高い・コード変更なし）
+
+- ログ：`%LOCALAPPDATA%Low/Innersloth/Among Us/TownOfHost-Shell/Logs/TownOfHost-Shell-v2.3.0-2026-12-15_21.10.31.log`（本番、エアシップ、ホストはハイパーソー。配置済みの暗転修正入りDLL）。
+- 流れ：21:08:52.96 イビルゲッサーがスノーボーラーをキル → 53.46 スノーボーラーをクルーゴーストへ（最後の通常ログ）→ **約2秒間、ホストに何も届いていない**（ふだん毎秒来る他人のRPCも無い）→ 21:08:55.50〜55.84 に10人が理由 `ExitGame` で0.35秒の間に一斉に抜ける（Switch・PS・iPhone・Android・Steam混在）→ 残りでインポスター勝ちと判定され試合終了。`ERR-010-000-2`（退出者のPlayerControlがnull）と `GetClientId ... null` は一斉退出の後に出た二次的なもの。
+- 抜けた人は10秒ほどで同じ部屋に再参加できている。直前に送信過多の警告は無い（最後は21:04:35、開始直後に最大322）。本体の `Player.log` にも例外や切断理由の記録は無い。
+- 判断：機種もバラバラの10人が同時に抜け、その前2秒間ホストへの受信が止まっていたので、ホスト側の回線か、公式サーバー側の一時的な途切れの可能性が高い。MODの処理が原因という証拠はない（断定はできない）。同じ形が続くなら、起きた時刻と、抜けた側の画面に出た文言を集める。過去のログ（12/7・12/13）に同じ一斉退出は無い。
+
+### MOD導入者のゲッサー画面（2026-12-15・未コミット・未配置・実機未確認）
+
+- 要望：イビル/ナイスゲッサーで、MODを入れている人は会議画面から撃てるようにしたい（EHRのものを参考に）。
+- 新規 `Modules/GuesserMeetingUI.cs`：EHR の `GuessManager` の会議UI（`CreateGuesserButton` / `GuesserOnClick`）を参考に書いた。会議開始時、自分がゲッサー（`CanUseUI`＝ホストの `GuesserMsg` と同じ条件＋NiceGuesser/EvilGuesser）なら、自分以外の札に照準ボタン（`Resources/TOHhm/Label/GuessTarget.png`、スクリプトで描いた128×128）を付ける。押すと `PhoneUI` を複製した画面に、クルー/インポスター/マッド/ニュートラルのタブ、有効な役職（`AllStandardRoles` の付属役職以外で `IsEnable`、＋クルーメイト/インポスター）を40個ずつ、前へ/次へ、閉じるボタン。同じ役職を2回押すと撃つ。
+- 撃つ処理は `/cmd /bt 番号 役職名` をホストは `GuessManager.GuesserMsg` に直接、非ホストは既存の `ChatCommands.RequestCommandProcessingFromHost`（private→internal に変更）で送る。判定・回数制限・エラー表示は今までのチャットコマンドと同じ。役職名は `ChangeNormal2Vanilla` が `GetRoleByInputName` で同じ役職に戻る時はそれ、戻らない時は内部名を送る。
+- リリースノート案 `docs/releases/v2.3.1.md` にEHRを参考にした旨を追記。
+- ビルド `../guesser-ui-20261215/Release/build`（`EA7E7DE4…`）・`Debug/build`（`13B176B7…`）0エラー（ハイパーソーと暗転修正も入っている）。テスト：Guesser.RoleNames 38、Stability.Runtime 252、MadAlternate.Runtime 33、RoleDisplay 51 成功。
+- 未確認（実機）：照準ボタンの位置（札左のレベル表示と重ならないか）、画面の見た目・文字の大きさ、非ホストから撃てるか、会議が結果に進んだ時に閉じるか。
+
+### ホスト追放の直後に暗転する不具合の修正（2026-12-15・未コミット・未配置・実機未確認）
+
+- 報告：「ホストが追放された次のターンに確定で暗転（前からある）」。添付 `toh-shell-round1.log` は本番 18:36〜18:49 の試合（エアシップ、ホスト しじみ がネコカボチャで 18:44:39 に追放）。
+- 原因（ログとコードで確認）：エアシップでは会議終了の4秒後に `Patches/MeetingHudPatch.cs` の `LateAntiBlackoutSetRoleVanilla` が `AntiBlackout.SetRole()` を**投票結果なし**で呼ぶ。`SetRole` は「追放者がホスト、またはホストが死亡」の時だけホスト以外を仮のインポスターに選ぶが、結果なしで、しかも追放の死亡処理（AfterMeetingDeath）より前なのでホストは生存扱い → **追放されるホスト自身が仮のインポスター**になる。ログでも 18:44:43（結果あり）は「守護天使 => Impostor」だったのが、18:44:49（結果なし）で「しじみ => Impostor」に上書きされている。MODなしの人の画面では唯一のインポスターが追放されるため、暗転の条件になる。エアシップ以外は `MeetingVoteManager` の結果ありの呼び出しだけなので起きない見込み。
+- 修正：その呼び出しを `AntiBlackout.SetRole(AntiBlackout.voteresult)` にした（1行＋コメント）。`voteresult` は `MeetingVoteManager` が会議終了時に入れており、ここではまだ残っている。
+- ビルド `../host-exile-blackout-20261215/Release/build`（`701E17B8…`）・`Debug/build`（`BA5AFB0A…`）0エラー（作業コピーにはハイパーソーの未コミット変更も入っている）。テスト：Stability.Runtime 252、MadAlternate.Runtime 33、NextMatchState 11 成功。
+- ユーザー「本番に配置」：配置先は csproj の `<AmongUs>` と同じ Steam の Among Us、ゲーム停止中を確認。`Release/build`（`701E17B8…`、ハイパーソーも入っている）を配置しSHA-256一致。前の `B241D6B8…9E64` は `../host-exile-blackout-20261215/previous-real-TownOfHost-Shell.dll`。起動はしていない。
+- 未確認：実機でエアシップ・ホスト追放後に暗転しないか。別件で、同じ試合中ずっと `Satellite.OnFixedUpdate` の NullReferenceException が出続けていた（約2000回、未調査）。
+
+### 新役職「ハイパーソー」（NoSのハイパーソーを参考・2026-12-15・未コミット・未配置・実機未確認）
+
+- ユーザー「作って」。仕様は動画から：ファントムボタンでチェーンソーを取り出し、歩いた向き（8方向）に刃（名前欄のドット絵、欲張りサンタの `SantaTile` を最大3枚）。刃の線分＋体の半径0.3に入った人（仲間のインポスター以外）を `OnCheckMurder` でキル（防がれた人は1秒あける）。もう一度押すか時間切れで収納、収納でクールダウン。取り出し中は全員に作動音の文字（`SuffixOthers`、設定で切れる）。送信は刃の位置を0.15秒ごと・動いた時だけ、向きが変わった時だけ絵を送り直す。
+- 追加：`Roles/Impostor/HyperSaw.cs`（`HyperSaw`・`SawArt`）、`CustomRoles.HyperSaw = 409`、Role ID 1003100（Option 1003110〜1003117）、色 `#ff7a1a`、出所 `From.NebulaontheShip`、読み「はいぱーそー」、表示順 -17、CSV 14行、README の Nebula クレジットにハイパーソー、新規 `docs/releases/v2.3.1.md`（下書き）。`SantaTile` に `CellWorld` の読み取りを追加。Guesserのテスト用データを作り直した。スクリプト：作業用の `register_hypersaw.py`。
+- ビルド `../hypersaw-20261215/Release/build`（`C8118A4C…`）・`Debug/build`（`D194B9DC…`）0エラー。テスト11種類成功。
+- ユーザー「Test1で試す」：Test1 に Debug 版（`D194B9DC…`）を配置（SHA-256一致、前の `769434033…2626` は `../hypersaw-20261215/previous-Test1-TownOfHost-Shell.dll`）し起動、BepInEx読み込み完了を確認。本番（起動中）は `580957E2…`ではなく前の `B241D6B8…` のまま触っていない。
+- ユーザー指示で操作を変更：**ペットボタンで取り出し・収納**（`PetActionManager`、収納後は「取り出しのクールダウン」(ID+11)が明けるまで取り出せない）、**取り出し中のファントムボタンで振り回し**（刃を45度ずつ8コマ×0.06秒で一回転、その間も触れた人をキル）。ファントムのクールダウンは新設定「振り回しのクールダウン」(ID+18、初期0秒)。翻訳：`HyperSawDrawButton`→`HyperSawSpinButton`（振り回す）、`HyperSawStowButton` 削除、`HyperSawSpinCooldown`・`HyperSawCoolingDown`・`HyperSawReady` 追加。スクリプト：作業用の `update_hypersaw_pet.py`。ビルド `../hypersaw-20261215/Release2/build`（`2281D235…`）・`Debug2/build`（`FAA8C0C0…`）0エラー、テスト5種類成功（直前の版で）。ユーザー「入れ替えて起動」で Test1 を閉じて `Debug2`（`FAA8C0C0…`）を配置（SHA-256一致、前の `D194B9DC…` は `../hypersaw-20261215/previous2-Test1-TownOfHost-Shell.dll`）し起動、読み込み完了を確認。
+- ユーザー「角度も剣士と同じ感じでいい」：刃の向きを5度刻みに、振り回しを剣士・欲張りサンタと同じ140度振り下ろし（6コマ×0.05秒＋0.15秒）に変更。説明文・リリースノートも直した（作業用 `update_hypersaw_swing.py`）。ビルド `../hypersaw-20261215/Release3/build`（`122361BF…`）・`Debug3/build`（`8DC4B589…`）0エラー、テスト5種類成功。ユーザー「1に入れて起動」で Test1 に `Debug3` を配置（SHA-256一致、前の `FAA8C0C0…` は `../hypersaw-20261215/previous3-Test1-TownOfHost-Shell.dll`）し起動、読み込み完了を確認。NoS本家で持っている間に足が遅くなるかは動画から分からず、未確認。設定「取り出している間の速さ」の初期値はユーザー判断で0.8倍のまま。
+- 未確認：刃の見た目と当たりが合っているか、斜め向きの絵の枚数、送信量、作動音の表示。
+
+### NoS「ハイパーソー」（チェーンソーを振り回してキル）の調査（2026-12-15・コード変更なし）
+
+- 意見「欲張りサンタが作れるならNoSのハイパーソーも作れるのでは」。ユーザー「内部のコード見たほうが良い」。
+- 結果：`https://github.com/Dolly1016/Nebula` には役職のソースが無い（Lang.dat・builtIn・README等のみ、LICENSEも無い）。公式Wiki（`https://dolly1016.github.io/NebulaWiki/`、内蔵ブラウザで表示）の役職一覧122件に「ハイパーソー」やチェーンソーの役職は無い（バーサーカーは別物）。内部コードは確認できず。
+- ユーザーが送った動画（めめんともり「Among Us#359 ハイパーソー最高の瞬間！」https://youtu.be/rgt4t6lsN20 、概要欄の役職一覧にハイパーソー。NoSの新しい版の役職とみられる）を内蔵ブラウザで止めて確認：本人の横に大きなチェーンソーが出て、刃がプレイヤーから長く伸びる。刃に触れた人が死ぬ（1回で2キル）。画面右下に「収納（F）」ボタンと残り時間（15）。コメントでは「触れるだけで死ぬ・ただバレる」「音と範囲」。細かい数値・取り出し条件・クールダウンは動画からは不明。作るかはユーザーの返事待ち。
+
+### v2.3.0 を GitHub Releases の最新版として公開（2026-12-15 18:14 JST）
+
+- ユーザー指示「v2.3.0公開して、GitHubの公開メッセージは一旦自分に確認取って」。
+- GitHubのmainに別の人（akebono-1382）の修正4件（`f12bda0` マリオ、`6428415` キルボタンが光らない、`eaafee8` 盲信者のサボ、`696593b` ナイスハッカーの視界）が入っていた。一時worktree `C:/Users/Owner/tohs-rel230` でローカル `main` を `origin/main`（`696593b`）に合わせ、`codex/mad-alternate`（`0b3dad8`）をマージ（`47f6275`、競合なし）。
+- バージョン更新コミット `c077443`（Release: TOH-Shell v2.3.0。main.cs・csproj・README・Version222テスト・tools 4件、`docs/releases/v2.2.9.md` → `v2.3.0.md`）。
+- `6428415` でダオシーの `isDesyncImpostor: true` が位置引数 `true` になり、mainがビルドできなかった（CS1503）。名前付き引数に戻すコミット `a22879e`。
+- 注意：`6428415` は狩人（Hunter）の `AssignCountRule = new(1, 15, 1)` を削除し `from: From.TownOfHost_Pko` を追加している。意図か要確認（ユーザーに確認中）。
+- ビルド `../release-v230-20261215/build`（Release、0エラー）、`VerifyRelease.ps1` 合格（2.3.0、main・クリーン、SHA-256 `0C0D68FE…C6F5`）。テスト21種類すべて成功。ZIP作成済み（v2.2.8を雛形にDLLだけ差し替え）。
+- ユーザー指摘で、欲張りサンタにもスノーボーラーと同じ設定画面の名前横の画像を追加：`Resources/TOHhm/Label/GreedySantaSanta.png`（16×16ドットを8倍の128×128、雪だるまと同じ色の輪郭）と `Patches/GameOptions/PranksterSettingsIcon.cs` の1行。コミット `8893d5b`（main側の一時worktree）。Releaseビルド0エラー、DLLに画像が入ったことを確認。実機の見た目は未確認。
+- ユーザーが本文を確認して「これで公開して」。本文の並び替えをコミット `e2347a0`（v2.3.0 のリリースノートの並びを整える）。このコミットでReleaseビルド（0エラー）、`VerifyRelease.ps1` 合格（2.3.0、main・クリーン、DLL SHA-256 `580957E2…BA90`）、テスト21種類すべて成功。
+- `main` を通常push（`696593b..e2347a0`）、GitHubとローカルの一致を確認。注釈付きタグ `v2.3.0` を `e2347a0` に付けてpush。`publish.py` でRelease作成・最新版にした（本文は `docs/releases/v2.3.0.md` のみ、「ビルドと検証」なし）。配布物：DLL（`580957e2…ba90`）、Steam ZIP（`aa4610b4…62a2`）、Epic ZIP（`379ebf72…6dc7`）。どちらのZIPもv2.2.8のZIPを雛形にDLLだけ差し替え。記録・スクリプト・ログは `../release-v230-20261215/`。
+- 一時worktreeは削除。作業コピーの `codex/mad-alternate` をローカルで `main`（`e2347a0`）へ早送り。**`codex/mad-alternate` のGitHubへのpushはしていない**（指示待ち）。本番・Test1へのv2.3.0公開DLLの配置はしていない。
+- 狩人の割り当て人数の設定（`6428415` で削除）はユーザー判断「今のままでいい」で戻さない。残り：欲張りサンタの設定画面の画像、構え中の送信量（Packet Spam警告）は実機未確認・未対応のまま公開。
 
 ### 新しい「名言作成BOT」の本体準備（2026-12-14・Discord登録/実接続は未実施）
 
@@ -21,6 +248,22 @@
 - 本人がスクリーンショットの続きの確認を希望し、チャンネル1543633067917180998を明示。既存TOH-ShellBOTの認証をメモリ内だけで使い、対象がShellサーバーの雑談であることを確認してGETのみで直近200件を取得。移植についての前後の会話を確認し、取得時の最新は12/13 14:34。書き込み、リアクション、コマンド実行、Botの設定/権限変更は一切なし。
 - 内容は移植の必要性・公開直後という時期・アンケートの希望に加え、後半で放置運用の対応体制と公式サーバーの規約への懸念に話題が移っていた。参加者の規約やライセンスに関する発言は未検証の意見として扱い、規約違反や本人の悪意を断定しない。会話の生ログ・個人別の発言一覧・認証情報はファイルへ保存していない。
 - 開始HEAD `8febbe2`、`codex/mad-alternate`。別作業のSnowballer.cs修正と既存引き継ぎ追記、未追跡を保持。この正本の作業記録以外のソース/ゲーム/DLL/Gitは変更していない。コード変更やテスト実行は不要な読み取り作業。
+
+### スマホから本番のローカル部屋に入れない件（2026-12-15・調査中）
+
+- ユーザー報告：本番（Steam）のローカル部屋にもスマホから入れない。
+- 確認済み（読み取りのみ・設定は変えていない）：PCのWi-Fi `elecom5g-…` は「パブリック」、IP 192.168.2.114/24。本番の `Among Us.exe` は受信許可（ドメイン・プライベート・パブリック全部）、Test1・Test2も許可済み。公開プロファイルの「すべての受信をブロック」は未設定。Among Usを止めるブロック規則は無い（ブロックはUnityエディターのみ）。→ PCのファイアウォールが原因ではなさそう。
+- ユーザー回答：部屋は一覧に出るが入れない（＝PC→スマホのお知らせは届き、スマホ→PCの接続が止まっている）。Windowsファイアウォールの許可はTCP・UDPとも全ポート。**McAfeeのファイアウォールが入っている**（SecurityCenter2 の FirewallProduct＝McAfee）ので、そちらが受信を止めている見立て。McAfeeの設定変更はユーザー本人が行う（セキュリティ設定のため、こちらでは変えない）。
+- 別件：本番のログ 00:38:05〜15 の `SendOrDisconnectPatch:Packet Spam Detected (118〜203)`。数字は「直近10秒の Reliable 送信数」（`Patches/ClientPatch.cs`、100を超えると警告）なので、毎秒12〜20件。原因：欲張りサンタが網を構えた 00:38:02 から振った 00:38:08 までと、その後の袋担ぎ。構え中は網（最大3〜4枚）を0.1秒ごとに動かし（1枚につき SnapTo 1件）、向きが5度変わるたびに700バイト級の名前を送り直すため、歩いていると毎秒30件前後になる。振る時も6コマ×3枚。剣士も同じ作りだった。直し方は未着手（ユーザーに相談中）：構え中の更新を間引く／構え中は小さな印1つにして振る瞬間だけ大きな網／全役職共通の送信予算。
+- 次の候補：スマホが別のSSID（2.4GHz側・ゲスト用）につながっている／ELECOMルーターの「プライバシーセパレーター」（端末同士の通信を止める）／スマホとPCのAmong Usのバージョン違い。ユーザーに、部屋が一覧に出ないのか・出るが入れないのか、スマホのWi-Fi名、バージョンを確認中。
+
+### コミット・push（2026-12-15）
+
+- ユーザーの「Gitとプッシュして」で、コミット `0b3dad8771cbd236212823fdd20c67f23f1ed602`「新役職「バブルボマー」「欲張りサンタ」を追加し、見た目用ダミーの体をMODなしの人から隠す」を `codex/mad-alternate` に作り、通常push。`git ls-remote` でリモートとローカルが一致。
+- 含めたもの：バブルボマー、欲張りサンタ（構えて振る版）、`Modules/NameArtLift.cs` と各役職への適用、`/debug setrole`（`Modules/FixedRoleAssign.cs`）、`/cr` の二重生成の修正、CSV・読み・表示順・リリースノート・ゲッサー照合データ・ハモのテストの代わりのクラス。
+- 含めていない：未追跡の `Claude outputs/`、`tools/Build-AndroidDiagnostic.ps1`、この追記。mainへのpush・タグ・リリースはしていない。
+- 本番のDLL（`B241D6B8…9E64`）は、このコミットの作業コピーから作ったビルドと同じ内容（ビルド後のソース変更はテストのみ）。
+- TOH-L（`haru03741-glitch/TownOfHost_L` の `Core/CustomNetObject.cs`）を読んで比べた：体だけ消す手段は無いという結論は同じで、TOH-Lは体を絵より北のマップ外の帯（y=32〜50）に置き、`<voffset>`（実測の係数0.0805）で文字だけ戻す。ダミーの番号は100〜251を使い252〜255（投票の印）を避ける、ダミーへのキルを止める、などの対策もある。Shellにはコードを持ち込んでいない（取り入れる時はクレジットを書く）。
 
 ### 試験：MODなしの画面で見た目用ダミーの体が見える件（2026-12-14・未コミット・本番に配置済み）
 
@@ -1125,4 +1368,23 @@ Git履歴はローカルオブジェクトで比較し、差分の重複は実�
 - 記録日時：2026-12-11T08:08:36.796529+09:00。
 - 反映 False / Releaseビルド False / 回帰テスト False / DLL配置 False / commit `なし` / 通常push False。
 - 対象ファイル：反映前に停止。
+- 実ゲームの動作は未確認。未完了時は候補・実行記録を照合してから再開し、変更のリセットや再適用をしない。この追記は未コミット。
+
+
+### TOH-ShellBOT 承認後の自動処理
+
+- 受付ID `1583534797043531921`、結果 `stopped`、停止理由 `OTHER_SOURCE_CHANGES`。
+- 記録日時：2026-12-19T02:24:57.687401+09:00。
+- 反映 False / Releaseビルド False / 回帰テスト False / DLL配置 False / commit `なし` / 通常push False。
+- 対象ファイル：反映前に停止。
+- 実ゲームの動作は未確認。未完了時は候補・実行記録を照合してから再開し、変更のリセットや再適用をしない。この追記は未コミット。
+
+
+### TOH-ShellBOT 承認後の自動処理
+
+- 受付ID `1583534797043531921`、結果 `stopped`、停止理由 `LOCAL_REMOTE_NOT_SYNCHRONIZED`。
+- 記録日時：2026-12-19T02:52:43.539475+09:00。
+- 反映 False / Releaseビルド False / 回帰テスト False / DLL配置 False / commit `なし` / 通常push False。
+- 対象ファイル：反映前に停止。
+- 本人が追加承認した既存変更の保存コミット：`なし`。
 - 実ゲームの動作は未確認。未完了時は候補・実行記録を照合してから再開し、変更のリセットや再適用をしない。この追記は未コミット。

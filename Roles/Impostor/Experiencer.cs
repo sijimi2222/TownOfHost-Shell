@@ -5,6 +5,7 @@ using UnityEngine;
 using AmongUs.GameOptions;
 using Hazel;
 using InnerNet;
+using TownOfHost.Patches;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Core.Interfaces;
 
@@ -48,6 +49,37 @@ public sealed class Experiencer : RoleBase, IImpostor
         EGuesser = false;
         Magic = false;
         Tansyuku = false;
+        taskMode = false;
+        tasksAssigned = false;
+        completedTasks.Clear();
+        PetActionManager.Register(Player.PlayerId, OnPet);
+    }
+    bool taskMode;
+    bool tasksAssigned;
+
+    public bool CanUseKillButton() => Player.IsAlive() && !taskMode;
+    public bool CanUseSabotageButton() => !taskMode;
+    public bool CanUseImpostorVentButton() => !taskMode;
+    public override bool CanTask() => Player.IsAlive() && taskMode;
+    public override RoleTypes? AfterMeetingRole => taskMode ? RoleTypes.Crewmate : RoleTypes.Impostor;
+
+    void OnPet()
+    {
+        if (AmongUsClient.Instance?.AmHost != true || !Player.IsAlive() || !GameStates.IsInTask
+            || GameStates.CalledMeeting || Player.inVent || Player.onLadder || Player.inMovingPlat) return;
+        taskMode = !taskMode;
+        Player.RpcSetRoleDesync(taskMode ? RoleTypes.Crewmate : RoleTypes.Impostor, Player.GetClientId());
+        if (taskMode && !tasksAssigned)
+        {
+            tasksAssigned = true;
+            // Assign once only: toggling must not replenish tasks or allow point farming.
+            Player.Data.RpcSetTasks(Array.Empty<byte>());
+        }
+        Player.SetKillCooldown();
+        Player.SyncSettings();
+        SendRPC();
+        Utils.SendMessage(GetString(taskMode ? "ExperiencerTaskMode" : "ExperiencerKillMode"), Player.PlayerId);
+        UtilsNotifyRoles.NotifyRoles(SpecifySeer: Player);
     }
     readonly HashSet<byte> CantReportPlayers = new();
     readonly HashSet<uint> completedTasks = new();
@@ -123,6 +155,11 @@ public sealed class Experiencer : RoleBase, IImpostor
     #endregion
     public void OnCheckMurderAsKiller(MurderInfo info)
     {
+        if (Is(info.AttemptKiller) && taskMode && !info.IsSuicide)
+        {
+            info.DoKill = false;
+            return;
+        }
         if (!Is(info.AttemptKiller) || info.IsSuicide || info.IsFakeSuicide || !info.CanKill || info.CheckHasGuard()) return;
         if (!Delay) return;
         var target = info.AttemptTarget;
@@ -135,7 +172,7 @@ public sealed class Experiencer : RoleBase, IImpostor
     // Called by the core only after every normal target/guard check has passed.
     public bool TryNoBodyKill(MurderInfo info)
     {
-        if (!NoDeadbody || !Is(info.AttemptKiller) || info.IsSuicide || !info.CanKill || info.CheckHasGuard()) return false;
+        if (taskMode || !NoDeadbody || !Is(info.AttemptKiller) || info.IsSuicide || !info.CanKill || info.CheckHasGuard()) return false;
         var target = info.AttemptTarget;
         target.RpcExileV3();
         CustomRoleManager.OnMurderPlayer(info.AppearanceKiller, info.AppearanceTarget);
@@ -154,7 +191,7 @@ public sealed class Experiencer : RoleBase, IImpostor
 
     public override bool OnCompleteTask(uint taskid)
     {
-        if (AmongUsClient.Instance?.AmHost != true || !Player.IsAlive() || !GameStates.IsInTask) return true;
+        if (AmongUsClient.Instance?.AmHost != true || !taskMode || !Player.IsAlive() || !GameStates.IsInTask) return true;
         // Never award twice, or for a client-invented task ID.
         if (Player.Data?.Tasks == null || !Player.Data.Tasks.ToArray().Any(task => task.Id == taskid)
             || !completedTasks.Add(taskid)) return true;
@@ -197,7 +234,7 @@ public sealed class Experiencer : RoleBase, IImpostor
     }
 
     public override void OnDead(PlayerControl player) { if (Is(player)) delayed.Clear(); }
-    public override void OnDestroy() { delayed.Clear(); CantReportPlayers.Clear(); completedTasks.Clear(); }
+    public override void OnDestroy() { PetActionManager.Unregister(Player.PlayerId); delayed.Clear(); CantReportPlayers.Clear(); completedTasks.Clear(); }
 
     public override bool CancelReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target, ref DontReportreson reportreson)
     {
@@ -376,6 +413,7 @@ public sealed class Experiencer : RoleBase, IImpostor
         sender.Writer.Write(NoReport);
         sender.Writer.Write(NoDeadbody);
         sender.Writer.Write(KillCool);
+        sender.Writer.Write(taskMode);
     }
     public override void ReceiveRPC(MessageReader reader)
     {
@@ -387,9 +425,10 @@ public sealed class Experiencer : RoleBase, IImpostor
         NoReport = reader.ReadBoolean();
         NoDeadbody = reader.ReadBoolean();
         KillCool = reader.ReadSingle();
+        taskMode = reader.ReadBoolean();
     }
     public override string GetProgressText(bool comms = false, bool GameLog = false)
     {
-        return $"<#ff1919>({Point})</color>";
+        return $"<#ff1919>({Point})</color>" + (GameLog ? "" : GetString(taskMode ? "ExperiencerTaskMode" : "ExperiencerKillMode"));
     }
 }

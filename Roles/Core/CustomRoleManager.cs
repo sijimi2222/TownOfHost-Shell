@@ -2475,6 +2475,7 @@ public enum CustomRoles
     // 405: 剣士(Swordsman)で使っていた番号。剣士は削除したので、ほかの役職には使わない
     BubbleBomber = 407,
     GreedySanta = 408,
+    HyperSaw = 409,
     Notice = 1073,
     // Added without changing any existing Shell role/add-on IDs.
     MadKind = 377,

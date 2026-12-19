@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net6.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>disable</Nullable><LangVersion>latest</LangVersion><CheckEolTargetFramework>false</CheckEolTargetFramework><ReportedSourceRoot Condition="'$(ReportedSourceRoot)'==''">$(MSBuildThisFileDirectory)../..</ReportedSourceRoot></PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="GeneratedEnums.cs" />
+    <Compile Include="$(ReportedSourceRoot)/Roles/Neutral/Banker.cs" Link="Banker.cs" />
+    <Compile Include="$(ReportedSourceRoot)/Roles/Neutral/Muter.cs" Link="Muter.cs" />
+    <Compile Include="$(ReportedSourceRoot)/Roles/Neutral/Obolus.cs" Link="Obolus.cs" />
+    <Compile Include="$(ReportedSourceRoot)/Roles/Neutral/TrainDriver.cs" Link="TrainDriver.cs" />
+    <Compile Include="$(ReportedSourceRoot)/Roles/Crewmate/NiceHermit.cs" Link="NiceHermit.cs" />
+    <Compile Include="../../Modules/CustomWinnerHolder.cs" Link="CustomWinnerHolder.cs" />
+  </ItemGroup>
+  <UsingTask TaskName="GenerateReportedRoleEnums" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <RolesFile ParameterType="System.String" Required="true" />
+      <WinnersFile ParameterType="System.String" Required="true" />
+      <OutputFile ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System" /><Using Namespace="System.IO" /><Using Namespace="System.Text" />
+      <Using Namespace="System.Collections.Generic" /><Using Namespace="System.Security.Cryptography" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        var blocks = new List<string>();
+        var paths = new[] { RolesFile, WinnersFile };
+        var names = new[] { "CustomRoles", "CustomWinner" };
+        for (int i = 0; i < paths.Length; i++) {
+          string source = File.ReadAllText(paths[i]).Replace("\r\n", "\n");
+          int start = source.IndexOf("public enum " + names[i] + "\n", StringComparison.Ordinal);
+          if (start < 0) throw new InvalidDataException("Role enum not found: " + names[i]);
+          int end = source.IndexOf('}', start);
+          if (end < 0) throw new InvalidDataException("Role enum is incomplete: " + names[i]);
+          blocks.Add(source.Substring(start, end - start + 1));
+        }
+        string joined = string.Join("\n", blocks);
+        string hash;
+        using (var sha = SHA256.Create()) {
+          var digest = sha.ComputeHash(Encoding.UTF8.GetBytes(joined));
+          hash = BitConverter.ToString(digest).Replace("-", "").ToLowerInvariant();
+        }
+        string generated = "// Generated in obj from current game source.\nnamespace TownOfHost {\n" + joined
+          + "\ninternal static class EnumFixture {public const string Hash=\"" + hash + "\";}\n}\n";
+        Directory.CreateDirectory(Path.GetDirectoryName(OutputFile));
+        if (!File.Exists(OutputFile) || File.ReadAllText(OutputFile) != generated)
+          File.WriteAllText(OutputFile, generated, new UTF8Encoding(false));
+        return true;
+      ]]></Code>
+    </Task>
+  </UsingTask>
+  <Target Name="PrepareReportedRoleEnums" BeforeTargets="CoreCompile">
+    <GenerateReportedRoleEnums RolesFile="$(MSBuildThisFileDirectory)../../Roles/Core/CustomRoleManager.cs"
+      WinnersFile="$(MSBuildThisFileDirectory)../../main.cs"
+      OutputFile="$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'ActualEnums.g.cs'))" />
+    <ItemGroup><Compile Include="$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'ActualEnums.g.cs'))" /></ItemGroup>
+  </Target>
+</Project>

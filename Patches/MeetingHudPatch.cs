@@ -1391,7 +1391,9 @@ public static class MeetingHudPatch
                     {
                         if (!GameStates.IsInGame || GameData.Instance == null) return;
 
-                        AntiBlackout.SetRole();
+                        // 投票結果を渡す。渡さないと、追放されたホストはこの時点ではまだ生存扱いのため、
+                        // 追放されるホスト自身が仮のインポスターに選ばれ、ホスト追放後にMODなしの人が暗転していた
+                        AntiBlackout.SetRole(AntiBlackout.voteresult);
                     }, 4f, "LateAntiBlackoutSetRoleVanilla", null);
                 }
 

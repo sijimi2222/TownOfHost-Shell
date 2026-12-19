@@ -122,10 +122,7 @@ public sealed class Muter : RoleBase, IAdditionalWinner
         if (Player?.IsAlive() != true) return false;
 
         winnerRole = CustomRoles.Muter;
-        if (CustomWinnerHolder.WinnerTeam != CustomWinner.Crewmate)
-            CustomWinnerHolder.ResetAndSetAndChWinner(CustomWinner.Muter, Player.PlayerId, true);
-
-        return true;
+        return CustomWinnerHolder.ResetAndSetAndChWinner(CustomWinner.Muter, Player.PlayerId, true);
     }
 
     // 要望により、名前の上に自動でチャット残り回数を表示する機能は廃止した。

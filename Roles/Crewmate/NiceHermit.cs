@@ -66,9 +66,9 @@ public sealed class NiceHermit : RoleBase, IKiller, IUsePhantomButton
     public bool CanUseKillButton() => false;
     public bool CanUseSabotageButton() => false;
     // テレポートモード(ファントム)ではインポスターのベントボタンで、タスクモード(エンジニア)ではエンジニアのベントで切り替える
-    public bool CanUseImpostorVentButton() => teleportMode;
+    public bool CanUseImpostorVentButton() => Player.IsAlive();
     public override bool CanTask() => !teleportMode;
-    public override bool CanUseAbilityButton() => teleportMode;
+    public override bool CanUseAbilityButton() => Player.IsAlive();
     bool IUsePhantomButton.IsPhantomRole => teleportMode;
     bool IUsePhantomButton.IsresetAfterKill => false;
     public override RoleTypes? AfterMeetingRole => teleportMode ? RoleTypes.Phantom : RoleTypes.Engineer;
@@ -174,7 +174,7 @@ public sealed class NiceHermit : RoleBase, IKiller, IUsePhantomButton
     public override string GetProgressText(bool comms = false, bool GameLog = false)
         => Unlimited ? "" : Utils.ColorString(RoleInfo.RoleColor, $"({usesLeft})");
 
-    public override string GetAbilityButtonText() => Translator.GetString("HermitFire");
+    public override string GetAbilityButtonText() => teleportMode ? Translator.GetString("HermitFire") : base.GetAbilityButtonText();
 
     // 能力モードのまま死ぬと霊界でタスクできないため、タスクモードに戻してクルーのゴーストにする
     public override void OnDead(PlayerControl player)

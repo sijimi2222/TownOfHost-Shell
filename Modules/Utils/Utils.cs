@@ -1475,6 +1475,8 @@ namespace TownOfHost
 
                     // 前回MVPの印(ホスト自身がMVPの時)
                     name += Modules.MvpLobbyMark.SuffixForLocalHost();
+                    // シーズンの順位の印(ホスト自身が上位3位の時)
+                    name += Modules.SeasonPoints.SuffixForLocalHost();
 
                     switch (Options.GetSuffixMode())
 

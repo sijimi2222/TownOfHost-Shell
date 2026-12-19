@@ -85,17 +85,25 @@ public sealed class TrainDriver : RoleBase, IKiller, IUsePhantomButton
         if (!AmongUsClient.Instance.AmHost || !Player.IsAlive() || usesLeft <= 0) return;
         if (train is { IsRunning: true }) return; // 1本ずつ
         ResetCooldown = true;
-        usesLeft--;
         var start = Player.GetTruePosition();
+        if (!Finite(start) || !Standable(start, HermitWarp.FloorAnchors(Player)))
+        {
+            ResetCooldown = false;
+            return;
+        }
+        usesLeft--;
+        rideTimer = 0f;
         train = new TrainSet(start, facing, OptionSpeed.GetFloat(), OptionDistance.GetFloat(), OptionWarning.GetFloat());
         Logger.Info($"{Player.GetNameWithRole().RemoveHtmlTags()} が列車を発車 向き={(facing > 0 ? "右" : "左")} 残り{usesLeft}回", nameof(TrainDriver));
         SendRPC();
         UtilsNotifyRoles.NotifyRoles(OnlyMeName: true, SpecifySeer: Player);
     }
 
-    public override void OnStartMeeting()
+    public override void OnStartMeeting() => StopTrain();
+    public override void OnDestroy() => StopTrain();
+    public override void OnDead(PlayerControl player)
     {
-        StopTrain();
+        if (Is(player)) StopTrain();
     }
 
     public override void OnFixedUpdate(PlayerControl player)
@@ -112,7 +120,7 @@ public sealed class TrainDriver : RoleBase, IKiller, IUsePhantomButton
         lastPosition = now;
 
         if (train == null) return;
-        if (!GameStates.IsInTask || GameStates.IsMeeting || GameStates.CalledMeeting || ExileController.Instance != null)
+        if (!Player.IsAlive() || !GameStates.IsInTask || GameStates.IsMeeting || GameStates.CalledMeeting || ExileController.Instance != null)
         {
             StopTrain();
             return;
@@ -140,7 +148,7 @@ public sealed class TrainDriver : RoleBase, IKiller, IUsePhantomButton
             return;
         }
         if (point != end) Logger.Info($"列車の終点 {end} は壁・場外のため {point} へ移動", nameof(TrainDriver));
-        Player.RpcSnapToForced(point - offset, SendOption.Reliable);
+        if (Finite(offset)) Player.RpcSnapToForced(point - offset, SendOption.Reliable);
     }
 
     const float LandingStep = 0.3f;
@@ -149,7 +157,7 @@ public sealed class TrainDriver : RoleBase, IKiller, IUsePhantomButton
     static bool TryFindLanding(Vector2 end, List<Vector2> anchors, out Vector2 point)
     {
         point = end;
-        if (ShipStatus.Instance == null) return false;
+        if (ShipStatus.Instance == null || !Finite(end)) return false;
         if (Standable(end, anchors)) return true;
         // 終点を中心に輪を広げ、最初に見つかった輪の中で一番近い点(同じ輪なら等距離)を選ぶ
         for (var r = LandingStep; r <= LandingMaxRadius + 0.001f; r += LandingStep)
@@ -165,24 +173,33 @@ public sealed class TrainDriver : RoleBase, IKiller, IUsePhantomButton
             }
         }
         // それでも無ければ、床だと分かっている点(スポーン地点・ベントなど)のうち一番近いもの
-        if (anchors.Count == 0) return false;
-        point = anchors.OrderBy(x => (x - end).sqrMagnitude).First();
-        return true;
+        foreach (var anchor in anchors.Where(x => Standable(x, anchors)).OrderBy(x => (x - end).sqrMagnitude))
+        {
+            point = anchor;
+            return true;
+        }
+        return false;
     }
 
+    static bool Finite(Vector2 p) => float.IsFinite(p.x) && float.IsFinite(p.y);
+
     static bool Standable(Vector2 p, List<Vector2> anchors)
-        => HermitWarp.IsStandable(p) && HermitWarp.IsReachable(p, anchors);
+        => ShipStatus.Instance != null && Finite(p) && HermitWarp.IsStandable(p) && HermitWarp.IsReachable(p, anchors);
 
     // 走っている間、運転士は運転室に乗って一緒に移動する(0.1秒ごと)
     float rideTimer;
     void RideAlong()
     {
-        if (!Player.IsAlive() || Player.inVent) return;
+        if (!Player.IsAlive() || Player.inVent || Player.onLadder || Player.inMovingPlat) return;
         rideTimer -= Time.fixedDeltaTime;
         if (rideTimer > 0f) return;
         rideTimer = 0.1f;
+        var point = train.CabPosition;
+        // The visual train may cross walls and leave the map; its real passenger must not.
+        if (!Standable(point, HermitWarp.FloorAnchors(Player))) return;
         var offset = Player.GetTruePosition() - (Vector2)Player.transform.position;
-        Player.RpcSnapToForced(train.CabPosition - offset, SendOption.Reliable);
+        if (!Finite(offset)) return;
+        Player.RpcSnapToForced(point - offset, SendOption.Reliable);
     }
 
     void RunOver()

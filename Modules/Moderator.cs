@@ -818,6 +818,7 @@ public static class Moderator
 
         // 前回MVPの印(名前の後ろの♛)も、ここで先に外す
         MvpLobbyMark.StripForGame();
+        SeasonPoints.StripForGame();
 
         IsNameStrippedForStart = true;
         ChatSendingOriginalNames.Clear();

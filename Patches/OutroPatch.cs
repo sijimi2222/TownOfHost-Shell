@@ -160,6 +160,7 @@ namespace TownOfHost
             }
             // Record only after winner roles and exclusions are resolved above.
             Modules.RoleWinStats.OnGameEnd();
+            Modules.SeasonPoints.OnGameEnd();
             Modules.MvpAnnouncer.OnGameEnd();
             Modules.RoleRepeatAvoid.OnGameEnd();
             //オブジェクト破棄

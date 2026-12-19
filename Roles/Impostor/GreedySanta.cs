@@ -553,6 +553,8 @@ public sealed class SantaTile : CustomNetObject
 
     public bool Created { get; private set; }
     public bool Failed { get; private set; }
+    /// <summary>1マスの大きさ(ワールド座標)。まだ測っていない時は -1</summary>
+    public float CellWorld => cellWorld;
 
     public SantaTile() => CreateNetObject(ParkPosition);
 

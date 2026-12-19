@@ -1017,6 +1017,7 @@ namespace TownOfHost
         GrimReaper = CustomRoles.GrimReaper,
 
         CountKiller = CustomRoles.CountKiller,
+        Obolus = CustomRoles.Obolus,
 
         Workaholic = CustomRoles.Workaholic,
 

@@ -3195,6 +3195,10 @@ namespace TownOfHost
                 .SetParent(extraHeader).SetColorcode("#7fd8ff")
                 .SetOptionName(() => "同じ役職が続かないようにする")
                 .SetTooltip(() => "直前の2試合で引いた役職は、ほかに引ける人がいればその人に回します。");
+            Modules.SeasonPoints.Enabled = BooleanOptionItem.Create(1_400_185, "SeasonPoints", false, TabGroup.Other2, true)
+                .SetParent(extraHeader).SetColorcode("#7fd8ff")
+                .SetOptionName(() => "シーズンポイントを記録する(/cmd カード など)")
+                .SetTooltip(() => "試合の勝ち負け・来場・おみくじ・役職の熟練度でポイントが貯まり、月ごとにランキングになります。ロビーで今月の上位3人に順位が付きます。");
             Modules.MeetingTimeAnnounce.Enabled = BooleanOptionItem.Create(1_400_179, "MeetingTimeAnnounce", false, TabGroup.Other2, true)
                 .SetParent(extraHeader).SetColorcode("#7fd8ff")
                 .SetOptionName(() => "投票の残り時間を知らせる(30秒・10秒)");

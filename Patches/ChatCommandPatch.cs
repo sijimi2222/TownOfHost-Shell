@@ -248,7 +248,7 @@ namespace TownOfHost
 
         // ホストだけを宛先にした専用RPCで処理を依頼する。
 
-        private static void RequestCommandProcessingFromHost(string text)
+        internal static void RequestCommandProcessingFromHost(string text)
 
         {
 
@@ -892,6 +892,12 @@ namespace TownOfHost
                 return false;
             }
 
+            // シーズンポイント(/cmd カード・おみくじ・ランキング・非公開・公開)。ホスト自身が打った時
+            if (AmongUsClient.Instance.AmHost && TownOfHost.Modules.SeasonPoints.TryHandle(text, PlayerControl.LocalPlayer))
+            {
+                __instance.freeChatField.textArea.Clear();
+                return false;
+            }
             if (UserRoles2026.TryParseCommand(text, out var userRoleArgs))
             {
                 if (AmongUsClient.Instance.AmHost)
@@ -4928,6 +4934,7 @@ namespace TownOfHost
 
 
             if (TownOfHost.Modules.RoleWinStats.TryHandle(text, player.PlayerId)) { canceled = true; return; }
+            if (TownOfHost.Modules.SeasonPoints.TryHandle(text, player)) { canceled = true; return; }
 
             if (text.StartsWith("/") && !text.Contains("cmd"))
 

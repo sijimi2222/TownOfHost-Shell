@@ -115,17 +115,24 @@ public sealed class Banker : RoleBase, IKiller, IAdditionalWinner
     }
     public void OnMurderPlayerAsKiller(MurderInfo info)
     {
-        var (killer, target) = info.AppearanceTuple;
-        if (Is(killer))
+        // Bomb deaths are reported as self-murders, not kills earned by the banker.
+        var (killer, target) = info.AttemptTuple;
+        if (!info.IsSuicide && target != null && !Is(target) && Is(killer))
         {
             HaveCoin += KillAddCoin.GetInt();
             ac_coins.addcoin += KillAddCoin.GetInt();
             SendRPC();
         }
     }
-    public override void OnFixedUpdate(PlayerControl player)
+    public override void OnFixedUpdate(PlayerControl player) => ApplyDeathPenalty();
+    public override void OnDead(PlayerControl player)
     {
-        if (!IsDead && !player.IsAlive())
+        if (Is(player)) ApplyDeathPenalty();
+    }
+
+    void ApplyDeathPenalty()
+    {
+        if (!IsDead && !Player.IsAlive())
         {
             IsDead = true;
             HaveCoin -= DieRemoveCoin.GetInt();
@@ -175,7 +182,11 @@ public sealed class Banker : RoleBase, IKiller, IAdditionalWinner
     }
 
     public bool CheckWin(ref CustomRoles winnerRole)
-        => AddWinCoin.GetInt() <= HaveCoin && (Player.IsAlive() || DieCanWin.GetBool());
+    {
+        // End-game evaluation can precede the next FixedUpdate after a bomb kills everyone.
+        ApplyDeathPenalty();
+        return AddWinCoin.GetInt() <= HaveCoin && (Player.IsAlive() || DieCanWin.GetBool());
+    }
 
     public void SendRPC()
     {

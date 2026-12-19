@@ -207,6 +207,8 @@ namespace TownOfHost
         public static bool SendOrDisconnectPatch(InnerNetClient __instance, MessageWriter msg, bool __runOriginal)
         {
             if (!__runOriginal) return false;
+            // 一斉切断の調査用: 送ったものを直近数秒ぶん覚えておく(中身は変えない)
+            TownOfHost.Modules.SendTrafficRecorder.Record(msg);
             //分割するサイズ。大きすぎるとリトライ時不利、小さすぎると受信パケット取りこぼしが発生しうる。
             var limitSize = 1000;
 
