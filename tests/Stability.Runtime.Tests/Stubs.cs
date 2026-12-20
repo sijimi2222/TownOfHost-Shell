@@ -37,7 +37,7 @@ public class DestroyableSingleton<T> where T:new(){public static bool InstanceEx
 namespace TownOfHost {
  public static class Logger {public static List<string> Errors=new();public static void Error(string s,string c,bool b=true)=>Errors.Add(c);public static void Warn(string s,string c){}public static void Info(string s,string c){}}
  public static class Main {public static bool DebugVersion,SetRoleOverride;public static Toggle PreloadMapAssets=new();}
- public static class GameStates {public static bool IsLobby,IsEnded;}
+ public static class GameStates {public static bool IsLobby,IsEnded,IsMeeting,IsInTask;}
  public static class Translator {public static string GetString(string s)=>s=="AutoReturnRoomCountdown"?"back in {0}":s;}
  public class Toggle{public bool Value;public bool GetBool()=>Value;}
  public static class Options {public static Toggle OptionAutoReturnRoom=new(){Value=true},OptionAutoReturnRoomGM=new(),EnableGM=new();}
