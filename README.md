@@ -24,10 +24,10 @@ TOH-Shellで起きたバグは本家や他MODには報告しないでまずはTO
 
 
 
-**現在のバージョン v2.4.0**<br>
-製品バージョン: `2.4.0`<br>
-[v2.4.0 リリースノート](docs/releases/v2.4.0.md) / [配布ページ](https://github.com/sijimi2222/TownOfHost-Shell/releases/tag/v2.4.0)<br>
-スマホ（Android）用の TOH-Shell ランチャーと、何人もが同時に切断される不具合の修正を含みます。<br>
+**現在のバージョン v2.4.1**<br>
+製品バージョン: `2.4.1`<br>
+[v2.4.1 リリースノート](docs/releases/v2.4.1.md) / [配布ページ](https://github.com/sijimi2222/TownOfHost-Shell/releases/tag/v2.4.1)<br>
+オリジナルの帽子（狼憑き・アリス）、スマホで誰でも部屋を立てられる変更、新しい版のお知らせを含みます。<br>
 過去の変更記録は既存のリリースノートを参照してください。<br>
 マッチメイキング機能は現在メンテナンス中です。<re><br>
 過去バージョンは[こちら](https://github.com/sijimi2222/TownOfHost-Shell/releases)<re>
