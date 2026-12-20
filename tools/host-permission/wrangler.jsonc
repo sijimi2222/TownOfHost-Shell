@@ -1,0 +1,9 @@
+// TOH-Shell Android版のホスト許可サーバー。許可リストはシークレット ALLOWED_FRIEND_CODES に置く (このファイルには書かない)。
+{
+  "name": "toh-shell-host-permission",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-18",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false }
+}

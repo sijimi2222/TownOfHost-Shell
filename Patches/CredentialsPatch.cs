@@ -145,10 +145,22 @@ namespace TownOfHost
                 if (hasGuide)
                 {
                     var space = hud.transform;
+                    float right = float.NegativeInfinity;
+#if SHELL_ANDROID
+                    // Android 版では GetWorldCorners を呼ぶとゲームごと落ちる (2026-12-20 Pixel、ロビーに入った直後)。
+                    // 中身は rect の四隅を TransformPoint するだけなので同じ計算を自分でする
+                    var rectTransform = pingTrackerCredential.rectTransform;
+                    var rect = rectTransform.rect;
+                    for (int i = 0; i < 4; i++)
+                    {
+                        var corner = new Vector3((i & 2) == 0 ? rect.xMin : rect.xMax, (i & 1) == 0 ? rect.yMin : rect.yMax, 0f);
+                        right = Mathf.Max(right, space.InverseTransformPoint(rectTransform.TransformPoint(corner)).x);
+                    }
+#else
                     headerWorldCorners ??= new Il2CppStructArray<Vector3>(4);
                     pingTrackerCredential.rectTransform.GetWorldCorners(headerWorldCorners);
-                    float right = float.NegativeInfinity;
                     for (int i = 0; i < 4; i++) right = Mathf.Max(right, space.InverseTransformPoint(headerWorldCorners[i]).x);
+#endif
                     var bounds = pingTrackerCredential.textBounds;
                     var transform = pingTrackerCredential.transform;
                     for (int i = 0; i < 4; i++)

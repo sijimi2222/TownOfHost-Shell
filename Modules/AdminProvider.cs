@@ -24,7 +24,9 @@ public static class AdminProvider
         // これに追加しようとしたときにfalseが返ってきたらカウントしないようにすることで，各プレイヤーが1回しかカウントされないようになっている
         HashSet<int> countedPlayers = new(15);
         // 検出された当たり判定の格納用に使い回す配列 変換時の負荷を回避するためIl2CppReferenceArrayで扱う
+#if !SHELL_ANDROID
         Il2CppReferenceArray<Collider2D> colliders = new(45);
+#endif
         // ref: MapCountOverlay.Awake
         ContactFilter2D filter = new()
         {
@@ -42,14 +44,19 @@ public static class AdminProvider
             {
                 continue;
             }
-            // 検出された当たり判定の数 検出された当たり判定はここでcollidersに格納される
-            var numColliders = room.roomArea.OverlapCollider(filter, colliders);
             // 実際にアドミンで表示される，死体も含めた全部の数
             var totalPlayers = 0;
             // 死体の数
             var numDeadBodies = 0;
             // インポスターの数
             var numImpostors = 0;
+#if SHELL_ANDROID
+            // Android版では OverlapCollider がネイティブで落ちる (2026-12-20、会議開始の受信時に SIGSEGV)。
+            // Android版では Shell 側で作った Il2Cpp の配列が正しく作れない (Translator.GetString の説明も参照)。配列を使わず位置の点判定で数える
+            CountByPoint(room.roomArea, countedPlayers, ref totalPlayers, ref numDeadBodies, ref numImpostors);
+#else
+            // 検出された当たり判定の数 検出された当たり判定はここでcollidersに格納される
+            var numColliders = room.roomArea.OverlapCollider(filter, colliders);
 
             // 検出された各当たり判定への処理
             for (var i = 0; i < numColliders; i++)
@@ -85,6 +92,7 @@ public static class AdminProvider
                     }
                 }
             }
+#endif
 
             allAdmins[roomId] = new()
             {
@@ -97,6 +105,31 @@ public static class AdminProvider
         NowAdmin = allAdmins;
         return allAdmins;
     }
+#if SHELL_ANDROID
+    static void CountByPoint(Collider2D area, HashSet<int> countedPlayers, ref int totalPlayers, ref int numDeadBodies, ref int numImpostors)
+    {
+        foreach (var deadBody in Object.FindObjectsOfType<DeadBody>())
+        {
+            if (deadBody == null || TownOfHost.Roles.Neutral.Tiger.IsPredatedBody(deadBody.ParentId)) continue;
+            if (!area.OverlapPoint(deadBody.TruePosition) || !countedPlayers.Add(deadBody.ParentId)) continue;
+            totalPlayers++;
+            numDeadBodies++;
+            if (PlayerCatch.GetPlayerById(deadBody.ParentId)?.Is(CustomRoleTypes.Impostor) == true)
+            {
+                numImpostors++;
+            }
+        }
+        foreach (var playerControl in PlayerCatch.AllAlivePlayerControls)
+        {
+            if (playerControl == null || !area.OverlapPoint(playerControl.GetTruePosition()) || !countedPlayers.Add(playerControl.PlayerId)) continue;
+            totalPlayers++;
+            if (playerControl.Is(CustomRoleTypes.Impostor))
+            {
+                numImpostors++;
+            }
+        }
+    }
+#endif
 
     public readonly record struct AdminEntry
     {

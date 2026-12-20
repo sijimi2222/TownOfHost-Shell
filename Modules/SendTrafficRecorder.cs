@@ -55,13 +55,16 @@ public static class SendTrafficRecorder
 
     internal static void BeginVoteResult()
     {
-        lock (gate) voteTraffic.Begin(Now);
+        var now = Now;
+        lock (gate) voteTraffic.Begin(now);
+        DisconnectForensics.BeginVoteResult(now);
     }
 
     [HarmonyPatch(typeof(MeetingHud), nameof(MeetingHud.Start)), HarmonyPrefix]
     private static void OnNextMeeting()
     {
         lock (gate) voteTraffic.Reset();
+        DisconnectForensics.ResetVote();
     }
 
     [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnGameEnd)), HarmonyPostfix]
@@ -85,7 +88,10 @@ public static class SendTrafficRecorder
         try
         {
             if (msg == null || AmongUsClient.Instance == null || !AmongUsClient.Instance.AmHost) return;
-            Add(new Entry { Time = Now, Option = msg.SendOption, Length = msg.Length, Keys = Describe(msg) });
+            var now = Now;
+            var keys = Describe(msg);
+            Add(new Entry { Time = now, Option = msg.SendOption, Length = msg.Length, Keys = keys });
+            DisconnectForensics.OnSend(now, msg, keys);
         }
         catch (Exception ex)
         {
@@ -103,6 +109,7 @@ public static class SendTrafficRecorder
         {
             if (reader == null || __instance == null || !__instance.AmHost) return;
             var raw = new List<RawPart>(4);
+            var now = Now;
             var copy = MessageReader.Get(reader);
             try
             {
@@ -122,12 +129,17 @@ public static class SendTrafficRecorder
                             if (sub.Tag == 2 && sub.Position < sub.Length) call = sub.ReadByte();
                         }
                         raw.Add(new RawPart(top, sub.Tag, netId, call));
+                        DisconnectForensics.OnReceive(now, top, sub.Tag, netId, call, sub.Length);
                     }
                 }
-                else raw.Add(new RawPart(top, 0, 0, 0));
+                else
+                {
+                    raw.Add(new RawPart(top, 0, 0, 0));
+                    DisconnectForensics.OnReceive(now, top, 0, 0, 0, reader.Length);
+                }
             }
             finally { copy.Recycle(); }
-            Add(new Entry { Time = Now, Received = true, Option = sendOption, Length = reader.Length, Raw = raw });
+            Add(new Entry { Time = now, Received = true, Option = sendOption, Length = reader.Length, Raw = raw });
         }
         catch (Exception ex)
         {
@@ -232,12 +244,13 @@ public static class SendTrafficRecorder
 
     // 退出の処理が始まる前(MODの後始末の送信より前)に時刻を取る
     [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnPlayerLeft)), HarmonyPrefix, HarmonyPriority(Priority.First)]
-    private static void OnPlayerLeftPrefix([HarmonyArgument(0)] ClientData data)
+    private static void OnPlayerLeftPrefix([HarmonyArgument(0)] ClientData data, [HarmonyArgument(1)] DisconnectReasons reason)
     {
         try
         {
             if (AmongUsClient.Instance == null || !AmongUsClient.Instance.AmHost) return;
             var now = Now;
+            DisconnectForensics.OnLeave(now, data, reason);
             leaves.Enqueue((now, data?.PlatformData?.Platform.ToString() ?? "Unknown"));
             while (leaves.Count > 0 && now - leaves.Peek().Time > BurstWindow) leaves.Dequeue();
             if (leaves.Count >= BurstCount && now - lastDumpAt > 10)
@@ -245,6 +258,7 @@ public static class SendTrafficRecorder
                 lastDumpAt = now;
                 Dump($"{leaves.Count}人が{BurstWindow}秒以内に抜けた", leaves.Peek().Time,
                     $"leave left={leaves.Count} plat={string.Join(".", leaves.Select(l => l.Platform))}");
+                DisconnectForensics.Trigger(leaves.Peek().Time, $"{leaves.Count}人が{BurstWindow}秒以内に抜けた");
             }
         }
         catch (Exception ex)
@@ -265,6 +279,7 @@ public static class SendTrafficRecorder
             if (now - lastDumpAt <= 10) return;
             lastDumpAt = now;
             Dump($"ホスト自身が切断 理由:{reason}", now, $"host_dc reason={reason}");
+            DisconnectForensics.Trigger(now, $"ホスト自身が切断 理由:{reason}");
         }
         catch (Exception ex)
         {

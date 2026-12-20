@@ -68,9 +68,15 @@ namespace TownOfHost.Modules
             writer.EndMessage();
 
             // 配列化&送信
+#if SHELL_ANDROID
+            // Android版では Shell 側で Il2Cpp の配列を作れず、ホストで部屋を作った直後に落ちた (2026-12-20、Translator.GetString の説明も参照)。
+            // ゲームの ToByteArray(false) は下と同じく先頭1バイトを除いた配列をゲーム側で作る
+            var byteArray = writer.ToByteArray(false);
+#else
             var byteArray = new Il2CppStructArray<byte>(writer.Length - 1);
             // MessageWriter.ToByteArray
             Buffer.BlockCopy(writer.Buffer.Cast<Array>(), 1, byteArray.Cast<Array>(), 0, writer.Length - 1);
+#endif
 
             SendOptionsArray(byteArray);
             writer.Recycle();

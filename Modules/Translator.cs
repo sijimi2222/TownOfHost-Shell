@@ -285,7 +285,27 @@ namespace TownOfHost
             return res;
         }
         public static string GetString(StringNames stringName)
+#if SHELL_ANDROID
+        {
+            // Android版では Shell 側で Il2Cpp の配列を作れない (2026-12-20、new Il2CppReferenceArray(0) が
+            // NullReferenceException になり、追放画面の文字が取れずに会議の流れが止まった)。
+            // ゲームの GetString は parts が null でも動くので、配列を作らずに null を渡す
+            var controller = DestroyableSingleton<TranslationController>.Instance;
+            if (controller == null) return stringName.ToString();
+            try
+            {
+                return controller.GetString(stringName, (Il2CppReferenceArray<Il2CppSystem.Object>)null);
+            }
+            catch (Exception ex)
+            {
+                if (WarnedNames.Add(stringName)) Logger.Warn($"GetString({stringName}) に失敗 : {ex.GetType().Name} {ex.Message}", "Translator");
+                return stringName.ToString();
+            }
+        }
+        static readonly HashSet<StringNames> WarnedNames = new();
+#else
             => DestroyableSingleton<TranslationController>.Instance.GetString(stringName, new Il2CppReferenceArray<Il2CppSystem.Object>(0));
+#endif
         public static string GetRoleString(string str)
         {
             var CurrentLanguage = TranslationController.Instance.currentLanguage.languageID;

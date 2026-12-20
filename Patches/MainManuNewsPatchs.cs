@@ -222,7 +222,10 @@ public class ModNewsHistory
         return DateTime.MinValue;
     }
 
+    // Android 版では、作り直したお知らせの配列に要素を入れたところでゲームが落ちる (2026-12-19 Pixel で確認、原因は未特定)。表示だけの機能なので Android では付けない。
+#if !SHELL_ANDROID
     [HarmonyPatch(typeof(PlayerAnnouncementData), nameof(PlayerAnnouncementData.SetAnnouncements)), HarmonyPrefix]
+#endif
     public static bool SetModAnnouncements(PlayerAnnouncementData __instance, [HarmonyArgument(0)] ref Il2CppReferenceArray<Announcement> aRange)
     {
         if (AllModNews.Count < 1)

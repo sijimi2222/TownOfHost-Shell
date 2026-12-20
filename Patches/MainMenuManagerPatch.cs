@@ -807,7 +807,7 @@ namespace TownOfHost
 
                 cantJoin |= VersionInfoManager.allversion != null && VersionInfoManager.allversion.DisableRoomJoin == true;
 
-                var text = Main.IsAndroid() ? Translator.GetString("CantAndroidCreateGame") : cantJoin ? Translator.GetString("CantPublickAndJoin") : "";
+                var text = Main.IsAndroid() && !TownOfHost.Modules.AndroidHostGate.IsAllowed ? Translator.GetString("CantAndroidCreateGame") : cantJoin ? Translator.GetString("CantPublickAndJoin") : "";
 
                 TMP.SetText(text);
 

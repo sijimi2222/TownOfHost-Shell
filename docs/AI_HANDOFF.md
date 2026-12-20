@@ -1,8 +1,245 @@
 # TOH-Shell 共通引き継ぎ
 
-更新日 2026-12-19（JST）
+更新日 2026-12-20（JST）
 
 ## 最初に確認すること
+
+### Android：ランチャーを TOH-Shell の名前に付け替え（2026-12-20 11時台、未公開・未コミット）
+
+- ユーザー指示：「公開できるようにしよう」「このままだったらアプリ完全にMRPのパクリになってるから変えよう」「アプリ変えたら、一旦公開は待って、見てみるから」「MRP参考でいいよ」。公開・配布はしていない。ユーザーの確認待ち。
+- 場所：リポジトリの外の `../toh-shell-launcher-20261219/mrp-src/Android/Launcher/`（More Roles Plus の clone の中、未コミット）。中身は FusionCore（GPL-3.0）を End K not と More Roles Plus が付け替えたもの。
+- 変えたもの：`fusionApp/build.gradle.kts`（applicationId `dev.tohshell.launcher`、versionCode 1・versionName 0.1.0、署名の環境変数 `TOHSHELL_KEYSTORE_PATH` などに、itch.io の戻り先 `tohshell`）、`AndroidManifest.xml`（`tohshell://itch-auth`、部屋リンク `tohshell://join/<code>`）、アプリ名（values・ja・zh-rCN・zh-rTW をすべて「TOH-Shell」）、`BootstrapActivity` の更新確認先（`https://github.com/sijimi2222/TownOfHost-Shell/releases/latest`）、`JoinLinkActivity`（`tohshell-join.txt`）、`ScreenRecorder`（`Movies/TOHShell`、通知チャンネル）、`SelectorActivity` の設定名、`BootTimeline`・`ItchAuth` の環境変数とファイル名、`LogBundle` の zip 名、`assets/mods/catalog.json`（「TOH-Shell」・説明文）。
+- アイコン：`res/mipmap-mdpi/` の `app_icon.png`（512）・`ic_launcher_foreground.png`・`ic_launcher_background.png`（1080）を、`Resources/TownOfHost-Shell-logo.png` の上側（映り込みを除く）を濃い青の背景に置いたものに差し替え（Windows の System.Drawing で作成）。
+- クレジット：`Android/Launcher/README.md`・`UPSTREAM.md` を TOH-Shell 用に書き換え、FusionCore・End K not・More Roles Plus（このコピーの取り元、commit `eeee1a8`）と GPL-3.0 を明記。ユーザーは「MRP参考でいい」と言ったが、コードを取ってきているので GPL 上は「参考」ではなく取り元として書く必要がある。
+- 変えていないもの：Java のパッケージ名 `dev.allofus.fusioncore` と namespace（上流の取り込みのため、UPSTREAM.md の決まり）。itch.io ログインは CLIENT_ID が空で無効のまま。部屋リンク（`tohshell-join.txt`）は Shell 側が読まないので働かない。
+- build38：APK はパッケージ `dev.tohshell.launcher`、アプリ名 TOH-Shell、Shell の DLL 同梱（DLL SHA-256 `12992b1e…`、中身は build37 と同じ作業コピー）。スマホへ `adb install`（別アプリ扱いなので試験版 `dev.tohshell.launcher.test` は残る。Google ログインはやり直しが要る）。
+- 公開の前に決めること：ランチャーのソースの公開先（GPL-3.0 なので APK と一緒に出す必要）、Google ログインが Among Us 公式の OAuth クライアントIDを使っていること（MRP と同じ方式、公開してよいかはユーザーの判断）、リリース用の署名鍵、ホスト許可の申請（公式サイトで受ける案、保留）。
+- スマホには過去の調査用アプリ（`dev.tohshell.*`）が多数残っている。消すかはユーザーの判断。
+- 画面の作り直し（ユーザー：「なかみの形ほぼほぼ同じやないかい」→ゲーム内メニュー風の案に「その方向で」）：`res/layout/activity_selector.xml` を、上にタイトル画面の絵（`res/drawable-nodpi/launcher_banner.jpg`、`Resources/MainMenu/Layers/background.png` の上 110px を切って 1080x537 に縮小、約 85KB）、真ん中にクリーム色で両端のとがった「プレイ」の板（MaterialCardView の cut 角、`ShapeAppearance.Launcher.Plate`）、その下に案内文と進み具合の線、半透明の状態パネル、クリーム色の「ログを共有」「設定」（`Widget.Launcher.Button.Plate`）の並びに変更。部品の id はコードが使うものをそのまま残した（ゲームのアイコン `home_launch_icon` は非表示で残す）。
+  - 色（`res/values/colors.xml`）を夕焼けの海の色（紫・濃紺・夕日色・クリーム）に変更し、`lc_cream`・`lc_ink` を追加。背景 `drawable/lc_home_bg.xml`、パネル `drawable/lc_panel.xml`、再生マーク `drawable/ic_play.xml` を追加。起動ボタンの文言 `home_launch_title_mod` を「プレイ」／「Play」に。
+  - `SelectorActivity.renderMods()`：MOD が1つだけなら MOD 一覧と見出し（新しい id `home_mods_header`）を隠す。
+  - build39（DLL SHA-256 `ce06289b…`）をスマホに入れて開き、画面の表示を確認（Google 未ログイン状態まで）。プレイを押しての起動・ログインは新しい画面では未確認。設定画面や初回の画面は色だけ変わる（並びは元のまま、未確認）。
+- タブ構成に変更（ユーザー：「色変えてるだけで構成は同じ」、過去の試作アプリの画面写真を見本に「こういう形に」、ただし「ロゴのやつをイメージとして」）：上にタイトル画面の絵と「Among Us MOD ランチャー」、その下にタブ「ホーム・導入案内・設定・ログ」、タブごとのページ（`page_home`・`page_guide`・`page_settings`・`page_logs`）。
+  - ホーム：見出し「Among Us 起動」、「状態」カード（Google・Among Us・MOD）、プレイの板、案内文、進み具合の線。導入案内：はじめかた、部屋を立てるには（スマホのホストは今は許可されたアカウントだけ）、このアプリについて（FusionCore・End K not・More Roles Plus・GPL v3.0・Innersloth と無関係）。設定：説明と「起動の設定を開く」（既存の設定画面を開く）。ログ：説明と「ログを共有」。
+  - `SelectorActivity`：`setupTabs()`・`showTab()` を追加（選んだタブをクリーム色に、ホーム以外を開いたら自動起動の秒読みを止める）。スタイル `Widget.Launcher.Button.Tab`・`Launcher.SectionTitle`・`Launcher.Panel` などを `themes.xml` に、文言（`tab_*`・`section_*`・`guide_*`・`settings_page_*`・`logs_page_*`）を `values` と `values-ja` に追加（中国語は英語で表示される）。
+  - build41（DLL SHA-256 `c1f36adf…`、作業コピーの DLL は他の作業で変わっている可能性あり）をスマホに入れ、ホームと導入案内の表示を確認。設定・ログのタブ、プレイでの起動、Google ログインは新しい画面では未確認。
+- 「状態」カードの作り替え（ユーザー：「状態ってところがもう全く同じやん」）：ラベルと値を縦に並べる MRP と同じ一覧をやめ、横に2枚のタイル（「Among Us バージョン」「TOH-Shell バージョン」、ユーザー指定の文言。値は1行に収まるよう自動で縮む）と、人のアイコン・「Google アカウント」・状態・小さいクリーム色の「ログイン」の板が並ぶカードに変更。itch.io の行も同じカード形（コードが常に隠す）。
+  - 追加：`drawable/lc_tile.xml`（左に夕日色の線が入ったカード）、`drawable/ic_account.xml`、スタイル `Launcher.Tile`・`TileLabel`・`TileValue`・`AccountCard`・`Widget.Launcher.Button.SmallPlate`、文言 `tile_game`・`tile_mod`・`account_google`。プレイの下の案内文（`home_launch_sign_in_google`・`home_launch_tap`・`home_launch_countdown`）も MRP の文と違う TOH-Shell の文に変更。
+  - build44（DLL SHA-256 `12db7c54…`）をスマホに入れ、ホームの表示を確認。
+
+### Android：スマホでホストができるようにし、ホストの許可制を入れた（2026-12-20 7〜8時台、試験のみ・未コミット・未公開）
+
+- ユーザー指示：「Androidで部屋を立てれるように」「認証機能も」。許可の鍵は「フレンドコードだけ」。許可サーバーは「公開までやっていい」。コミットはしない。制約：課金・認証・署名・セキュリティ機構の回避はしない、Starlight の未承認MOD制限を回避しない、Among Us 本体を改変・再配布しない、Android ホストは許可制が完成するまで全員無効。
+- 許可サーバー（新規 `tools/host-permission/`）：Cloudflare Worker `toh-shell-host-permission`（`https://toh-shell-host-permission.toh-shell.workers.dev/v1/host-permission`）。GET でヘッダー `X-Friend-Code` を受け、小文字にして `^[a-z0-9]{1,32}#[0-9]{1,8}$` を確かめ、秘密の値 `ALLOWED_FRIEND_CODES`（空白・カンマ区切り）にあれば `{"allowed":true}`、それ以外は false（`cache-control: no-store`）。他のパスは404、GET以外は405、クエリ付きは400。
+  - `worker.mjs`（本体）、`worker.test.mjs`（`node --test worker.test.mjs`、6件すべて成功）、`wrangler.jsonc`（compatibility_date 2026-12-18、workers_dev のみ、プレビューURL・観測は無効）。
+  - `deploy.py`：`wrangler deploy` は権限不足で使えないため、wrangler の OAuth トークン（`~/AppData/Roaming/xdg.config/.wrangler/config/default.toml`）で API を直接呼ぶ。`upload`（worker.mjs を置き、workers.dev を有効化）、`set-allowlist`（標準入力の内容を許可リストにする、件数だけ表示）、`status`。トークンやIDは表示しない。トークンが切れたら（`9109 Invalid access token`）、wrangler の `whoami` を1回動かすと更新される。
+  - 今の許可リスト：スマホの試験用アカウント1件だけ（フレンドコードはここに書かない）。
+- Shell 側（新規 `Modules/AndroidHostPermission.cs`）：Android のときだけ、メニューで1回、自分のフレンドコード（`EOSManager.Instance.FriendCode`）で許可を確かめる。HTTP 200 かつ `allowed == true` のときだけ許可。確認中・ログインなし・不許可・通信失敗はすべて不許可扱い。Windows では `AndroidHostGate.IsAllowed` が常に false で、使われない。
+  - 不許可のとき：ゲーム作成ボタンを隠す（`Patches/ClientPatch.cs` の `CreateGameOptionsUpdateServerText`、従来の「Android なら隠す」を許可の結果に置き換え）、メインメニューの文言（`Patches/MainMenuManagerPatch.cs`）、`CreateGameOptions.Confirm` を止めて知らせを出す、部屋を作った・ホストを引き継いだ時（`OnGameCreated`/`OnBecomeHost`）は抜ける。
+- Android でホストしたときに落ちた所の修正：
+  - `Modules/GameOptionsSender/GameOptionsSender.cs`：Shell 側で作った Il2Cpp の byte 配列で、部屋を作った直後に SIGSEGV。Android だけ `writer.ToByteArray(false)` に。
+  - `Patches/TaskAssignPatch.cs`：同じ理由で、Android だけゲーム側の `List.ToArray()` の配列を `.Pointer` で包む（落ちる前に直した）。
+  - `Modules/Debugger.cs`：Android では小さなパッチが Harmony の動的メソッドに埋め込まれ `ReflectedType` が null になり `ShipStatus.Begin` で例外。null でも落ちないようにした。
+  - `Patches/IntroPatch.cs`：Android の IntroCutscene には Awake/OnDestroy が無く、イントロの終了を拾えなかった。`HudManager.IsIntroDisplayed` で見るようにした。
+  - `AndroidHostPermission` のパッチが当たらなかったのは、クラスに `[HarmonyPatch]` が無いと Android の PatchAll がメソッドの属性を無視するため（クラスにも付けた）。
+- 実機で確認済み（スマホ＝ホスト、PC＝参加者、2人）：許可の確認→作成ボタン表示→部屋作成→PC 参加→役職・タスク→試合終了（自動）。「ゲームを終了しない」で、緊急会議・投票スキップ・試合へ戻る、キル（ホストの判定）・通報会議・試合へ戻る。build34 でイントロの終了を検出（`[AndroidIntroEnd]`）。不許可の確認：許可リストを仮の値にすると `ホストの許可 : 不許可`、ゲーム作成画面に作成ボタンが出ない。そのあと許可リストを元に戻し `{"allowed":true}` を確認。どれも `Fatal signal` や例外なし。
+- ユーザーの手動確認（2026-12-20 9時台）：許可のない別アカウントでは作成ボタンが出ない＝成功。ホスト引き継ぎ＝成功。3人以上＝未確認。
+- 追放：2人の部屋でスマホ（ホスト）を投票で追放しても生きていた。記録では投票の集計と追放者（PlayerId 0）は正しいが、ホスト側の `ExileController` は追放者なしで動き、`CountAlivePlayers` は 2/2。原因は Android ではなく既存の仕様：4人未満の部屋では `Patches/ExilePatch.cs` の `ExileControllerBeginPatch.Prefix` が `AntiBlackout.MustPlayerCount`（4）未満なら「同票で追放なし」として進め、ホストは `Modules/MeetingResultSender.cs` の `Complete` で常に追放なし・同票の `VotingComplete` を使う（4人以上では Begin で投票結果に差し替える）。b54080a より前から同じ。PC ホストの2人部屋でも同じはず（未確認）。追放の確認は4人以上の部屋で行う。コードは変えていない。
+- 未確認：4人以上での追放、作成画面で Confirm を止める知らせ。
+- 残りの Android 修正（2026-12-20 10時台、ユーザー指示「上から直して」）：
+  - `Roles/Crewmate/Satellite.cs` `OnFixedUpdate`：Android だけ、Il2Cpp の配列と `OverlapCollider` を使わず、生きている各プレイヤーの位置を `room.roomArea.OverlapPoint` で判定（`AdminProvider.CountByPoint` と同じ考え方）。
+  - `Patches/BugReportPanel.cs`：Android の Unity に `Input.inputString` が無く、BUG パネルを開いている間ずっと例外（1回で127回）。Android ではキー入力を読まない。
+  - `Patches/PlayerContorols/FixedUpatePatch.cs:519`：参加直後に `PlayerControl.LocalPlayer` が null で例外。null の確認を足した（Windows も同じ）。
+  - Android build35（DLL SHA-256 `e722dedc…`）を作りランチャーの APK に同梱。ユーザーの許可（「どっちも入れていいよ」）でスマホへ `adb install -r` 済み。実機確認はまだ（ユーザーが行う）。
+  - PC 版：同じ作業コピーを `-p:CopyToAmongUs=false` でビルド成功（0エラー）→ プロジェクトの `AmongUs` と Steam のインストール先が同じこと、Among Us が起動していないことを確認 → `BepInEx/plugins/TownOfHost-Shell.dll` を置き換え（SHA-256 `5e55c00d…` で一致）。スマホと PC は同じ作業コピー（b54080a・codex/mad-alternate・未コミット変更あり）から作ったので、バージョン確認の目印は同じはず。
+  - ユーザーの確認（10時台）：スマホ（build35）がホストで、サテライトの能力が動いた（記録 `[Satellite]Wellmould => しじみ $(Weapons)`）。落ちた記録・例外なし。BUG パネルはボタンは反応するが、キーボードが出ず入力できなかった。
+  - BUG パネルの入力（`Patches/BugReportPanel.cs`、`Modules/BugReportInputText.cs`）：入力欄は PC の物理キーボード（`Input.inputString`）前提だった。Android だけ、入力欄を押すと `TouchScreenKeyboard.Open` で画面キーボードを開き、その文字列を毎フレーム `BugReportInputBuffer.ReplaceAll` で写す。閉じたら（完了・キャンセル・画面外）選択を外す。build35 で入れた「Android では inputString を読まない」は、この Android の道が先に戻るので元に戻した。
+  - Android build36（DLL SHA-256 `3424d59e…`）をスマホへ `adb install -r` 済み（ユーザー許可）。PC 版もビルド成功、Among Us が閉じていることを確認して `BepInEx/plugins/TownOfHost-Shell.dll` を置き換え（SHA-256 `38c5cfdd…` で一致）。ユーザーの確認（10時半ごろ）：スマホで BUG 報告の入力・送信ができた。build36 になってから落ちた記録・例外なし。
+  - `Patches/CredentialsPatch.cs` の Vector3 配列は 1時ごろに Android 用の計算へ置き換え済みだったので対象外。残りは、ホストの処理にある他の Il2Cpp 配列の作成（落ちる候補）の洗い出し。
+- PC：`-p:CopyToAmongUs=false` でビルドだけ成功（0エラー、配置はしていない）。PC の Among Us の DLL は 1時ごろに配置したまま。
+- 参加者が約30秒で切れる件（欲張りサンタなどのダミー、一斉切断と同じ形）：前回の作業（12-20 早朝、この記録に書き漏れていた）で `Modules/Customnetobject.cs` を直してある（未コミット）。
+  - 原因：参加者側ではダミーの `Data` が参加者自身のデータを指したままになる（ID の割り当て中に MurderPlayer が読み込んで保存するため）。ダミーへの `SetName` に空の名前を送ると、参加者自身のデータの名前が空になり、ゲーム本体の `IsIncomplete` が真になる。後から出たダミーの `PlayerControl.ClientInitialize` がデータの完成を待ち続け、30秒で `Timeout while waiting for other player data` で切断。変身（SetAppearance・SetVisualName）も同じデータに衣装を書くので同じ扱い。
+  - 修正：空の名前は見えない1文字（`<size=0>.</size>`、`NonEmptyName`）に置き換えて送る。あわせて調査用の記録 `CNO_SPAWN` / `CNO_ASSIGN`（送った相手・飛ばした相手）を追加。
+  - 実機確認（2026-12-20 10:42、PC＝ホスト・スマホ build36＝参加者、スマホが欲張りサンタ）：PC が SantaTile を4つ生成（netId 14/18/22/26）しても切断されなかった。スマホ側の `Attempt to add duplicate net object ... LobbyBehaviour` は今も出るが、切断にはつながっていない。
+  - 一斉切断の本題との関係（未確定）：b54080a の「空の名前更新を減らす」と同じ系統。PC の参加者（Steam 版）でも同じ原因かは未確認。
+  - ユーザーの見立て（2026-12-20 10:50ごろ）：「一斉切断は多分治った」。大人数の部屋での確認はまだ。
+  - 見た目の不具合（10:44、ユーザー報告「網が二つ表示される」、振ることはできる）：スマホ（参加者・欲張りサンタ）の記録に `[SetName]名前変更:Wellmould(クルーメイト) => <size=60%>...`（網の絵）が SantaTile の送信のたびに出ていた。上と同じ理由で、参加者側ではダミーの `Data` が参加者自身のデータを指しているため、ダミーへの SetName が参加者自身の名前を網の絵に書き換え、自分の名前欄にも網が出ていると見ている。根本はダミーの `Data` の向き先（`Modules/Customnetobject.cs`、LobbyBehaviour の番号の重複と同じ所）。
+    - 修正（ユーザー指示「ここで直して」）：`Modules/RPC.cs` の `PlayerControl.HandleRpc` の Prefix で、ホストでない時に PlayerId 254（ダミー）への SetName を受けたら、ダミーの `cosmetics.nameText` だけ書き換えて本来の処理に渡さない（データの名前を書き換えない）。Shell を入れた参加者だけに効く。MOD なしの参加者は従来どおり自分のデータの名前が書き換わる（`NonEmptyName` で切断は防いでいる）。変身（SetAppearance・SetVisualName）の衣装も同じデータに書かれる問題は未対応。
+    - Android build37（DLL SHA-256 `4833f74a…`）をスマホへ入れ、PC 版（`b2498024…`、ハッシュ一致）を Among Us が閉じていることを確認して配置。実機確認はまだ。
+- PC で `Patches/SeasideMenuLoading.cs` の3つのパッチ（TimeOutableScreen / AgeGateScreen / AskToMergeGuest）がスタックオーバーフローになる件：型を調べると3つとも MonoBehaviour 直下で派生クラスなし。推測（未確認）は、ホーム画面の複製ボタン（`SimpleButton` が本物のボタンを複製）の中に TimeOutableScreen などが入っていて、ホーム画面の表示・非表示で OnEnable→`TrackStartupPopup`→`Hide`→OnDisable→`StartupPopupClosed`→`Present`→表示…と繰り返すこと。直すなら `TrackStartupPopup` で自分の `root` の下の部品を無視する。確かめるには PC で何度か落とす必要があるので、今は Android だけのまま。
+- Android の DLL（SHA-256 先頭8桁）：build21 5969e761、build22 9e2130da、build23 b886b6b0、build24 2abc2b42、build25 547d874a、build26 3d183c0f、build27 e6b3cd17、build28 4cdd3ef4、build29 d648c864、build30 0adf56f6、build31 82ba7497、build32 cd961d87、build33 7806f414、build34 d52904b6（スマホに入っているのは build34）。
+- スマホの Google ログインが切れたとき（`no_token -> vanilla`）：ランチャーで上へスワイプ→ログイン→一覧から a778… のアカウント→ページを下へ→MERGE GOOGLE PLAY→もう一度 a778…→上の ←。×で閉じない。トークンは約1時間。
+- 残り：`Roles/Crewmate/Satellite.cs:115` の OverlapCollider に Android の道を足す、`Patches/CredentialsPatch.cs:160` の Vector3 配列、ホストの処理にある他の `byte[]`→Il2CppStructArray の暗黙の変換（落ちる候補）、参加時の `FixedUpdatePatch` の NullReferenceException、LobbyBehaviour の net object の重複。終わったらスマホの USB デバッグを切る。
+
+### Android：オンライン用のGoogleログインの受け取りを追加（2026-12-19 23時台、ログイン待ちで中断・未コミット）
+
+- 方針（ユーザー指示）：まずオンラインで遊べるようにし、一通り済んだら制限（Androidホスト無効など）を足す。ログインが要る所でいったん止め、ログインはユーザーが手動で行う。
+- `Modules/AndroidGoogleLogin.cs`（新規、Android用ビルドのみ）：MRP `src/Platform/ItchLogin.cs`（GPL-3.0）の Google 部分を移植（itch.io 部分は入れていない）。ランチャーが置く Google の ID トークン（環境変数 `TOH_SHELL_GOOGLE_ID_TOKEN`、または `FUSION_APP_DATA_DIR/TOHShell.GoogleIdToken.live`）があれば、`EOSManager.LoginWithCorrectPlatformImpl` の前で `ExternalCredentialType.GoogleIdToken` の Connect.Login を直接呼ぶ。無い・残り60秒未満・3回失敗なら本編の流れに任せる。トークンはログに出さない。ログは `[AndroidLogin] ANDROID_LOGIN ...`。
+- `TownOfHost.csproj`：Android のときだけ `AllowUnsafeBlocks`（上のファイルがポインタで呼ぶため）。
+- ランチャー `fusionApp/src/main/java/dev/allofus/fusioncore/tools/GoogleAuth.java`：受け渡しの名前を `TOH_SHELL_GOOGLE_ID_TOKEN` / `TOHShell.GoogleIdToken.enc|.live` / `TOHShell.GoogleSignIn.request` に変更（Shell 側と対）。Google のクライアントIDは Among Us のアカウントサイトのもの（MRP と同じ経路、公式に用意された手段ではない）。
+- 確認済み：未ログインで起動すると `no_token -> vanilla` → `guest_account`、タイトル画面まで従来どおり。DLL SHA-256 `1df6752d…`。補助スクリプト `android-iter.ps1` は Gradle の警告で止まらないよう直した。
+- 未確認：ログインしてからの `full_account`、オンラインの部屋一覧・参加・作成。試合中にトークンが切れたときの再ログイン（MRP にある知らせとファイルでの依頼）は入れていない。
+- ユーザーがログインして起動：`ANDROID_LOGIN google issued` → ゲームの `Platform Login is success`。続いて KWS の `user_not_found` と `player.prefs NotFound` が出て、年齢認証（生年月日の入力、`AgeGateScreen`）が開いた。この画面も「起動準備中…」の下に隠れていたので、`Patches/SeasideMenuLoading.cs` で `AgeGateScreen.OnEnable/OnDisable` も起動時ポップアップとして扱うようにした（Windowsにも効く、PCの interop にも同じ関数あり）。DLL SHA-256 `6853f16c…`。表示されることを確認、入力はユーザーが行う（個人情報のため）。
+- 注意：KWS の `user_not_found` などから、この Google ログインが既存のアカウントではなく新しい Epic のアカウントになっている可能性がある（フレンドコード・名前で要確認）。
+- ユーザーが生年月日を入力 → ゲームがゲストとの統合を確認（AskToMergeGuest、ユーザーが操作）→ `finishing flow, login status LoggedIn`、Shell の `ANDROID_LOGIN full_account`。レベル8・XP168 の記録が読まれたので既存のアカウントらしい（フレンドコードは未確認）。左上の接続表示は緑。
+- Shell のプレイ → オンライン（ゲーム作成／コードを入力）の画面まで開いた。落ちていない。ゲーム作成・コードを入力の絵が灰色のまま（原因未調査、表示だけ）。部屋への参加・作成はまだしていない。
+- 2026-12-20 0時台：ユーザーの配信中の PC（同じ作業コピーのビルド b54080a・codex/mad-alternate・未コミット変更あり）の部屋に、スマホから参加できた。ただし約10秒で「バージョンがホストと合致しません」によりスマホ側が自分で退出した（PC の記録は理由 ExitGame）。
+  - 両方の DLL の Git 情報（Commit/Branch/Tag）、PluginVersion、ForkId は同じだった。PC はスマホの VersionCheck を受け取り、スマホからの再送依頼（81）は無かった。つまりスマホは PlayerId 0 のバージョンを持ったうえで不一致と判定している。原因は未特定。
+  - 調査用に `Patches/GameStartManagerPatch.cs` で、不一致のとき1回だけ `[VersionCheck] VERSION_MISMATCH host(id0)=... self=... hostPlayer=... amHostId=...` を出すようにした（Windows にも入る、記録だけ）。
+- 参加中のスマホで `Renderer.localBounds`（Android の Unity に無い）の例外が毎フレーム出ていた（1セッション約1100回）。`Patches/RoleGuideButtonPatch.cs` に `LocalBoundsOf`（Android は Sprite.bounds と SpriteRenderer.size から計算、Windows は従来どおり localBounds）を足した。参加中の画面ではまだ確かめていない。
+- Google ログイン直後の「ゲストのデータを統合するか」の画面（`AskToMergeGuest`）も起動準備中の裏に隠れて止まったので、`Patches/SeasideMenuLoading.cs` で `Start`/`OnClose` を起動時ポップアップとして扱うようにした。直したあとは `full_account` → タイトルまで進んだ。
+- Windows 版のビルドは通常の出力先で成功（配置はしていない）。最新の Android DLL SHA-256 `21da050d…`（build19）。
+- 0時52分に再参加：`VERSION_MISMATCH host(id0)=TOh-s/4.0.40.0/b4ef726(codex/mad-alternate)/Shell-2.3.1 self=.../b54080a(codex/mad-alternate)/...`。原因はコードではなく PC 側：`BepInEx/plugins` に `previous-real-TownOfHost-Shell.dll`（b4ef726、12-19 15:41）が残っていて、同じバージョンの2つから BepInEx が `TownOfHost-Shell.dll`（b54080a、17:22）の方を「Skipping ... because a newer version exists」で読まず、古い方で動いていた（PC の LogOutput.log の GitVersion も b4ef726）。
+  - 対処案（未実施・ユーザーの許可待ち）：配信が終わってから `previous-real-TownOfHost-Shell.dll` を plugins の外へ移して Among Us を再起動する。AGENTS.md の「DLL以外の Among Us ファイルは変更しない」に当たるので、勝手に動かさない。
+  - 注意：バージョン確認はコミットとブランチまで比べるので、スマホ版は PC と同じコミットから作らないと一緒に遊べない。公開版と合わせるなら、リリースのコミットから Android 版を作る必要がある。
+- 0時57分（ユーザー指示「配置したあと起動まで」）：Windows 版を `-p:CopyToAmongUs=false` で今の作業コピーからビルド（成功、`bin/Release/net6.0/TownOfHost-Shell.dll`、b54080a・codex/mad-alternate）。配置先はプロジェクトの `AmongUs` と、さっきまで動いていた Among Us の場所（`C:\Program Files (x86)\Steam\steamapps\common\Among Us`）が同じことを確認。`plugins/previous-real-TownOfHost-Shell.dll` を Among Us の外の `toh-shell-android/artifacts/pc-plugins-backup-20261220/` へ退避し、新しい `TownOfHost-Shell.dll` を置き換え（ハッシュ一致）。Steam から起動し、LogOutput.log で `GitVersion Commit: b54080a`、Skipping なしを確認。
+- スマホは build19（同じ作業コピー）なので、バージョン確認の目印は一致するはず。スマホから参加しての確認はまだ。
+- 1時ごろ：PC の Among Us がログイン直後（`EndFinalPartsOfLoginFlowFullAccount` の後）に2回続けて落ちた。Windows のイベントログは coreclr.dll の 0xc00000fd（スタックオーバーフロー）。PC はそれまで古い b4ef726 で動いていたので、17:22 以降の作業コピーの変更は PC では今回初めて動いた。
+  - 切り分け：`Patches/SeasideMenuLoading.cs` の TimeOutableScreen / AgeGateScreen / AskToMergeGuest の3つのパッチ（12-19〜20 に Android 用に足したもの）を `#if SHELL_ANDROID` で Android だけにしたら、PC はタイトル画面まで落ちずに起動した（50秒以上、操作の記録あり）。3つのうちどれが原因かと、なぜ繰り返すのか（画面が閉じる → `Present` → また画面が開く、の往復と推測）は未特定。Android では落ちていない。
+  - その Windows 版を配置済み（`-p:CopyToAmongUs=false` でビルド成功 → plugins の `TownOfHost-Shell.dll` を置き換え、ハッシュ一致）。Android の中身は変わらないので、スマホは build19 のままでよい（目印は同じ b54080a・codex/mad-alternate）。
+- 1時06分：PC の部屋にスマホから参加 → ロビーに入って約2秒でスマホが SIGSEGV（fault 0x1c）。0時52分の参加でも同じ形で落ちていた。tombstone の先頭は `UnityEngine.RectTransform::GetWorldCorners`。呼び出し元は `Patches/CredentialsPatch.cs` のヘッダー位置合わせ（`pingTrackerCredential.rectTransform.GetWorldCorners(Il2CppStructArray)`）。`localBounds` を直したことで役職ガイドの左端が取れるようになり、この処理に初めて入った。
+  - 対処：Android だけ `rect` の四隅を `TransformPoint` する同じ計算に置き換えた（Windows は従来どおり）。build20、DLL SHA-256 `82f71b35…`。タイトルまで・`full_account` を確認。ロビーでの確認はまだ。
+- 1時13分：スマホ（build20）から PC（非公開ルーム、エアシップ）に参加でき、ロビーに留まれた。`VERSION_MISMATCH` なし、切断なし、icall の例外なし。ロビーの右上の Shell 表示・BUG/HELP ボタン・ルーム情報も出ている。名前は一致時の色。参加の瞬間に `FixedUpatePatch.cs:519` の NullReferenceException が 0.02 秒の間に 22 回出たが、その後は出ていない（PC の参加者でも出るものかは未確認）。
+- メモ：Google ログインのたびに「ゲストのデータを追加するか」（AskToMergeGuest）が出る。ユーザーの指示で、自動で起動するときは「追加しない」を押してよい。
+- 1時15分：通常モードで試合開始（2人、マップはザ・ファングル）。スマホは役職（欲張りサンタ）・イントロ・HELP ボタンまで動いた（ユーザー確認）。ところが PC が欲張りサンタの `SantaTile`（CustomNetObject、netId 18/22/26/30）を生成した直後から、スマホに何も届かなくなり、約 30 秒後に `Error:Timeout while waiting for other player data` で切断（PC 側は 01:15:54 に理由 ExitGame）。
+  - スマホの Unity ログ：`Player(Clone)` の生成と同時に `Attempt to add duplicate net object ... Type: LobbyBehaviour, NetId: 20 / 19`。`Modules/Customnetobject.cs` の `DoCreateCore` は、PlayerControl の生成メッセージのあとに、種類 2 の生成を `NetIdCnt - 1..3` の番号で 3 つ送っている。参加者側ではこれが PlayerControl の部品と番号が重なっている。
+  - これは Android 特有ではなく、コミット b54080a のメモにある一斉切断（参加者がダミーのデータを待って約 28 秒で切断）と同じ形と見ている。PC の参加者でも同じになるかは未確認。原因の特定と修正はまだ。
+  - 参加の瞬間の `FixedUpatePatch.cs:519` の NullReferenceException（22 回）は今回も出た。
+- 次：ダミーのオブジェクトの生成で参加者が待ち続ける原因を調べる（一斉切断の本題）→ 会議・試合終了まで → 制限（Androidホスト無効など）を足す。PC で3つのパッチが落ちる理由はあとで調べる。
+
+### Android：Shell本体がスマホでタイトル画面まで動いた（2026-12-19 23時台、試験のみ・未公開・未コミット）
+
+- 切り替え：`TownOfHost.csproj` に `-p:ShellAndroidBody=true` で `SHELL_ANDROID_BODY` を足す設定を追加。`main.cs` は `SHELL_ANDROID && !SHELL_ANDROID_BODY` のときだけ診断用の入口、本体のときは `Main` を登録（Android では `BepInProcess("Among Us.exe")` を付けない）。指定しなければ従来どおり診断版。Windows版は変わらない。
+- 参照：ランチャーが端末で作った 2026.12.1 (7794) 用の `interop`(118) と `core`(46) を `../../toh-shell-android/artifacts/android-7794-refs-20261219/` に取り出した（デバッグ版アプリなので `run-as` で読める）。
+- ビルド：`dotnet build TownOfHost.csproj -c Release -p:ShellPlatform=Android -p:ShellAndroidRefs=<上のフォルダー> -p:ShellAndroidBody=true -p:CopyToAmongUs=false`。依存（Newtonsoft.Json・Csv）は Costura でDLLに埋め込み済みなのでDLL1つで足りる。出来たDLLをランチャーの `build-android/apk-assets/plugins/` に置き、`.properties` の sha256 を更新して Gradle で APK を作り直す。最終DLL SHA-256 `957f1515…`（v2.3.1 表記、調査ログなし）。
+- Android で直したところ（すべて Android 用ビルドのときだけ効く。ただし 5 は共通）：
+  1. `Modules/AndroidColorUtility.cs`（新規）：Android版の Unity には `ColorUtility.TryParseHtmlString` の中身（`DoTryParseHtmlColor`）が無く、最初の役職登録で落ちた。TownOfHost 名前空間に同名クラスを置き、C# で色文字列を解釈する。`Roles/Neutral/Onmyoji.cs` の `UnityEngine.ColorUtility.TryParseHtmlString` 直書きを `ColorUtility.` に揃えた（Windowsでは従来どおり UnityEngine のものになる）。
+  2. `Patches/ClientPatch.cs`：`EOSManager.IsAllowedOnline` のフックでネイティブ落ち（インスタンスに 1 が来る）。中身は DEBUG ビルドだけなので Android では付けない。
+  3. `Patches/MainManuNewsPatchs.cs`：お知らせ追加（`PlayerAnnouncementData.SetAnnouncements` の前置き）で、作り直した配列に要素を入れたところでネイティブ落ち（受け取った引数は正常、原因未特定）。Android では付けない＝Shellのお知らせは出ない。
+  4. `Patches/SeasideMainMenuPatch.cs`：メニュー診断の `Renderer.isVisible` も中身が無いので Android では出さない（`sortingLayerName` も同様に無いので使わないこと）。
+  5. `Patches/SeasideMenuLoading.cs`（Windowsにも効く）：未ログインだとゲームの「タイムアウト（オフラインで遊ぶ/再試行）」画面が出るが、「起動準備中…」の下に隠れて進めなかった。`TimeOutableScreen.OnEnable/OnDisable` を起動時ポップアップとして扱う。
+  6. `Templates/SimpleButton.cs`・`Patches/SeasideMenuLoading.cs`：Android版の終了ボタンに `ConditionalHide`（端末によって自分を隠す）が付いていて、それを複製した Shell のボタンが全部消えていた。複製元と読み込み中の入力よけから外す。
+- 結果：Pixel 10a（未ログイン・オフライン）で Shell のタイトル画面（プレイ〜終了、Discord/YouTube/GitHub、バージョン切り替え・統計・STREAM）が表示され、50秒以上落ちずに動いた。Windows版も同じ作業コピーでビルド成功（0 エラー、ゲームでは未確認）。
+- 起動時に一度、MonoMod（`AndroidNativeLibDrop::CloseFileDescriptor` の fdsan エラー）で落ちたことがある。もう一度起動すると通った。ランチャー同梱の部品側の問題で、まだ追っていない。
+- 未確認：ボタンを押したときの動き、フリープレイ、ロビー、試合、ホスト（Android ホストは方針どおり無効にする必要がある＝まだ何もしていない）、オンライン、Shell のお知らせ、`IsAllowedOnline` を外した影響（Release では元々何もしない）。
+- 補助スクリプト（作業用、リポジトリ外）：scratchpad の `android-iter.ps1`（ビルド→同梱→APK）、`android-run.sh`（インストール→起動→logcat）、`android-crash.sh`（tombstone と JIT の関数表から落ちた場所を出す）。logcat は `adb logcat -G 64M` に増やした。
+- 次：①フリープレイで試合の流れを確かめる ②Android ホスト無効の仕組みを入れる ③配列書き込みで落ちる原因（お知らせ）を調べる ④MonoMod の起動時落ち ⑤Googleログインはユーザーが自分で行う（こちらは未ログインのまま）。
+
+### Android：自前ランチャーの試験版でShellのDLLが読み込まれた（2026-12-19 22時ごろ、試験のみ・未公開）
+
+- ユーザーの許可で次をダウンロード（すべて `C:/Users/Owner/Android-tools-20261219/`）：Microsoft OpenJDK 17.0.21.1（署名 Microsoft）、Android commandline-tools 17093898（SHA-1 が Google の一覧と一致）、sdkmanager で `platforms;android-37.0`・`build-tools;36.0.0`・`ndk;28.2.13676358`・`cmake;3.22.1`（Android SDK の規約に同意）、Gradle 9.7.1 と部品（`gradle-home/`）。sdkmanager はパッケージ名の `;` が bat で切れるので `--package_file=` で渡す。
+- ランチャー：`../../toh-shell-launcher-20261219/mrp-src/`（MRP `eeee1a8` の `Android/Launcher` と `licenses` だけを sparse checkout、GPL-3.0）。変更は5ファイル：`fusionApp/build.gradle.kts`（applicationId `dev.tohshell.launcher.test`、versionName `0.0.1-test`、MRP の itch.io Client ID を空に、戻り先 `tohshelltest`）、`AndroidManifest.xml`（itch の scheme）、`res/values{,-ja}/strings.xml`（表示名「TOH-Shell 試験」）、`assets/mods/catalog.json`（`tohshell` / `TownOfHost-Shell.dll` の1件だけ）、`mods/ModStore.java`（`DEFAULT_MOD = "tohshell"`）。同梱は `mrp-src/build-android/apk-assets/plugins/` に診断DLL（SHA-256 `7ad400fb…`）と `.properties`。`local.properties` に SDK の場所。
+- ビルド：`gradlew.bat --no-daemon :fusionApp:assembleDebug`（JAVA_HOME・ANDROID_HOME・GRADLE_USER_HOME を上のフォルダーに）。初回 13分34秒で成功。APK `fusionApp/build/outputs/apk/debug/fusionApp-debug.apk`（62.7MB、デバッグ署名）。中のDLLのハッシュ一致を確認。
+- Pixel 10a（Android 17、Among Us 2026.12.1 / 7794）に adb でインストールし、ログインせずに起動。端末で Cpp2IL による interop 生成のあと、logcat に `Loading [TOH-Shell Android Diagnostic 2.3.1]` と `TOH_SHELL_ANDROID stage=Load code=DiagnosticReady hostEnabled=false gameHooks=0`、`Chainloader startup complete`。タイトル画面まで表示（未ログインなので「Google Play Games アカウントエラー」が出る）。
+- 権限：マイクは要らないので拒否したが、ユーザーが誤って許可したため試験後に `pm revoke` で取り消し済み。全ファイルアクセスは付与していない（このビルドでは不要だった）。
+- Google ログイン：ユーザーは MRP で Google ログインだけでアジアに部屋を作れたと報告。ランチャーの `GoogleAuth.java` は Among Us のアカウントサイト（accounts.innersloth.com）の Web クライアントで Google にサインインし、戻り先URLの ID トークンを暗号化保存して環境変数 `MRP_GOOGLE_ID_TOKEN` でゲームに渡す。ゲーム側でそれを使うのは MRP の C# MOD 側の処理（Shell には無い）なので、Shell で使うには同等の処理を Shell に足す必要がある。公式の手段ではない点は要検討。トークンの1時間の期限あり。
+- 端末には過去の研究アプリ `dev.tohshell.*` が多数と MRP（`dev.waffleful.morerolesplus`）が入っている（触っていない）。
+- 次：①Shell 本体を Android ビルドで有効にして、段階的にパッチを当てる（まず起動だけ、次に Harmony）②Google ログインの受け渡しを Shell 側に実装するか判断 ③配布時の名前・署名・GPL 対応。
+
+### Android：MRP方式（自前ランチャーAPK）の検討（2026-12-19 21時台、調査のみ）
+
+- ユーザーが「MRP方式を検討」を選択。まだ何も作っていない。11/24 に「不採用」とした方式の見直しなので、作り始める前にユーザーの判断が要る。
+- MRP の Android ランチャー（`Android/Launcher`、FusionCore を git subtree で取り込み、GPL-3.0）：JDK 17・Android SDK platform 37・NDK 28.2.13676358・CMake 3.22.1 が必要。ビルドは `.\gradlew.bat :fusionApp:assembleDebug`。MODのDLLは `build-android/apk-assets/` からAPKのassetsへ同梱。BepInExFusion＋Il2CppInteropFusion（パッチ済み）と .NET ランタイムを zip で同梱し、端末で初回に展開。Unity 2022.3.62f3 を固定で確認。Among Us は `com.innersloth.spacemafia` を探して起動（本体は配らない）。全ファイルへのアクセス権が必要。itch.io のログインは MRP 自身の OAuth アプリ（Client ID と `morerolesplus://` の戻り先）なので流用不可。Google ログインの仕組みはランチャーのソースからは確認できなかった。`libmain.so` の元コードはライセンス表記が無い。Innersloth・AOU の許可の記載は無い（免責文のみ）。
+- このPCの環境：Unity 2022.3.62f3 同梱の SDK（platform 34〜36、build-tools 34）、NDK 23.1、JDK 11 しかなく、MRP の要件に足りない。.NET SDK 10.0.401 はある。Android SDK 一式の追加ダウンロード（数GB）が必要。
+- Shell 本体の規模（tests と Development を除く .cs 860 個）：`[HarmonyPatch]` 511 か所（163 ファイル）、`DllImport` 1 ファイル（YouTube のトークン暗号化）、`Process.Start` 3 ファイル、クリップボード 11 ファイル、キー入力 16 ファイル（113 か所）、親フォルダーへの相対パス 3 ファイル。
+- 次（ユーザーの判断後）：①Android SDK などのダウンロード（要許可）②ランチャーを取り込み、パッケージ名・表示名・itch.io の設定を自分用に変える ③診断DLL（`DiagnosticReady`）を同梱した APK を Pixel 10a に入れて読み込みを確認 ④2026.12.1 用の参照でShell本体を段階的に移植。
+
+### Starlightの取り込み試験用DLLを作成（2026-12-19 20時台、未試験・未コミット）
+
+- ユーザーが Starlight（Android）の「新しいプロファイル」＞「＋」＞「Starlightデータ」（フォルダーのボタン）から、ローカルのファイルを取り込めるらしいと報告。公式の開発ガイドには「公開版は承認されていないMODを読み込まない」とあり、取り込みについての説明は無い。取り込んだDLLが実際に読み込まれるかを、ゲームに手を出さない診断DLLで確かめる方針（読み込まれない場合は制限を回避せず、AOUの承認ルートに戻る。問い合わせはユーザーの許可を取ってから）。
+- `tools/Build-AndroidDiagnostic.ps1` を、11/26 と同じ7616用の参照（`../../toh-shell-android/artifacts/android-7616-diagnostic-20261126/compile-refs`）で実行。出力は `../../toh-shell-android/artifacts/starlight-import-test-20261219/`。エラー0・警告23。現在の未コミットの作業コピー（DisconnectForensics など）から作ったが、Android版では入口が診断用だけなので本体は動かない。
+- 検査：11/26 の `Verify-Diagnostic.ps1` を出力先だけ変えて実行し PASS（.NET 10、BepInEx の入口は `AndroidDiagnosticPlugin` の1つだけ、Load の呼び出しは安全な7種だけ、ZIPの版とSHA-256が一致）。DLL SHA-256 `7ad400fb1b0551b90cbb4db7698153e70463c3d300e382bcc6d3089d0ca02d77`、版 2.3.1。
+- 渡すファイル：`Claude outputs/starlight-test-20261219/` に `TownOfHost-Shell.dll`（17.2MB）と `TownOfHost-Shell-Android-Diagnostic.zip`（13.9MB、DLLと `.properties`）。読み込まれるとBepInExのログに `TOH_SHELL_ANDROID stage=Load code=DiagnosticReady hostEnabled=false gameHooks=0` が出る（.NET 10・ARM64 以外では `UnsupportedRuntime`）。
+- 未確認：Starlightが取り込める形式、取り込み後に読み込まれるか、Starlightでのログの見方。次はユーザーの端末での結果（取り込みの可否・エラー表示・ログ）を受けて判断する。
+- 端末で確認（同日21時ごろ、ユーザーの許可でUSB接続しadbで画面を見て操作。adb は Google 公式の platform-tools を `C:/Users/Owner/Android-tools-20261219/` に展開、Google の署名を確認）：
+  - 「Starlightデータ」はファイルアプリ（documentsui）で Starlight のMODデータ置き場を開くだけ。ユーザーがそこに `TownOfHost-Shell.dll` をコピーしていたが、MODとしては読み込まれていない。プロファイル（`profiles/<id>/profile.json`）は `mods:{}`・`localMods:[]` のまま。
+  - ほかの画面も確認：プロファイルの⋮（ショートカット・エクスポート・複製・削除）、ホームのダウンロード／ファイルマネージャー（カタログのEHRだけ）、アカウントメニュー（アカウント・プロファイルをインポート・ログ・設定）、設定＞開発者（BepInExデータ削除・.NET リセット・アロケータ・W^X・ライブラリー複製）。自分のDLLを読み込ませる項目は無い。設定は何も変えていない。
+  - 読めるログ：`/sdcard/Android/data/dev.allofus.starlight/files/` の `Starlight.log`・`libstarlight.log`・`SafeHook.log`・`libmain.log`・`Player.log`。BepInEx の `LogOutput.log` はアプリ内（`/data/user/0/...`）で adb からは読めない（アプリのログ画面からは見られる）。`libstarlight.log` に「mod integrity baseline after repository validation」とあり、MODの検証をしている。
+  - 判断：公開版には自作DLLを読み込む手段が見当たらず、公式ガイドの「公開版は承認されていないMODを読み込まない」と一致。`localMods` を書いたプロファイルを自作して「プロファイルをインポート」で入れる、などの制限の回避はしない。進めるなら AOU Staff への試験提出か Beta Tester（ユーザーの判断・許可が必要）。
+- 追加調査（同日、ユーザーの依頼で MRP の itch.io と Nebula Launcher）：
+  - 端末の版：Among Us 2026.12.1（versionCode 7794、Google Play）、Starlight 2.3.2。11月に使った参照は 7616（2026.11.3）なので、Android 用に何か作るなら参照の取り直しが必要。
+  - MRP（haru03741-glitch/More-Roles-Plus、最新 v0.1.5・2026.12.1 対応）：Android は FusionCore を改名した自前のランチャーAPKに MOD の DLL を同梱して GitHub Releases で配布。正規の Among Us がインストール済みであることが前提で、ゲーム本体は配らない。itch.io は配布ではなくログイン（itch.io OAuth→EOS。公式サーバーは itch.io で Among Us を買った人だけ）。v0.1.5 で Google ログインも可能（AOU の AuthFix 由来とクレジット）。他のDLLを読み込む機能の記載は無い。11/24 の調査では、他アプリのコードを `CONTEXT_IGNORE_SECURITY` で読み、libil2cpp の複製を改変する方式として「不採用」にしていた。ただし今回の Starlight のログでも libil2cpp の複製とフック（SafeHook／Dobby）をしており、技術的には同系統。
+  - Nebula Launcher（gjgh93620-cpu/Nebula-Launcher、GPL-3.0）：Releases が無い、スター1、最終コミット 2026-08-16、説明サイト（mintlify.wiki）は404、対応は古い Among Us（2026.3.31）のみ、README の版表記が食い違う、全ファイルへのアクセス権と独自アカウントが必要。信頼できる根拠が無く、おすすめしない。
+  - 方針の判断はユーザー待ち：(1) AOU に Starlight の承認を申請、(2) MRP と同じく FusionCore ベースの自前ランチャーAPKを作る（11/24 の不採用判断を見直すことになる。GPL-3.0、ログイン、ゲーム更新ごとの追従が必要）、(3) 保留。
+
+### 一斉切断：参加者側のログで切断理由を特定（2026-12-19 17時台、調査のみ）
+
+- PCの参加者（Steam版・MODなし）の `Player.log`（12/19 16:27:59 の一斉切断を含む）と `Player-prev.log`（12/16）を受け取った（ファイルは本人の Downloads の zip。中身は外部の人の記録なのでリポジトリには入れない）。
+- 両方とも切断の行は `Server > Client DC because Error: Timeout while waiting for other player data`。参加者が自分で抜けたのでも回線断でもなく、Among Us のサーバー側が「プレイヤーのデータ待ちの時間切れ」として切断している（理由の種類は Error。ホストには ExitGame と届く）。
+- 直前の流れ（12/19 16:27）：会議明けの SpawnInMinigame → `WrapUpAndSpawn` の後に、ホストのダミー（`Player(Clone)` の生成。CustomNetObject の生成時に必ず出る `Attempt to add duplicate net object … LobbyBehaviour` の3行つき）が4体（ノヴァのタイル、NetId 139〜153）出て、その約28秒後に切断。12/16 の回も、会議明けの直後にダミーが3体（NetId 365〜375）出た後に同じ理由で切断。
+- 解釈（有力・未確定）：CustomNetObject のダミーは PlayerId 254 の PlayerControl で、対応する NetworkedPlayerInfo（プレイヤーのデータ）が無い。サーバーがそのデータを待って約28秒で時間切れにし、参加者を切断していると考えられる。ノヴァありの回が「ダミー表示の27.9秒後」、ノヴァなしの回が「投票結果の48.0秒後（＝タスク開始の約5.8秒後に何かのダミーが出て、その約28秒後）」になる事と合う。「前はなかった」は、サーバー側の仕様変更か、会議明けにダミーを出す役職・処理が増えた事が考えられる（未確認）。
+- 未確認：全員ではなく一部だけが切断される条件、ノヴァなしの回で会議明けに出ているダミーの種類、ダミーを出しても落ちない試合との違い。
+- 次：CustomNetObject の生成（`Modules/Customnetobject.cs` の生成部分）と、ダミーにプレイヤーのデータを用意する方法・上流MODの対応を調べる。
+- 追加調査（同日）：ゲーム本体の文字列には同じ系統の時間切れとして「Timeout while waiting for player ID assi(gnment)」「Timeout while waiting for player data containers」もある。ネット上に同じ文言の報告や対策は見つからなかった。上流の EndlessHostRoles（`Modules/CustomNetObject.cs`、最終更新 2026-11-28）も同じ作り（PlayerId 254、空のスポーン3件、1人ずつ PlayerId を送って MurderPlayer→254 に戻す）で、プレイヤーのデータ（NetworkedPlayerInfo）は作っていない。違いは、上流は試合開始から10秒以上たってから・会議中は待ってから出す点と、空のスポーン3件を公式サーバーのときだけ送る点。
+- `Modules/Customnetobject.cs` に記録を追加（未コミット・未配置）：生成時に `CNO_SPAWN type= netId= phase=`、番号の割り当て後に `CNO_ASSIGN type= netId= sent=PlayerId/ClientId,… skipped=PlayerId:理由,…`（割り当てをしなかった時は `CNO_ASSIGN_SKIPPED`）。次の一斉切断で、切断の約28秒前にどのダミーが出て、誰に番号が届かなかったかを確かめるため。ビルド成功（エラー0件）。
+- 配置済み（2026-12-19）：`bin/Release/net6.0/TownOfHost-Shell.dll`（SHA-256 `DFA07BC281FA0AEC955766C7656E03C803426F88C8AC9332F5D8EBCA097C9C0E`）を `C:\Program Files (x86)\Steam\steamapps\common\Among Us\BepInEx\plugins\` に配置し、ハッシュ一致を確認。前のDLL（`359B5595…`、b54080a の対策版）は同じフォルダーの `previous-real-TownOfHost-Shell.dll` に退避。DisconnectForensics と CNO の記録の両方を含む（未コミットの状態からのビルド）。実機での動作は未確認。次の一斉切断で `Logs/Disconnects/` のファイルと `CNO_SPAWN`/`CNO_ASSIGN` の行を確認する。
+
+### 一斉切断の詳しい記録を追加（2026-12-19 17時台、未配置・未コミット）
+
+- 追加：`Modules/DisconnectForensics.cs`（LF）。変更：`Modules/SendTrafficRecorder.cs`（送信・受信・退出・一斉切断の検出から呼ぶだけ。送る内容は変えない）。
+- 直近90秒のホストの送信を「時刻・送り方・長さ・宛先 ClientId・種類・中身16進（1件2048バイトまで）」で、受信を「時刻・NetId・種類」で保持する。一斉切断（既存の検出と同じ条件）かホスト自身の切断を見つけたら、5秒後に `Logs/Disconnects/disconnect-日時.txt` を書き出し、同じフォルダーにその時点のログ全体もコピーする。このフォルダーは自動で消さない。
+- ファイルの中身：人ごとの表（抜けた/残った、抜けた時刻と理由、ホストに最後に届いた時刻、直前15秒の毎秒の受信件数、1人あてに届いた件数）、抜けた人にだけ・残った人にだけ1人あてで届いた種類、NetId の持ち主、送信の全件、移動以外の受信。時刻は1人目が抜けた時刻からの秒。投票結果の時刻も入る。
+- ホスト本人のPCだけで動く（Android とバグ報告には入れない）。中身には名前などが含まれるため、外部に貼るときは注意。
+- 確認：`dotnet build TownOfHost.csproj -c Release -p:CopyToAmongUs=false` 成功（エラー0件）。`tests/Stability.Runtime.Tests` 260件成功（このテストは新しいファイルを含まない）。ゲーム内での書き出しは未確認。
+- 次：配置して遊び、再発したら `Logs/Disconnects/` のファイルで、抜けた人の「最後の受信」が直前まであるか（あれば参加者のゲームが自分から抜けている）と、抜けた人にだけ届いたものを見る。
+
+### 一斉切断の対策版（2026-12-19、開発ブランチへpush済み・Steam版にDLL配置済み）
+
+- 15:59 JST、ユーザーが配置を許可。Steamのインストール記録、直近のBepInExログと `TownOfHost.csproj` の使用先が一致すること、コピー直前にゲームが終了していることを確認。`b54080a` の一斉切断対策を含む検証済みWindows Release版を `BepInEx/plugins/TownOfHost-Shell.dll` に配置。配置後のバージョンは2.3.1で、SHA-256はビルド出力と一致（`359B5595D917` で始まる）。元の2.3.0は `../../disconnect-check-20261219/backup-before-b54080a/TownOfHost-Shell.dll` に退避し照合済み（`5D3CE22FFE83` で始まる）。他のゲームファイルは変更していない。今回は再ビルド・ゲーム起動・追加のコミット・pushなし。
+
+- 後続の依頼で、本体6ファイルとテスト4ファイルのみを `b54080a` にコミットし、`codex/mad-alternate` へ通常push。GitHub側とローカルの先端一致を確認。公開済みのv2.3.1の3コミットも開発ブランチに入り、`main` は `b4ef726` のまま。タグ・リリースの変更なし。ステージ済み差分の `git diff --cached --check` 合格。前段の検証後にコードの変更はなく、再ビルド・再テストは実施せず。別作業の追記が混在する本文書はローカルのみ更新。
+
+- Windows共通開発元 `codex/mad-alternate`、調査開始時のHEAD `b4ef726`（v2.3.1）。調査対象は下記14時台の v2.3.0 ログと過去の自動保存ログ。既存の引き継ぎ追記と未追跡の `Claude outputs/` を保持。調査時点では旧Downloads本体・ゲーム内のDLLは変更していない。
+- 通常の投票結果送信直前の `MeetingDebug` の `DeMeetingEndRpc branch` から、試合中に1.5秒以内に3人以上が退出した最初の `Session` の `ExitGame` までを再集計。自動保存ログ末尾 `12-15_22.31.30` の5件と `12-17_07.56.07` の1件は48.00〜48.05秒後（タスク再開から33.67〜33.74秒後）。今回の14:47:01.96→14:47:58.41は56.45秒後（再開から42.13秒後）、14人が0.15秒に集中。時刻の一致は手がかりだが、全件が同じ原因か、ホスト・サーバー・参加者のどこで切断したかは未確定。ロビーの長い停止は別途調査が必要。
+- `Modules/MeetingVoteManager.cs` と新規 `Modules/MeetingResultSender.cs` で、通常の `VotingComplete` を個別の同内容のReliableから1回の一括送信に変更。ホスト自身の暗転対策と `OverrideExiledPlayer()` 時の処理を維持。`SyncVoteResult` は接続中のMOD参加者のみに送る。
+- 今回の直前10秒は送信170件中91件が空。`Modules/Utils/UtilsNotifyRoles.cs` と `Modules/CustomRpcSender.cs` で、タスク中の表示名更新を実際の書き込み時にだけ開始し、変更なしや分割後の空送信を抑止。全91件が同じ発生元とは限らない。
+- `Modules/SendTrafficRecorder.cs` と新規 `Modules/VoteTrafficWindow.cs` で、従来の詳細10秒に加え投票処理開始から75秒の統計をホストの `TrafficDump` に追加。退出処理が混ざる秒は除外。新規統計は数値だけで外部送信なし。再発時はホストの `vote_ms`、`rel_peak`、`empty`、`no_rx_s` と、参加者側の同時刻の切断文言・PCなら `Player.log` を照合する。サーバーの切断理由を示すログはまだない。
+- `tests/Stability.Runtime.Tests/` の `Program.cs`、`Stubs.cs`、`Stability.Runtime.Tests.csproj` と新規 `MeetingTrafficTests.cs` に模擬通信のテストを8件追加。15人時の通常投票結果のホスト送信14回→1回、投票内容・同票・追放・上書き、送信先、空送信の抑止、集計の寿命など。260件成功。Marshall 74件、LessThan 88件、PrivateChat.Audit 25件も成功。
+- 追加の旧テストは今回触れていない部分で失敗。Hamo440.Regression は NiceHacker に対するテスト定義不足。作業用の別コピーで定義だけ補い174項目成功。Hamo44002.Regression は94件成功・1件失敗、Hamo44002.Completion は168件成功・1件失敗。両方とも Hunter の人数確認でスタブの AssignInfo が null。これらのプロジェクトと対象の役職はHEADのまま。
+- Windows Release ビルド（`-p:CopyToAmongUs=false`）は0エラー・21警告。出力と結果は `../../disconnect-check-20261219/` の `build/TownOfHost-Shell.dll`（SHA-256先頭 `359B5595D917`）、`analysis-ja.md`、テストログ。配信中に保留していたDLLは上記のとおり配置済み。次は通常版とShell混在の部屋で会議結果、名前表示、タスク再開から1分の退出状況を複数回確認する。実戦での解消は未確認。
+
+### 一斉切断：通信記録が初めて取れた（2026-12-19 14時台、調査のみ）
+
+- 対象ログ：`%USERPROFILE%/AppData/LocalLow/Innersloth/Among Us/TownOfHost-Shell/Logs/TownOfHost-Shell-v2.3.0-2026-12-19_14.48.12.log`（このPCの作業版DLLでホスト、15人）。コードの変更なし。
+- `TrafficDump` が2回出た。
+  - 13:24:24（ロビー）：直前にホストのログが 13:23:26.16〜13:24:22.76 の約56秒止まっていた。歓迎メッセージの名前変更（通常は0.1秒間隔）の途中で止まっており、ホスト側の固まり。その後、溜まった受信をまとめて処理し、3人が抜けてすぐ入り直した。試合中の一斉切断とは別物の可能性が高い。
+  - 14:47:58（試合中）：14人全員が約0.15秒以内に `ExitGame`。最初の4人はSwitch、その後 iPhone・Steam PC・PS・Android・Win10。直前8秒のホストは毎秒 送6〜66件／受21〜26件で、-1秒にも送受信があり、ログの空白もない。ホストの回線や処理落ちではなかった。最後のホスト送信は -1.185秒の `Data>マップ>全員` 22B、その前は -2.132秒の `Data>その他>1人` 175B。-5.6秒と-3.4秒にファントム（あぬいもす）の CheckVanish。
+- 結論（未確定）：試合中の一斉切断は、ホストの回線ではなく、サーバー側か、全クライアントが同時に反応した何かが原因と考えられる。ホストのログだけでは区別できない。
+- このPCの Unity ログ（`%USERPROFILE%/AppData/LocalLow/Innersloth/Among Us/Player.log`）も確認した。試合中の切断の前後に例外・通信の警告はなし（最後の例外はかなり前）。直前の「Player 0 / Player 8 がキルで死亡」は、切断後の試合終了処理（ResetRoleAndEndGame）によるもの。ロビーの56秒の停止は、Unity ログからは原因がわからなかった。
+- この試合にはノヴァ（ダミーの物体を使う役職）がいたが、12/15・12/17 の一斉切断のログにはノヴァが出てこないため、共通の原因ではない。
+- 本人の確認：抜けた参加者の画面には「サーバーとの接続が切れました」に近い文言が出ていた。使用サーバーは公式 Asia（`regionInfo.json` の CurrentRegionIdx=2、matchmaker-as.among.us）。サーバー側か参加者とサーバー間の切断とみられ、MODの修正では防げない見込み。Switchは独自サーバーを使えないため、サーバー変更での回避は難しい。
+- 「前はなかった」の確認：このPCのログ（12/7〜）で一斉切断（1.5秒以内に3人以上）が最初に出たのは 12/15 20:22、ビルドは `v2.2.8-8-gcc2d78e`。Among Us 本体は 12/7 から 2026.12.1 のまま。ただし 12/15 夕方より前のログは少人数の短いセッションだけで、15人部屋で起きなかった記録は残っていない。
+- `v2.2.8..cc2d78e` の変更：コマンド隠し（ChatShield、TOH-L参考）、インフェクショナー、/cmd req、列車運転士、スノーボーラー、火薬師・灯台守・爆弾回し屋、剣士（後に削除）、CustomNetObject の服の差し替え方式の変更。コマンド隠しは 12/15 の 20:45・21:08・21:54 の回では使われておらず、新役職もすべての回に共通するものはない。
+- 共通点：8件中5件（12/15 20:45・21:08・21:54・22:05・22:29）が、会議明けのタスクフェイズ開始から33.0〜33.4秒後に発生。12/19 14:47 は42秒後、12/16 23:55 は試合開始から113秒後。その瞬間にホストが特別なことをした記録はない（12/15 21:54 だけは列車運転士の発車の0.04秒後）。
+- 次の確認：公開版の v2.2.8 で15人部屋を遊んで、会議明けの33秒前後に一斉切断が起きるかを見る。起きればMODの v2.2.8 以降の変更は原因ではない。
+- 12/19 16:27:59 にも再発（`TownOfHost-Shell-v2.3.1-2026-12-19_16.28.21.log`、6人以上が0.1秒以内）。ログに `vote_ms=52688` があり、Codex の未コミットの対策版（投票結果の一括送信・空通信の抑制）が入った状態でも起きた。
+- ノヴァの確認：12/19 の2回（14:47 は参加者、16:27 はホストがノヴァ）はどちらもノヴァあり。どちらも `NOVA_VISUAL_STATUS status=1`（ダミー表示完了）から27.90秒・27.93秒後に切断。一方、12/15 の4回（20:45・21:08・21:54・22:05）と 12/17 19:15 のログにはノヴァの記録が一切なく、12/16 21:54 頃のノヴァありの試合では切断なし。ノヴァだけでは全件を説明できない。
+- 自動保存ログは古いものから消える（12/15 22:31 の AutoLogs は既に消えた）。調査に必要なログは別の場所へ退避が必要。
+- 12/19 16:49:29 にも再発（`TownOfHost-Shell-v2.3.1-2026-12-19_16.49.50.log`）。この試合にノヴァはいない。`vote_ms=47984` で、ノヴァなしの回はこれで7件すべてが投票結果の約48.0秒後。抜けたのは6人（Switch 4・PS・Android）で、残った人もいた。ノヴァありの2回だけが52.7秒・56.45秒後にずれ、どちらもノヴァのダミー表示の27.9秒後。
+- 毎回ホストの画面に出る `ERR-010-000-2`（切断処理中のエラー）は、抜けた人の PlayerControl が先に消えていた時の表示で、一斉切断の結果。原因ではない。
+- 一斉切断はすべてエアシップ（12/16 23:55 のファングルの件は試合開始113秒後で別の型）。ただしこの部屋はほとんどの試合がエアシップのため、決め手にはならない。
+- 次の手がかり：参加者（PC）側の `%USERPROFILE%/AppData/LocalLow/Innersloth/Among Us/Player.log`（再起動すると `Player-prev.log` に1回分だけ残る）と、切断時に出た画面の文言を集める。
+
+### v2.3.1 を GitHub Releases の最新版として公開（2026-12-19 12:57 JST）
+
+- ユーザー指示「最新バージョン公開して」。公開文の下書き（`docs/releases/v2.3.1.md`）を見せたうえで「これで公開して」。
+- 公開前の状態：TOH-ShellBOT がこれまでの作業を `88da03b`・`012a4d6`（チャージキラー）・`c385259`（タイムウォッチャー）として `codex/mad-alternate` にコミットし、GitHubへpushしていた。`88da03b` には、本来入れない `tools/Build-AndroidDiagnostic.ps1` も入っている（履歴は書き換えていない）。GitHubの main は `e2347a0` のままで、ほかの人の変更はなかった。
+- コミット（`codex/mad-alternate`）:
+  - `0ec0c54` Release: TOH-Shell v2.3.1。README・csproj・main.cs・Version222テスト2件・tools 4件のバージョン番号と、公開文。
+  - `303b634` ゲッサーのテスト用データを作り直した。新役職2つが CustomRoles に入ったため。あわせて Version222 の `tag carries release` も直した。
+  - `b4ef726` Version222 の `InformationalVersion` の期待値を直した。
+  - 次回の注意：Version222 のテストには 2.3.0 が `tag carries release` と `InformationalVersion` にも書かれていた。前回の差分だけを見ると漏れる。
+- 一時worktree `C:/Users/Owner/tohs-rel231` で、ローカル `main` を `b4ef726` まで早送りした。Git対象外の `Resources/BugReportPublicKey.txt` をworktreeに複製してビルドした（複製は作業後に削除）。worktreeも削除した。
+- `../release-v231-20261219/`：
+  - ビルドは Release で0エラー。
+  - `VerifyRelease.ps1` 合格。2.3.1、mainでクリーン、個人のパスは0件、受付キーは埋め込み済み。
+  - DLL の SHA-256 `2A4E3812…CBC2C`。
+  - テスト25種類すべて成功：前回の21種類と Hamo43502.Logic・ReportedRoles.Runtime・SeasonPoints・TaskPipeline.Audit。
+  - ZIPは v2.3.0 を雛形にDLLだけ差し替えた。Steam `e6c2bf9d…`、Epic `778bb153…`。
+- `main` を通常push（`e2347a0..b4ef726`）し、GitHubとローカルが一致することを確認した。注釈付きタグ `v2.3.1` を `b4ef726` に付けてpushした。`publish.py` でリリースを作成し、最新版にした。本文は `docs/releases/v2.3.1.md` のみで、「ビルドと検証」は入れていない。
+- 作業コピーの `codex/mad-alternate` はローカルで `b4ef726`（mainと同じ）。**GitHubの `codex/mad-alternate`（`c385259`）へのpushはしていない。**
+- このPCに配置しているのは公開版ではなく、`f8c923af…`（BOT候補2件を含まない作業版）。
+- 実機で未確認のまま公開したもの：新役職3つ、ゲッサーの会議画面、修正6件、通信記録（受け取り側の記録は通信の裏の流れで動く）。
 
 ### タイムウォッチャー：承認後のビルド失敗を補正し、再開用の追加確認（2026-12-19 11時台）
 

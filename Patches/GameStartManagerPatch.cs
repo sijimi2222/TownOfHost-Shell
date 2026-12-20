@@ -140,6 +140,7 @@ namespace TownOfHost
         public class GameStartManagerUpdatePatch
         {
             private static float exitTimer = 0f;
+            private static bool mismatchLogged = false;
             private static float nextVersionRequestAt = 2f;
             //private static float ext = 0f;
             public static void Prefix(GameStartManager __instance)
@@ -200,12 +201,20 @@ namespace TownOfHost
                     if (MatchVersions(0))
                     {
                         exitTimer = 0;
+                        mismatchLogged = false;
                         nextVersionRequestAt = 2f;
                     }
                     else
                     {
                         exitTimer += Time.deltaTime;
                         bool known = Main.playerVersion.ContainsKey(0);
+                        // 何と比べて合わなかったかを1回だけ残す (2026-12-20 Android から同じビルドの PC に入って合わないと判定された件の調査用)
+                        if (known && !mismatchLogged)
+                        {
+                            mismatchLogged = true;
+                            var host = Main.playerVersion[0];
+                            Logger.Warn($"VERSION_MISMATCH host(id0)={host.forkId}/{host.version}/{host.tag} self={Main.ForkId}/{Main.version}/{Main.VersionCheckTag} hostPlayer={PlayerCatch.GetPlayerById(0)?.Data?.PlayerName ?? "none"} amHostId={AmongUsClient.Instance.HostId}", "VersionCheck");
+                        }
                         if (!known && exitTimer >= nextVersionRequestAt)
                         {
                             nextVersionRequestAt = exitTimer + 3f;
@@ -221,6 +230,7 @@ namespace TownOfHost
                         if (exitTimer > limit)
                         {
                             exitTimer = 0;
+                            mismatchLogged = false;
                             AmongUsClient.Instance.ExitGame(DisconnectReasons.ExitGame);
                             SceneChanger.ChangeScene("MainMenu");
                         }

@@ -96,6 +96,20 @@ public sealed class Satellite : RoleBase, ISelfVoter
     public override void OnFixedUpdate(PlayerControl player)
     {
         if (Utils.IsActive(SystemTypes.Comms) || !AmongUsClient.Instance.AmHost || player.IsAlive() is false) return;
+#if SHELL_ANDROID
+        // Android版では Shell 側で Il2Cpp の配列を作れず、OverlapCollider も落ちる (2026-12-20、AdminProvider.CountByPoint と同じ理由)。
+        // 配列を使わず、生きている各プレイヤーの位置が部屋の当たり判定に入っているかで数える
+        foreach (var room in ShipStatus.Instance.AllRooms)
+        {
+            if (room.roomArea == null) continue;
+            foreach (var playerControl in PlayerCatch.AllAlivePlayerControls)
+            {
+                if (playerControl == null || !playerControl.GetPlayerState().HasSpawned) continue;
+                if (!room.roomArea.OverlapPoint(playerControl.GetTruePosition())) continue;
+                AllPlayerLocationData[playerControl.PlayerId].visitedLocations.Add(room.RoomId);
+            }
+        }
+#else
         // 検出された当たり判定の格納用に使い回す配列 変換時の負荷を回避するためIl2CppReferenceArrayで扱う
         Il2CppReferenceArray<Collider2D> colliders = new(45);
         // 各部屋の人数カウント処理
@@ -130,6 +144,7 @@ public sealed class Satellite : RoleBase, ISelfVoter
                 }
             }
         }
+#endif
     }
     bool ISelfVoter.CanUseVoted() => Canuseability() && !IsAwaken && CanUseAbility && (MeetingUsedSkillCount <= meetingmaximum || meetingmaximum == 0);
     public override bool CheckVoteAsVoter(byte votedForId, PlayerControl voter)

@@ -96,6 +96,18 @@ internal sealed class BugReportInputBuffer(int limit, bool multiline)
         Caret += count;
     }
 
+    // Android の画面キーボードは入力中の文字列全体を返すので、丸ごと置き換える (2026-12-20)
+    internal void ReplaceAll(string value)
+    {
+        Text = "";
+        Caret = 0;
+        Composition = "";
+        lastRecovered = "";
+        acceptedPreview = "";
+        confirmPending = false;
+        Insert(value);
+    }
+
     internal void Move(int direction)
     {
         Caret = Math.Clamp(Caret + direction, 0, Text.Length);

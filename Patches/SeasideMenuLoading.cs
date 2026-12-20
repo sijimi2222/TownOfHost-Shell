@@ -145,6 +145,24 @@ internal static partial class SeasideMainMenuPatch
     [HarmonyPatch(typeof(AdDataCollectScreen), nameof(AdDataCollectScreen.ForceShow))]
     [HarmonyPrefix]
     static void ConsentOpening(AdDataCollectScreen __instance) => TrackStartupPopup(__instance);
+    // 以下の3つ(タイムアウト・年齢認証・ゲスト統合の画面)は Android で隠れていたもの。PC では入れるとログイン直後に落ちたので (2026-12-20、スタックオーバーフロー) Android だけにする
+#if SHELL_ANDROID
+    // 接続のタイムアウト画面(オフラインで遊ぶ/再試行)。起動準備中の表示の下に隠れて押せなくなるのを防ぐ (2026-12-19 Android で確認)
+    [HarmonyPatch(typeof(TimeOutableScreen), nameof(TimeOutableScreen.OnEnable)), HarmonyPostfix]
+    static void TimeOutOpening(TimeOutableScreen __instance) => TrackStartupPopup(__instance);
+    [HarmonyPatch(typeof(TimeOutableScreen), nameof(TimeOutableScreen.OnDisable)), HarmonyPostfix]
+    static void TimeOutClosed() => StartupPopupClosed();
+    // 生年月日の入力画面(年齢確認)。新しいアカウントで初めてログインした時に出て、同じく起動準備中の下に隠れていた (2026-12-19 Android で確認)
+    [HarmonyPatch(typeof(AgeGateScreen), nameof(AgeGateScreen.OnEnable)), HarmonyPostfix]
+    static void AgeGateOpening(AgeGateScreen __instance) => TrackStartupPopup(__instance);
+    [HarmonyPatch(typeof(AgeGateScreen), nameof(AgeGateScreen.OnDisable)), HarmonyPostfix]
+    static void AgeGateClosed() => StartupPopupClosed();
+    // ゲストのデータを今のアカウントにまとめるか聞く画面。Google でログインした直後に出て、これも起動準備中の下に隠れていた (2026-12-20 Android で確認)
+    [HarmonyPatch(typeof(AskToMergeGuest), nameof(AskToMergeGuest.Start)), HarmonyPostfix]
+    static void MergeGuestOpening(AskToMergeGuest __instance) => TrackStartupPopup(__instance);
+    [HarmonyPatch(typeof(AskToMergeGuest), nameof(AskToMergeGuest.OnClose)), HarmonyPostfix]
+    static void MergeGuestClosed() => StartupPopupClosed();
+#endif
     [HarmonyPatch(typeof(GenericPopup), nameof(GenericPopup.Close))]
     [HarmonyPatch(typeof(DisconnectPopup), nameof(DisconnectPopup.Close))]
     [HarmonyPatch(typeof(AdDataCollectScreen), nameof(AdDataCollectScreen.Close))]
@@ -190,6 +208,10 @@ internal static partial class SeasideMainMenuPatch
                     }
                 // Clone the complete vanilla button rather than relying on SimpleButton's later Start-time base.
                 shield = Object.Instantiate(owner.quitButton,root.transform); shield.name = "SeasideLoadingInputShield";
+#if SHELL_ANDROID
+                // 終了ボタンの複製なので、Android では端末によって自分を隠す ConditionalHide を外す (SimpleButton.SetBase と同じ理由)
+                var conditionalHide = shield.GetComponent<ConditionalHide>(); if (conditionalHide != null) Object.DestroyImmediate(conditionalHide);
+#endif
                 shield.transform.localPosition = new(0,0,-.2f); shield.transform.localScale = Vector3.one;
                 foreach (var anchor in shield.GetComponentsInChildren<AspectPosition>(true)) { anchor.enabled = false; Object.Destroy(anchor); }
                 foreach (var r in shield.GetComponentsInChildren<Renderer>(true)) r.enabled = false;

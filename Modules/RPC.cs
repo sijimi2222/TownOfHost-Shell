@@ -180,6 +180,15 @@ namespace TownOfHost
 
                         if (subReader.BytesRemaining > 0 && (subReader?.ReadBoolean() ?? true)) return false;
 
+                        // ダミー (CustomNetObject、PlayerId 254) は、参加者側では Data が参加者自身のデータを指している (Customnetobject.SetName の説明を参照)。
+                        // 本来の処理に渡すと参加者自身の名前が絵に書き換わり、欲張りサンタの網が自分の名前欄にも出て二重に見えた (2026-12-20 Android 参加者で確認)。
+                        // ダミーの名前欄だけを書き換え、データには触らない
+                        if (!AmongUsClient.Instance.AmHost && __instance.PlayerId == 254)
+                        {
+                            if (__instance.cosmetics?.nameText != null) __instance.cosmetics.nameText.text = name;
+                            return false;
+                        }
+
                         Logger.Info("名前変更:" + __instance.GetNameWithRole().RemoveHtmlTags() + " => " + name, "SetName");
 
                     }

@@ -463,7 +463,7 @@ public static partial class RoleGuideButtonPatch
         button.layer = 5;
         button.SetActive(false);
         button.transform.SetParent(guideButton, false);
-        float frameWidth = guideFrameRenderer.localBounds.size.x
+        float frameWidth = LocalBoundsOf(guideFrameRenderer).size.x
             * Mathf.Abs(guideFrameRenderer.transform.localScale.x);
         float spacing = Mathf.Max(0.78f / GuideButtonScale, frameWidth + 0.4f);
         button.transform.localPosition = new Vector3(-spacing, 0f, 0f);
@@ -498,6 +498,25 @@ public static partial class RoleGuideButtonPatch
         OpenBugReportPanel(hud);
     }
 
+    // Android 版の Unity には Renderer.localBounds の中身が無い (呼ぶと毎フレーム例外。2026-12-20 Pixel で確認)。
+    // 本編も使う Sprite.bounds と SpriteRenderer.size から同じ値を作る
+    private static Bounds LocalBoundsOf(SpriteRenderer frame)
+    {
+#if SHELL_ANDROID
+        var spriteBounds = frame.sprite != null ? frame.sprite.bounds : new Bounds(Vector3.zero, Vector3.zero);
+        if (frame.drawMode == SpriteDrawMode.Simple) return spriteBounds;
+        var size = frame.size;
+        var spriteSize = spriteBounds.size;
+        var center = new Vector3(
+            spriteSize.x != 0 ? spriteBounds.center.x * size.x / spriteSize.x : 0f,
+            spriteSize.y != 0 ? spriteBounds.center.y * size.y / spriteSize.y : 0f,
+            spriteBounds.center.z);
+        return new Bounds(center, new Vector3(size.x, size.y, spriteSize.z));
+#else
+        return frame.localBounds;
+#endif
+    }
+
     private static bool IsVisibleFrame(SpriteRenderer frame)
         => frame != null && frame.enabled && frame.gameObject.activeInHierarchy;
 
@@ -510,7 +529,7 @@ public static partial class RoleGuideButtonPatch
         if (!IsVisibleFrame(frame)) return false;
         // Renderer.bounds is world-space and can be refreshed at a different point in the frame.
         // Use stable local sprite bounds and current transforms within the same HUD instead.
-        var bounds = frame.localBounds;
+        var bounds = LocalBoundsOf(frame);
         var transform = frame.transform;
         for (int i = 0; i < 4; i++)
         {

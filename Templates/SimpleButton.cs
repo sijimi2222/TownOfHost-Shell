@@ -86,6 +86,11 @@ public class SimpleButton
         baseButton.name = "TOH_SimpleButtonBase";
         // 不要なコンポーネントを無効化
         Object.Destroy(baseButton.GetComponent<AspectPosition>());
+#if SHELL_ANDROID
+        // Android 版の終了ボタンには端末によって自分を隠す ConditionalHide が付いていて、複製したボタンも表示した途端に消える (2026-12-19 Pixel で確認)
+        var conditionalHide = baseButton.GetComponent<ConditionalHide>();
+        if (conditionalHide != null) Object.DestroyImmediate(conditionalHide);
+#endif
         label.DestroyTranslator();
         label.fontSize = label.fontSizeMax = label.fontSizeMin = 3.5f;
         label.enableWordWrapping = false;

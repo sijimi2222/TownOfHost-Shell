@@ -220,11 +220,16 @@ namespace TownOfHost
                     }
                 }
             //タスクのリストを配列(Il2CppStructArray)に変換する
+#if SHELL_ANDROID
+            // Android版では Shell 側で Il2Cpp の配列を作れない (2026-12-20、Translator.GetString の説明も参照)。配列はゲーム側の List.ToArray で作る
+            taskTypeIds = new Il2CppStructArray<byte>(TasksList.ToArray().Pointer);
+#else
             taskTypeIds = new Il2CppStructArray<byte>(TasksList.Count);
             for (int i = 0; i < TasksList.Count; i++)
             {
                 taskTypeIds[i] = TasksList[i];
             }
+#endif
 
             if (GameModeManager.IsStandardClass())
                 if (!Main.IsroleAssigned)

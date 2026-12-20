@@ -95,7 +95,8 @@ namespace TownOfHost
             if (ServerManager.Instance?.CurrentRegion?.Name == null) return;
 
             var nowserver = ServerManager.Instance.CurrentRegion.Name;
-            if ((Main.IsAndroid() && !Main.IsCs()) || nowserver is "ExROfficialTokyo" || nowserver.Contains("Nebula on the Ship JP") || nowserver.Contains("<color=#ffa500>Super</color>")
+            // Android版は許可制 (Modules/AndroidHostPermission.cs)。許可されたアカウントだけボタンを出す (2026-12-20、以前はカスタムサーバー以外で一律に隠していた)
+            if ((Main.IsAndroid() && !TownOfHost.Modules.AndroidHostGate.IsAllowed) || nowserver is "ExROfficialTokyo" || nowserver.Contains("Nebula on the Ship JP") || nowserver.Contains("<color=#ffa500>Super</color>")
             || (VersionInfoManager.BlockVanillaSaver && !Main.IsCs()))
             {
                 obj.transform.localPosition = new Vector3(100f, 100f, 100f);
@@ -119,7 +120,10 @@ namespace TownOfHost
             }
         }
     }
+    // Android 版ではこのフックでゲームが落ちる(インスタンスなしで呼ばれる。2026-12-19 Pixel で確認)。中身は DEBUG ビルドでしか働かないので Android では付けない。
+#if !SHELL_ANDROID
     [HarmonyPatch(typeof(EOSManager), nameof(EOSManager.IsAllowedOnline))]
+#endif
     class RunLoginPatch
     {
         public static void Prefix(ref bool canOnline)

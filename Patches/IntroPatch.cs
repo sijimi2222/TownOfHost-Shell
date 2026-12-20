@@ -813,6 +813,36 @@ namespace TownOfHost
 
     }
 
+#if SHELL_ANDROID
+    // Android版の IntroCutscene には OnDestroy が無いので、イントロ終了のパッチ (この下と Utils・ペット・MVP の4つ) が
+    // 付けられない (2026-12-20)。毎フレーム HudManager.IsIntroDisplayed (CoShowIntro の間だけ立つ) を見て、下りた所で同じ処理を同じ順に呼ぶ
+    // (Android版の IntroCutscene は Awake も無く、IntroCutscene.Instance ではイントロ中を検出できなかった)
+    [HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
+    class AndroidIntroEndWatcher
+    {
+        static bool seenIntro;
+        public static void Postfix(HudManager __instance)
+        {
+            if (!GameStates.IsInGame || GameStates.introDestroyed)
+            {
+                seenIntro = false;
+                return;
+            }
+            if (__instance.IsIntroDisplayed)
+            {
+                seenIntro = true;
+                return;
+            }
+            if (!seenIntro) return;
+            seenIntro = false;
+            Logger.Info("イントロの終了を検出", "AndroidIntroEnd");
+            IntroCutsceneDestroyPatch.Postfix(null);
+            Utils.IntroCutsceneOnDestroyPatchForChat.Postfix();
+            TownOfHost.Patches.AutoPetAssignPatch.Postfix();
+            MvpAnnouncer.OnIntroEnd();
+        }
+    }
+#endif
 #if !SHELL_ANDROID
     [HarmonyPatch(typeof(IntroCutscene), nameof(IntroCutscene.OnDestroy))]
 #endif

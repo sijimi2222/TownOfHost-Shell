@@ -516,7 +516,8 @@ namespace TownOfHost
 
                 {
 
-                    if (PlayerControl.LocalPlayer.PlayerId == __instance.PlayerId)
+                    // 参加した直後は自分の PlayerControl がまだ無く、ここで例外が続けて出た (2026-12-20 Android で確認、22回ほど)
+                    if (PlayerControl.LocalPlayer != null && PlayerControl.LocalPlayer.PlayerId == __instance.PlayerId)
 
                         PlayerControl.LocalPlayer.cosmetics.nameText.text = Main.lobbyname == "" ? DataManager.player.Customization.Name : Main.lobbyname;
 

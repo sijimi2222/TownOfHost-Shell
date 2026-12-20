@@ -185,7 +185,7 @@ public class CustomNetObject
         var outfits = data.Outfits;
         var original = outfits[PlayerOutfitType.Default];
         if (original == null) return;
-        var visual = BuildOutfit(displayName ?? original.PlayerName, colorId, hatId ?? "", petId ?? "", skinId ?? "", visorId ?? "");
+        var visual = BuildOutfit(displayName == null ? original.PlayerName : NonEmptyName(displayName), colorId, hatId ?? "", petId ?? "", skinId ?? "", visorId ?? "");
 
         using var sender = CustomRpcSender.Create("CNO.SetAppearance", SendOption.Reliable);
         MessageWriter writer = sender.stream;
@@ -267,7 +267,7 @@ public class CustomNetObject
         var buffer = MessageWriter.Get(SendOption.Reliable);
         try
         {
-            buffer.Write(name ?? ""); buffer.WritePacked(0);
+            buffer.Write(NonEmptyName(name)); buffer.WritePacked(0);
             for (int i = 0; i < 5; i++) buffer.Write("");
             for (int i = 0; i < 5; i++) buffer.Write((byte)0);
             var reader = MessageReader.Get(buffer.ToByteArray(false));
@@ -294,9 +294,19 @@ public class CustomNetObject
         GC.KeepAlive(original); GC.KeepAlive(visual);
     }
 
+    // 参加者側ではダミーの Data がその参加者自身のデータを指したままになる (ID の割り当て中に MurderPlayer が読み込んで保存するため)。
+    // SetName の命令はそのデータの名前を書き換えるので、空の名前を送ると参加者自身のデータが「不完全」になり、
+    // 後から出たダミーの PlayerControl.ClientInitialize が待ち続けて、30秒で「Timeout while waiting for other player data」で切断される
+    // (2026-12-20 Android 参加者で欲張りサンタのダミーにより再現、ゲーム本体の判定 IsIncomplete は名前が空なら真)。
+    // 変身 (SetAppearance・SetVisualName) も参加者側では同じデータに衣装を書き込むので (PlayerControl.RawSetOutfit が Data.SetOutfit を呼ぶ)、同じ扱いにする。
+    // 空の名前は、見えない1文字に置き換えて送る。
+    private const string BlankName = "<size=0>.</size>";
+    static string NonEmptyName(string name) => string.IsNullOrEmpty(name) ? BlankName : name;
+
     protected void SetName(string name)
     {
         if (PlayerControl == null || !CanTransmit) return;
+        name = NonEmptyName(name);
 
         if (PlayerControl.cosmetics?.nameText != null)
             PlayerControl.cosmetics.nameText.text = name;
@@ -431,6 +441,8 @@ public class CustomNetObject
         msg.EndMessage();
         spawnPublishAttempted = true;
         AmongUsClient.Instance.SendOrDisconnect(msg);
+        // 一斉切断の調査用 (原因は SetName の空の名前。SetName の説明を参照)
+        Logger.Info($"CNO_SPAWN type={GetType().Name} netId={PlayerControl.NetId} phase={(GameStates.IsMeeting ? "meeting" : GameStates.IsInTask ? "task" : "other")}", "CNO");
         }
         finally { msg.Recycle(); }
 
@@ -457,15 +469,22 @@ public class CustomNetObject
             using var debugTraffic = TownOfHost.Development.ShellDebugTraffic.Begin(capturedSelf, "assignment");
 #endif
             var localHost = PlayerControl.LocalPlayer;
-            if (localHost == null || localHost.Data == null) return;
+            if (localHost == null || localHost.Data == null) { Logger.Warn($"CNO_ASSIGN_SKIPPED type={capturedSelf.GetType().Name} netId={capturedPC.NetId} reason=no_host_data", "CNO"); return; }
             CustomRpcSender sender = null;
             int pending = 0;
+            var assigned = new List<string>();
+            var skipped = new List<string>();
             try
             {
             foreach (var pc in PlayerCatch.AllPlayerControls)
             {
                 if (retired || !CurrentSpawn(generation, spawnClient, spawnGame) || !capturedSelf.CanCreate) return;
-                if (pc == null || pc.Data == null || pc.Data.Disconnected || pc.AmOwner) continue;
+                if (pc == null || pc.Data == null || pc.Data.Disconnected || pc.AmOwner)
+                {
+                    if (pc != null && !pc.AmOwner) skipped.Add($"{pc.PlayerId}:{(pc.Data == null ? "nodata" : "dc")}");
+                    continue;
+                }
+                assigned.Add($"{pc.PlayerId}/{pc.OwnerId}");
 
                 sender ??= CustomRpcSender.Create("CNO.AssignId", SendOption.Reliable);
                 MessageWriter writer = sender.stream;
@@ -500,6 +519,7 @@ public class CustomNetObject
             }
 
             if (pending > 0) sender.SendMessage();
+            Logger.Info($"CNO_ASSIGN type={capturedSelf.GetType().Name} netId={capturedPC.NetId} sent={string.Join(",", assigned)} skipped={string.Join(",", skipped)}", "CNO");
             }
             finally { sender?.Dispose(); }
 

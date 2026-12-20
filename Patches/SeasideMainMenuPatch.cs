@@ -419,7 +419,12 @@ internal static partial class SeasideMainMenuPatch
                 + ";ortho=" + (camera != null && camera.orthographic)
                 + ";layers=" + UsesSeparatedAssets + ";asset=" + artwork.texture.width + "x" + artwork.texture.height
                 + ";artActive=" + art.gameObject.activeInHierarchy + ";renderer=" + art.GetComponent<SpriteRenderer>().enabled
+#if SHELL_ANDROID
+                // Android 版の Unity には Renderer.isVisible の中身が無い (呼ぶと例外)
+                ;
+#else
                 + ";renderVisible=" + art.GetComponent<SpriteRenderer>().isVisible;
+#endif
         }
         internal void Tick(bool allowDisplay)
         {

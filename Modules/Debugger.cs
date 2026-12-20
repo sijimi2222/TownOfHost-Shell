@@ -309,7 +309,9 @@ namespace TownOfHost
         public static void CurrentMethod([CallerLineNumber] int lineNumber = 0, [CallerFilePath] string fileName = "")
         {
             StackFrame stack = new(1);
-            Logger.Msg($"\"{stack.GetMethod().ReflectedType.Name}.{stack.GetMethod().Name}\" Called in \"{Path.GetFileName(fileName)}({lineNumber})\"", "Method");
+            // Android版では小さなパッチが Harmony の動的メソッドに埋め込まれ、ReflectedType が null になって例外が出た (2026-12-20)
+            var method = stack.GetMethod();
+            Logger.Msg($"\"{method?.ReflectedType?.Name ?? "?"}.{method?.Name ?? "?"}\" Called in \"{Path.GetFileName(fileName)}({lineNumber})\"", "Method");
         }
 
         public static LogHandler Handler(string tag, bool escapeCRLF = true)

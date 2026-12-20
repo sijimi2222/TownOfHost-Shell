@@ -42,6 +42,10 @@ public static partial class RoleGuideButtonPatch
         private bool caretOnPage;
 
         private readonly bool multiline;
+#if SHELL_ANDROID
+        // Android には物理キーボードが無いので、入力中は端末の画面キーボードを開き、その文字列を毎フレーム写す (2026-12-20)
+        private TouchScreenKeyboard keyboard;
+#endif
         internal bool Focused { get; private set; }
         internal bool Composing => Focused && (input.Composition.Length > 0 || !string.IsNullOrEmpty(Input.compositionString));
 
@@ -132,7 +136,11 @@ public static partial class RoleGuideButtonPatch
             if (!Focused)
             {
                 Focused = true;
+#if SHELL_ANDROID
+                keyboard = TouchScreenKeyboard.Open(input.Text, TouchScreenKeyboardType.Default, false, multiline, false);
+#else
                 Input.imeCompositionMode = IMECompositionMode.On;
+#endif
                 input.MoveToEdge(true);
             }
             blinkStarted = Time.unscaledTime;
@@ -143,12 +151,29 @@ public static partial class RoleGuideButtonPatch
             if (!Focused) return;
             ReadKeyboard(leave: true);
             Focused = false;
+#if SHELL_ANDROID
+            if (keyboard != null) keyboard.active = false;
+            keyboard = null;
+            return;
+#endif
             compositionBeforeSwitch = Input.compositionString ?? "";
             Input.imeCompositionMode = IMECompositionMode.Off;
         }
 
         private void ReadKeyboard(bool leave = false)
         {
+#if SHELL_ANDROID
+            if (keyboard == null) return;
+            var typed = keyboard.text ?? "";
+            if (typed != input.Text) input.ReplaceAll(typed);
+            // 決定・キャンセル・画面外のタップで閉じたら、入力欄の選択も外す
+            if (!leave && keyboard.status != TouchScreenKeyboard.Status.Visible)
+            {
+                keyboard = null;
+                Focused = false;
+            }
+            return;
+#else
             var composition = Input.compositionString ?? "";
             if (composition == compositionBeforeSwitch)
                 composition = "";
@@ -184,6 +209,7 @@ public static partial class RoleGuideButtonPatch
             if (Input.GetKeyDown(KeyCode.Delete)) input.Delete(backward: false);
             if (multiline && enter && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)))
                 input.Insert("\n");
+#endif
         }
     }
 
