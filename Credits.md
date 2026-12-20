@@ -78,4 +78,5 @@ GNU GPL v3のLICENSEを保持し、統合上の調整・未採用部分は
 ## オリジナルの帽子
 
 狼憑き：あいぬあ さん（絵）<br>
+アリス：花鳥風月 さん（絵）<br>
 帽子を追加する処理：[TheOtherRoles](https://github.com/TheOtherRolesAU/TheOtherRoles)（GNU GPL v3）の CustomHats を参考にしました<br>

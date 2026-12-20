@@ -23,6 +23,7 @@ public static class CustomHats
     static readonly HatDef[] Defs =
     {
         new("tohs_hat_ookamituki", "狼憑き", "あいぬあ", "ookamituki.png", Climb: "ookamituki_climb.png", Adaptive: true),
+        new("tohs_hat_alice", "アリス", "花鳥風月", "alice.png"),
     };
 
     const string ResourcePrefix = "TownOfHost.Resources.Cosmetics.Hats.";
