@@ -4,6 +4,42 @@
 
 ## 最初に確認すること
 
+### スマホ版メニューの黒帯・更新の案内・スキン「アリス」（2026-12-20 20:40 JST、未コミット）
+
+- ユーザー指示：「スマホ版旧UIが残ってる」（スクショ）、「アプリに更新ボタン出るようにできない？」「一気に一回だけ著名が良い」「できたら、アプリに置くようにしてほしい」「アプデがあるときだけ表示させて、新しいバージョンがありますみたいな感じに」、「このすきんもつかえるようにしてほしい」（名前はアリス、クレジットは花鳥風月）。
+- 黒帯：メニューの絵は 16:9。横長のスマホ（2000×891）では左右の黒帯（`Letterbox`）が `sortingOrder` 0 で絵（1）より下だったため、元のメニュー（コード入力画面の左の水色のボタン、左上のアカウント、右の「友達」）が帯の上に出ていた。ホーム（`Patches/SeasideMainMenuPatch.cs`）・コード入力（`Patches/SeasideCodeEntryView.cs`）・STREAM（`Patches/SeasideStreamView.cs`）の黒帯を 1 にした（z は絵より奥のまま）。SeasideMenu テスト 685 件成功。
+- ゲーム内の更新ボタン：`Modules/AndroidUpdateCheck.cs`（新規、Android だけ）が GitHub の `releases/latest` を UnityWebRequest で1回見て、新しい版で APK があれば既存の「アップデート」「更新情報」ボタン（ホームの上、「フレンド・通知」の左）を出す。押すと `ModUpdater.OpenAndroidUpdate()` が APK の URL をブラウザで開く（`Patches/MainMenuManagerPatch.cs` の UpdateButton の処理で Android だけ分岐）。`Modules/ShellReleaseMetadata.cs` に `platform == "Android"` で `.apk`（sijimi2222/TownOfHost-Shell の Release のものだけ）を選ぶ処理を追加。`Modules/ModUpdater.cs` は本文の組み立てを `ApplyReleaseBody` に切り出しただけ（PC の動きは同じ）。APK の選び方は別の小さなテストで6件成功。既存の `tests/Hamo440.Regression.Tests` は `Roles/Crewmate/NiceHacker.cs` のところで元からビルドできない（今回の変更とは無関係、未修正）。
+- ランチャー（`../../toh-shell-launcher-20261219/TOH-Shell-Launcher/`、未コミット）：`ShellUpdateCheck.java`（新規）が起動時に同じ `releases/latest` を見て、入っている DLL の版（`PluginInstaller.bundledVersion`）より新しく APK があれば、ホームのタブの下に「新しいバージョンがあります」と「更新」ボタン（`home_update_card`）を出す。案内が出たら自動起動のカウントダウンを止める。押すとブラウザで APK をダウンロード。変更は `SelectorActivity.java`・`activity_selector.xml`・`values/strings.xml`・`values-ja/strings.xml`。versionCode は 1 のまま（次の公開で上げること）。
+- スキン「アリス」：`Resources/Cosmetics/Hats/alice.png`（300×375、リボン＋水色の服を1枚に描いた帽子扱い）、`Modules/CustomHats.cs` の `Defs` に `tohs_hat_alice`（色の反映なし）、`Credits.md` に「アリス：花鳥風月 さん（絵）」。
+- ビルド：PC 用エラー0、Android 用 DLL エラー0（SHA-256 `74ab4752…`、狼憑き2枚＋アリス入り）。ユーザーが署名した APK（証明書 `168418e8…`、`ShellUpdateCheck` 入り）を adb で上書きインストール済み（20:37）。
+- 確認：ユーザーがスマホで黒帯とアリスを見て「だいじょうぶ」。
+- 未検証：更新の案内（今は v2.4.0 が最新なので、次の版を公開するまで出ない）。PC の Among Us には黒帯・更新・アリスの入っていない前の開発版（`22d7882c…`）が入っているので、PC とスマホで版が合わない。
+
+### PC の Among Us をスマホと同じ開発版に更新（2026-12-20 19:33 JST）
+
+- ユーザー指示：「PCのアモアス更新して」。Among Us が起動していないことを確認してから、`TownOfHost-Shell.dll` だけを置き換えた。
+- 置き場所：`C:\Program Files (x86)\Steam\steamapps\common\Among Us\BepInEx\plugins\TownOfHost-Shell.dll`（csproj の `AmongUs` と同じ）。
+- 入れたもの：`e934379`＋未コミットの変更（許可制のスイッチ、Codex の許可制の手直し）から `-p:CopyToAmongUs=false` で作った PC 用 DLL（エラー0、SHA-256 `22d7882c…`、狼憑きの画像入り）。スマホの DLL（`39f0dd10…`）と同じソースの状態から作ったもの。
+- 前の DLL（v2.4.0 正式版、`f3123e91…`）は `../../toh-shell-android/artifacts/pc-plugins-backup-20261220/TownOfHost-Shell_v2.4.0-release_f3123e91.dll` に控えた。正式版に戻すときはこれを戻す。
+- 注意：PC もスマホも開発版になったので、正式版 v2.4.0 を入れている人は、この PC の部屋に MOD 入りで入ると版の食い違いになる（MOD なしの人は入れる）。PC での起動・表示・PC とスマホで同じ部屋に入れるかは未確認。
+
+### Android ホスト許可制を保留にし、誰でも部屋を立てられるようにした（2026-12-20 19:05 JST、未コミット）
+
+- ユーザー指示：「認証のやつについてなんだけどCodexにやらせるね」のあと「やっぱり制限のやつは保留(削除はしないで) 普通に誰でも部屋立てれるようにしていいよ」。以前の決まり「Androidホストは許可制が完成するまで全員無効」はこの指示で解除。
+- `Modules/AndroidHostPermission.cs`：スイッチ `AndroidHostPermission.Enabled`（`static readonly bool`、今は `false`）を追加。`false` の間は `AndroidHostGate.IsAllowed` が常に真、作成ボタンで止めない、ホストになっても抜けさせない、許可サーバーへ問い合わせない（`LateUpdatePostfix` で即 return）。処理・許可サーバー（`tools/host-permission/`）・許可リストは削除も変更もしていない。再開は `Enabled = true` に戻すだけ。
+- 下の節の Codex の未コミットの変更（許可の60秒期限など）はそのまま残し、その上にスイッチを足した。
+- ビルド：PC 用（`-p:CopyToAmongUs=false`）エラー0、Android 用 DLL エラー0（SHA-256 `39f0dd10…`、`e934379` の狼憑き入り＋この変更）。ユーザーが署名した APK（証明書 `168418e8…`）を adb で上書きインストール済み（19:05）。
+- 確認：ユーザーがスマホでオンラインの部屋を立てられた（「部屋立てれたわ」、配信中の PC の部屋とは別）。
+- 未検証：スマホがホストの部屋での試合（参加者あり）。PC には配置していない（v2.4.0 のまま）ので、PC の正式版からはこのスマホの部屋に版の食い違いで入れない。
+
+### Android ホスト許可制の引き継ぎ（2026-12-20）
+
+- ローカルの基準は `codex/mad-alternate` の `e934379`。既存の未追跡 `Claude outputs/` は保持。
+- `Modules/AndroidHostPermission.cs` で、許可結果を最長60秒とし、期限切れ後は再確認が済むまで新規作成・ホスト引き継ぎを制限する。アカウント変更時は古い応答・許可を破棄する。遅延した退出は元の部屋に限定した。
+- `node --test tools/host-permission/worker.test.mjs` は6件成功。Android Releaseのローカルビルドはエラー0、警告24。実機未確認。
+- 現行Workerは申告されたフレンドコードがリストにあるかを判定する。コードの所有確認が必要な正式認証としては未完成。試験対象を広げる前に、運営が本人とフレンドコードの対応を登録し、Shell側で発行した本人確認済みの資格情報をWorkerが検証する方式を設計する。実機で許可・拒否・期限切れ・アカウント変更・ホスト引き継ぎを確認する。
+- Worker・許可リスト・端末・公開済みAPKは変更していない。コミット・push・公開は未実施。正式APKは承認されたソースからDLLを再ビルドして作成する。
+
 - 2026-12-20 v2.4.0 18.38.39ログと切断詳細を照合。18:20:00 会議中にホスト切断（Custom、ping 6回応答なし）。直近のダミーは18:14:13 SnowballTile。前後1分のWindows WLAN・NetworkProfile・Systemにイベントなし。15:20:28からの9人退出は試合終了約67秒後のロビーで約4.5秒に分散。14:20台に別途ホストHacking判定2回。旧ダミー生成後の一斉切断との同一原因は未確認。再発時は同時刻の参加者側ログを照合。変更は docs/AI_HANDOFF.md のみ、ビルド・実機テストなし。
 
 - Android 端末整理（2026-12-20）：Pixel 10a の利用中のユーザーから旧試験版 `dev.tohshell.launcher.test` と調査用27本を削除。全28件成功。`dev.tohshell.*` は現行版 `dev.tohshell.launcher` のみ残り、起動先を確認済み。旧記録の「試験版が残っている」は解消。変更ファイルは `docs/AI_HANDOFF.md` のみ。ゲーム起動テストは未実施。次回は現行版を使用。
