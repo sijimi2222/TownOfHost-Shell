@@ -4,7 +4,22 @@
 
 ## 最初に確認すること
 
-### Android：ランチャーを TOH-Shell の名前に付け替え（2026-12-20 11時台、未公開・未コミット）
+### v2.4.0 を GitHub Releases の最新版として公開（2026-12-20 13:38 JST）
+
+- ユーザー指示：「よし公開しよう!」「v2.4.0で進めて」「公開して」。選んだこと：新しい版で正式リリース、ランチャーのソースは新しい公開リポジトリ、署名鍵はユーザーが自分のパスワードで作る、Google ログインはこのまま（Among Us 公式の方式）。
+- Release：https://github.com/sijimi2222/TownOfHost-Shell/releases/tag/v2.4.0（latest）。GitHub の main ＝ タグ `v2.4.0` ＝ `a9e61b1`（main へ通常 push、`b4ef726..a9e61b1`）。開発ブランチ `codex/mad-alternate` も、この記録のコミットまで GitHub へ通常 push した（GitHub 側は `b54080a` からの早送り）。main はリリースのコミット `a9e61b1` のまま。
+  - 載せたもの：`TownOfHost-Shell.dll`（SHA-256 `f3123e91…`）、`TownOfHost-Shell_steam_v2.4.0.zip`（`0e459441…`）、`TownOfHost-Shell_epic_v2.4.0.zip`（`3a2d330c…`）、`TOH-Shell-Android-Launcher_v0.1.0.apk`（`dee6b500…`）。公開文は `docs/releases/v2.4.0.md` と同じ。
+  - 公開に使った道具と記録はリポジトリの外の `../release-v240-20261220/`：`VerifyRelease.ps1`（`a9e61b1` で合格、未コミット変更なし・個人のパスなし）、`package.py`、`publish.py`、`Build-LauncherApk.ps1`（Android の DLL を作って APK に入れ、`-Sign` で署名）、`Create-SigningKey.ps1`、`publication-result.json`。
+- コミット（すべて main に入った）：`ed74ba6` Android のホスト・参加と一斉切断の修正、`80ecc1e` 版を 2.4.0 に、`d7f8834` Stability テストの代役に `GameStates.IsMeeting`・`IsInTask` を追加、`b3f789c`・`a9e61b1` 公開文、`4db3ece` 下記のプライバシーポリシーの修正。
+- テスト：25種類を `d7f8834` で流して全部成功。そのあとの変更は公開文と Android だけのもので、`4db3ece` で Version222（42件）・SeasideMenu（685件）成功、Android 用ビルドはエラー0。`a9e61b1` で Version222 成功。
+- ランチャー：ソースは https://github.com/sijimi2222/TOH-Shell-Android-Launcher （main `94e752a`、GPL-3.0）。手元は `../../toh-shell-launcher-20261219/TOH-Shell-Launcher/`（`mrp-src` から Android/Launcher と tools の2つを取り出したもの。`mrp-src` は MRP の clone なので push しない）。
+  - APK：パッケージ `dev.tohshell.launcher`、versionName 0.1.0・versionCode 1、リリース鍵で署名（証明書 `CN=TOH-Shell Launcher`、SHA-256 `168418e8…`）。鍵は `C:\Users\Owner\TOH-Shell-signing\toh-shell-release.jks`（別名 `tohshell`）。パスワードはユーザーだけが持つ（記録しない）。次の版も同じ鍵で署名し、versionCode を上げること。
+  - APK に入っている Android 用 DLL は `4db3ece` から作ったもの（タグとの違いは公開文だけ）。ランチャーに自動更新はないので、本体を更新するたびに APK を作り直して配る必要がある。
+- 公開前の試験で見つけて直したもの（`4db3ece`、`Patches/SeasideMenuLoading.cs`、Android だけ）：入れ直してアプリのデータが空のとき、初回に出るプライバシーポリシーの画面（`PrivacyPolicyScreen`）が「起動準備中」の下に隠れて進めなかった。年齢確認などと同じく、開いている間は起動準備中を隠す。
+- 確認済み（ユーザーがスマホで、リリース版の APK）：プライバシーポリシーの画面、Google ログイン、プレイでの起動（「全部できた」）。未確認：スマホで部屋を立てての試合、4人以上での追放、ランチャーの設定・ログのタブ。
+- 残っていること：ホストの許可リストは今も試験用アカウント1件だけ（許可の申請の受け方は保留）。スマホに試験版 `dev.tohshell.launcher.test` と調査用アプリが残っている。Windows 版 DLL は Among Us へ配置していない（指示なし）。リリース用の作業場所 `C:/Users/Owner/tohs-rel240` は公開後に削除した。
+
+### Android：ランチャーを TOH-Shell の名前に付け替え（2026-12-20 11時台。→ v2.4.0 で公開済み、上の項を参照）
 
 - ユーザー指示：「公開できるようにしよう」「このままだったらアプリ完全にMRPのパクリになってるから変えよう」「アプリ変えたら、一旦公開は待って、見てみるから」「MRP参考でいいよ」。公開・配布はしていない。ユーザーの確認待ち。
 - 場所：リポジトリの外の `../toh-shell-launcher-20261219/mrp-src/Android/Launcher/`（More Roles Plus の clone の中、未コミット）。中身は FusionCore（GPL-3.0）を End K not と More Roles Plus が付け替えたもの。
