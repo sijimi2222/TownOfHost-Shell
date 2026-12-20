@@ -162,6 +162,11 @@ internal static partial class SeasideMainMenuPatch
     static void MergeGuestOpening(AskToMergeGuest __instance) => TrackStartupPopup(__instance);
     [HarmonyPatch(typeof(AskToMergeGuest), nameof(AskToMergeGuest.OnClose)), HarmonyPostfix]
     static void MergeGuestClosed() => StartupPopupClosed();
+    // プライバシーポリシーの画面(I Understand)。入れ直した直後など、アプリのデータが空の時の初回起動で出て、起動準備中の下に隠れていた (2026-12-20 Android で確認)
+    [HarmonyPatch(typeof(PrivacyPolicyScreen), nameof(PrivacyPolicyScreen.Show)), HarmonyPrefix]
+    static void PrivacyPolicyOpening(PrivacyPolicyScreen __instance) => TrackStartupPopup(__instance);
+    [HarmonyPatch(typeof(PrivacyPolicyScreen), nameof(PrivacyPolicyScreen.OnDisable)), HarmonyPostfix]
+    static void PrivacyPolicyClosed() => StartupPopupClosed();
 #endif
     [HarmonyPatch(typeof(GenericPopup), nameof(GenericPopup.Close))]
     [HarmonyPatch(typeof(DisconnectPopup), nameof(DisconnectPopup.Close))]
