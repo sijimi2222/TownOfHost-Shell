@@ -94,7 +94,7 @@ internal static partial class SeasideMainMenuPatch
             root.SetActive(false);
             try
             {
-                matte=HomeView.SpriteObject("CodeEntryLetterbox",root.transform,HomeView.SolidSprite(),Color.black,0);
+                matte=HomeView.SpriteObject("CodeEntryLetterbox",root.transform,HomeView.SolidSprite(),Color.black,1);
                 background=HomeView.SpriteObject("CodeEntryBackground",root.transform,artwork,Color.white,1);
                 Box("CodeEntryPanelBorder",SeasideCodeEntryLayout.Panel,new Color32(251,241,221,255),2);
                 var p=SeasideCodeEntryLayout.Panel;

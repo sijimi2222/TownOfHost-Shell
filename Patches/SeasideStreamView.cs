@@ -67,7 +67,7 @@ internal sealed class SeasideStreamView : IDisposable
         try
         {
             material = new Material(Shader.Find("Sprites/Default"));
-            matte = SeasideMainMenuPatch.HomeView.SpriteObject("StreamLetterbox", root.transform, SeasideMainMenuPatch.HomeView.SolidSprite(), Color.black, 0);
+            matte = SeasideMainMenuPatch.HomeView.SpriteObject("StreamLetterbox", root.transform, SeasideMainMenuPatch.HomeView.SolidSprite(), Color.black, 1);
             background = SeasideMainMenuPatch.HomeView.SpriteObject("StreamBackground", root.transform, artwork, Color.white, 1);
             AddLogo();
             Shape("StreamPanelOutline", SeasideStreamLayout.Panel, Ink, 2);

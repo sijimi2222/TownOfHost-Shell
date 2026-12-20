@@ -261,7 +261,8 @@ internal static partial class SeasideMainMenuPatch
             root.transform.SetParent(owner.transform, false);
             try
             {
-                matte = SpriteObject("Letterbox", root.transform, SolidSprite(), Color.black, 0);
+                // 黒帯は絵と同じ重なり順にする (絵より奥に置くので絵は隠さない)。0 だと、横長の画面で絵の外に元のメニューが透けて出ていた (2026-12-20 Android で確認)
+                matte = SpriteObject("Letterbox", root.transform, SolidSprite(), Color.black, 1);
                 var image = SpriteObject("Artwork", root.transform, background, Color.white, 1);
                 art = image.transform;
                 foreach (var target in SeasideMenuLayout.Targets)
