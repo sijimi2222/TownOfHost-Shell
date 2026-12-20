@@ -13,7 +13,7 @@ internal static class AndroidHostGate
 {
     internal static bool IsAllowed
 #if SHELL_ANDROID
-        => AndroidHostPermission.IsAllowed;
+        => !AndroidHostPermission.Enabled || AndroidHostPermission.IsAllowed;
 #else
         => false;
 #endif
@@ -30,14 +30,20 @@ internal static class AndroidHostGate
 [HarmonyPatch]
 internal static class AndroidHostPermission
 {
+    // 許可制は保留中 (2026-12-20 ユーザー指示「制限のやつは保留(削除はしないで) 普通に誰でも部屋立てれるようにしていいよ」)。
+    // false の間は誰でも部屋を立てられ、許可サーバーへの問い合わせもしない。再開するときは true に戻す
+    internal static readonly bool Enabled = false;
+
     internal const string Endpoint = "https://toh-shell-host-permission.toh-shell.workers.dev/v1/host-permission";
     const float TimeoutSeconds = 20f;
+    const float PermissionLifetimeSeconds = 60f;
 
     enum State { NotChecked, Checking, Allowed, Denied }
     static State state = State.NotChecked;
     static string checkedFriendCode = "";
     static UnityWebRequest request;
     static float startedAt;
+    static float allowedUntil;
 
     static string lastFriendCodeIssue = "";
     static string CurrentFriendCode()
@@ -69,7 +75,9 @@ internal static class AndroidHostPermission
         {
             Poll();
             var friendCode = CurrentFriendCode();
-            return state == State.Allowed && friendCode != "" && friendCode == checkedFriendCode;
+            return state == State.Allowed
+                && friendCode != "" && friendCode == checkedFriendCode
+                && UnityEngine.Time.realtimeSinceStartup < allowedUntil;
         }
     }
 
@@ -87,7 +95,9 @@ internal static class AndroidHostPermission
         if (state == State.Checking) return;
         var friendCode = CurrentFriendCode();
         if (friendCode == "") return;
-        if (state == State.Allowed && friendCode == checkedFriendCode) return;
+        if (state == State.Allowed && friendCode == checkedFriendCode
+            && UnityEngine.Time.realtimeSinceStartup < allowedUntil) return;
+        checkedFriendCode = friendCode;
         try
         {
             request = UnityWebRequest.Get(Endpoint);
@@ -95,14 +105,13 @@ internal static class AndroidHostPermission
             request.SetRequestHeader("X-Friend-Code", friendCode);
             request.timeout = (int)TimeoutSeconds;
             request.SendWebRequest();
-            checkedFriendCode = friendCode;
             startedAt = UnityEngine.Time.realtimeSinceStartup;
             state = State.Checking;
             Logger.Info("ホストの許可を確認します", "AndroidHostPermission");
         }
         catch (Exception ex)
         {
-            request = null;
+            DisposeRequest();
             state = State.Denied;
             Logger.Warn($"ホストの許可を確認できません : {ex.GetType().Name}", "AndroidHostPermission");
         }
@@ -116,7 +125,8 @@ internal static class AndroidHostPermission
             state = State.Denied;
             return;
         }
-        if (!request.isDone)
+        var timedOut = !request.isDone;
+        if (timedOut)
         {
             if (UnityEngine.Time.realtimeSinceStartup - startedAt < TimeoutSeconds + 5f) return;
             try { request.Abort(); } catch { }
@@ -124,7 +134,8 @@ internal static class AndroidHostPermission
         var allowed = false;
         try
         {
-            if (request.isDone && !request.isNetworkError && !request.isHttpError && request.responseCode == 200)
+            if (!timedOut && !request.isNetworkError && !request.isHttpError
+                && request.responseCode == 200 && CurrentFriendCode() == checkedFriendCode)
             {
                 using var document = JsonDocument.Parse(request.downloadHandler.text);
                 allowed = document.RootElement.ValueKind == JsonValueKind.Object
@@ -136,12 +147,18 @@ internal static class AndroidHostPermission
         {
             Logger.Warn($"ホストの許可の応答を読めません : {ex.GetType().Name}", "AndroidHostPermission");
         }
-        try { request.Dispose(); } catch { }
-        request = null;
+        DisposeRequest();
+        allowedUntil = allowed ? UnityEngine.Time.realtimeSinceStartup + PermissionLifetimeSeconds : 0f;
         state = allowed ? State.Allowed : State.Denied;
         Logger.Info($"ホストの許可 : {(allowed ? "許可" : "不許可")}", "AndroidHostPermission");
         // 作成画面を開いたまま結果が出た場合に、「ゲーム作成」ボタンの表示を合わせる
         try { CreateGameOptionsUpdateServerText.Prefix(); } catch { }
+    }
+
+    static void DisposeRequest()
+    {
+        try { request?.Dispose(); } catch { }
+        request = null;
     }
 
     static string BlockedMessage => IsChecking
@@ -159,18 +176,30 @@ internal static class AndroidHostPermission
     static bool IsHostingOnline(InnerNetClient client)
         => client != null && client.NetworkMode != NetworkModes.FreePlay;
 
-    // ログインが済んでフレンドコードが分かったら、一度だけ確認しておく
+    // ログイン・アカウント変更・許可の期限切れを検知して確認する
     [HarmonyPatch(typeof(ModManager), nameof(ModManager.LateUpdate)), HarmonyPostfix]
     static void LateUpdatePostfix()
     {
-        if (state == State.NotChecked) StartCheck();
-        else Poll();
+        if (!Enabled) return;
+        var friendCode = CurrentFriendCode();
+        if (friendCode != checkedFriendCode)
+        {
+            DisposeRequest();
+            checkedFriendCode = "";
+            allowedUntil = 0f;
+            state = State.NotChecked;
+        }
+
+        Poll();
+        if (friendCode == "") return;
+        if (state == State.NotChecked || (state == State.Allowed && !IsAllowed))
+            StartCheck();
     }
 
     [HarmonyPatch(typeof(CreateGameOptions), nameof(CreateGameOptions.Confirm)), HarmonyPrefix]
     static bool ConfirmPrefix()
     {
-        if (IsAllowed) return true;
+        if (!Enabled || IsAllowed) return true;
         var message = BlockedMessage;
         if (state != State.Checking) StartCheck();
         Logger.Info("許可がないので部屋の作成を止めました", "AndroidHostPermission");
@@ -186,13 +215,15 @@ internal static class AndroidHostPermission
 
     static void LeaveIfNotAllowed(AmongUsClient client, string reason)
     {
-        if (!IsHostingOnline(client) || IsAllowed) return;
+        if (!Enabled || !IsHostingOnline(client) || IsAllowed) return;
+        var gameId = client.GameId;
         var message = BlockedMessage;
         Logger.Info($"許可がないのにホストになったので抜けます ({reason})", "AndroidHostPermission");
         _ = new LateTask(() =>
         {
-            if (AmongUsClient.Instance != null && AmongUsClient.Instance.AmHost && !IsAllowed)
-                AmongUsClient.Instance.ExitGame(DisconnectReasons.ExitGame);
+            if (AmongUsClient.Instance == client && client.GameId == gameId
+                && IsHostingOnline(client) && client.AmHost && !IsAllowed)
+                client.ExitGame(DisconnectReasons.ExitGame);
         }, 0.1f, "AndroidHostPermissionLeave", true);
         _ = new LateTask(() => ShowMessage(message), 1.5f, "AndroidHostPermissionNotice", true);
     }
