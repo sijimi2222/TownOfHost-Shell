@@ -318,6 +318,12 @@ namespace TownOfHost
 
                         //{
 
+                        if (Main.IsAndroid())
+                        {
+                            ModUpdater.OpenAndroidUpdate();
+                            return;
+                        }
+
                         UpdateButton.Button.gameObject.SetActive(false);
 
                         ModUpdater.StartUpdate(ModUpdater.downloadUrl);

@@ -29,7 +29,7 @@ internal static class ShellReleaseMetadata
             Version version = ParseVersion(tag);
             if (version == null || !root.TryGetProperty("assets", out var assets) || assets.ValueKind != JsonValueKind.Array) return false;
             string preferred = platform == "Steam" ? "TownOfHost-Shell_Steam.dll" : platform == "Epic" ? "TownOfHost-Shell_Epic.dll" : "";
-            string generic = null, specific = null;
+            string generic = null, specific = null, apk = null;
             foreach (var asset in assets.EnumerateArray())
             {
                 if (asset.ValueKind != JsonValueKind.Object) continue;
@@ -40,8 +40,10 @@ internal static class ShellReleaseMetadata
                     || !uri.AbsolutePath.StartsWith("/sijimi2222/TownOfHost-Shell/releases/download/", StringComparison.OrdinalIgnoreCase)) continue;
                 if (name == "TownOfHost-Shell.dll") generic = url;
                 if (name == preferred) specific = url;
+                // Android 版は DLL だけを差し替えられないので、ランチャーの APK を入れ直してもらう
+                if (platform == "Android" && name.EndsWith(".apk", StringComparison.OrdinalIgnoreCase)) apk ??= url;
             }
-            string selected = specific ?? generic;
+            string selected = platform == "Android" ? apk : specific ?? generic;
             if (selected == null) return false;
             latest = new Latest(version, "Ver. " + tag.TrimStart('v', 'V', 'S', 's'), Text(root, "body"), selected);
             return true;

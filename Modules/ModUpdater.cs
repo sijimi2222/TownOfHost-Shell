@@ -316,6 +316,34 @@ namespace TownOfHost
 
                 isBroken = false;
 
+                ApplyReleaseBody(releaseBody);
+
+            }
+
+            catch (Exception ex)
+
+            {
+
+                isBroken = true;
+
+                Logger.Error($"リリースのチェックに失敗しました。\n{ex}", "CheckRelease", false);
+
+                return false;
+
+            }
+
+            return true;
+
+        }
+
+        // 更新情報 (UpdateButton2) に出す本文を、リリースの説明から作る。Android 版の確認 (AndroidUpdateCheck) からも使う
+
+        internal static void ApplyReleaseBody(string releaseBody)
+
+        {
+
+            {
+
                 var ages = releaseBody.Split("## ");
 
                 for (var i = 0; i < ages.Length - 1; i++)
@@ -360,20 +388,16 @@ namespace TownOfHost
 
             }
 
-            catch (Exception ex)
 
-            {
+        }
 
-                isBroken = true;
-
-                Logger.Error($"リリースのチェックに失敗しました。\n{ex}", "CheckRelease", false);
-
-                return false;
-
-            }
-
-            return true;
-
+        // Android 版は DLL だけを差し替えられないので、新しい版のランチャーの APK をブラウザでダウンロードしてもらう (2026-12-20)
+        // 同じ署名鍵の APK なので上書きで入り、データは残る。インストールは Android の決まりで本人が操作する
+        public static void OpenAndroidUpdate()
+        {
+            string url = downloadUrl ?? "https://github.com/sijimi2222/TownOfHost-Shell/releases/latest";
+            Application.OpenURL(url);
+            ShowPopup("ブラウザで新しい版の APK をダウンロードします。\nダウンロードが終わったら APK を開いて、上書きでインストールしてください。\n(今のデータはそのまま残ります)");
         }
 
         public static void StartUpdate(string url, string openurl = "")
