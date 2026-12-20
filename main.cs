@@ -743,6 +743,7 @@ namespace TownOfHost
             {
                 Harmony.PatchAll(typeof(ShellTextBoxPatch));
             }
+            TownOfHost.Modules.CustomHats.Apply();
 
             Application.quitting += new Action(UtilsOutputLog.SaveNowLog);
 

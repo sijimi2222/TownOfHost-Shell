@@ -74,3 +74,8 @@ Informant・LifeSaver・Bloodlust・EvilButtoner・Noticeおよび選択した�
 同梱の上流ソースと既存のFrom表記に従います。既存の作者・Nova提供者の記載は変更していません。
 GNU GPL v3のLICENSEを保持し、統合上の調整・未採用部分は
 `docs/integration/hamo-4.40.04-alpha.md` と `hamo-4.40.04-decisions.csv` に記録しています。
+
+## オリジナルの帽子
+
+狼憑き：あいぬあ さん（絵）<br>
+帽子を追加する処理：[TheOtherRoles](https://github.com/TheOtherRolesAU/TheOtherRoles)（GNU GPL v3）の CustomHats を参考にしました<br>
