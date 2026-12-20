@@ -40,7 +40,7 @@ namespace TownOfHost
 
 {
 
-#if SHELL_ANDROID
+#if SHELL_ANDROID && !SHELL_ANDROID_BODY
     [BepInPlugin(Main.PluginGuid, "TOH-Shell Android Diagnostic", Main.BepInExPluginVersion)]
     public sealed class AndroidDiagnosticPlugin : BasePlugin
     {
@@ -68,7 +68,9 @@ namespace TownOfHost
 
     [BepInIncompatibility("jp.dreamingpig.amongus.nebula")]
 
+#if !SHELL_ANDROID
     [BepInProcess("Among Us.exe")]
+#endif
 #endif
 
     public class Main : BasePlugin
@@ -143,13 +145,13 @@ namespace TownOfHost
 
         public const string PluginGuid = "com.rar006.TownOfHost-Shell";
 
-        public const string BepInExPluginVersion = "2.3.1";
+        public const string BepInExPluginVersion = "2.4.0";
 
         public const string PluginVersion = "4.00.40.00";//ほんとはx.y.z表記にしたかったけどx.y.z.km.ks表記だと警告だされる
 
-        public const string PluginShowVersion = "2.3.1";
+        public const string PluginShowVersion = "2.4.0";
 
-        public const string PluginReleaseVersion = "2.3.1";
+        public const string PluginReleaseVersion = "2.4.0";
 
         public const string ModVersion = ".00.21";//リリースver用バージョン変更dc9b79
 
