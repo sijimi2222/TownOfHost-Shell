@@ -771,6 +771,7 @@ public enum CustomRoles
     HyperSaw = 409,
     ChargeKiller = 410,
     TimeWatcher = 411,
+    Respawner = 412,
     Notice = 1073,
     // Added without changing any existing Shell role/add-on IDs.
     MadKind = 377,

@@ -783,6 +783,7 @@ namespace TownOfHost.Modules
                 if (player.GetRoleClass() is TownOfHost.Roles.Crewmate.TimeWatcher { IsMovementLocked: true })
                     speed = Main.MinSpeed;
 
+                TownOfHost.Roles.Crewmate.Respawner.ApplyPenalty(player, opt, ref speed);
                 AURoleOptions.PlayerSpeedMod = Mathf.Clamp(speed, Main.MinSpeed, 10f);
 
             }

@@ -21,6 +21,7 @@ internal static class RoleSettingsReadings
         ["GreedySanta"] = "よくばりさんた",
         ["HyperSaw"] = "はいぱーそー",
         ["ChargeKiller"] = "ちゃーじきらー",
+        ["Respawner"] = "りすぽーなー",
         ["TimeWatcher"] = "たいむうぉっちゃー",
         ["Snowballer"] = "すのーぼーらー",
         ["Intentioner"] = "いんてんしょなー",

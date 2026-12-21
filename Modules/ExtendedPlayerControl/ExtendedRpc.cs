@@ -59,14 +59,21 @@ namespace TownOfHost
         /// <param name="log">true→役職上書き null→役職変更表示 false→なんもしない</param>
 
         public static void RpcSetCustomRole(this PlayerControl player, CustomRoles role, bool setRole = true, bool? log = false)
+            => RpcSetCustomRole(player, role, setRole, log, false);
+
+        internal static void RpcSetCustomRole(this PlayerControl player, CustomRoles role, bool setRole, bool? log, bool restoreBaseRole)
 
         {
 
-            if (player.GetCustomRole() == role) return;
+            var roleInfo = role.GetRoleInfo();
+            if (player.GetCustomRole() == role)
+            {
+                if (restoreBaseRole && AmongUsClient.Instance.AmHost) SetRole();
+                return;
+            }
 
             var roleClass = player.GetRoleClass();
 
-            var roleInfo = role.GetRoleInfo();
 
             if (role.IsMainRole())
 

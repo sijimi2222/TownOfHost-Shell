@@ -50,6 +50,7 @@ namespace TownOfHost
 
         {
 
+            if (Roles.Crewmate.Respawner.IsOldBody(target)) return false;
             if (target != null && (Roles.Madmate.MadCleaner.IsCleaned(target.PlayerId) || Modules.DeadBodyEraser.IsUnreportable(target.PlayerId))) return false;
             if (GameStates.IsMeeting || GameStates.IsLobby || Wait) return false;
 
@@ -235,6 +236,7 @@ namespace TownOfHost
         {
 
             if (!AmongUsClient.Instance.AmHost) return;
+            if (Roles.Crewmate.Respawner.IsOldBody(target)) return;
             if (target != null && Modules.DeadBodyEraser.IsUnreportable(target.PlayerId)) return;
 
             if (CustomWinnerHolder.WinnerTeam is not CustomWinner.Default) return;
