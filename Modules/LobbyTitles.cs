@@ -28,6 +28,7 @@ public static class LobbyTitles
     static readonly string[] ArtistHashes =
     {
         "46bb8aa35974b1870854ac731809b3b68f5a36ac9de2926578d9b3ce6535198b", // があいぬ さん
+        "95e70f3a543b88dbeb1a33d0153e545ba41ee3c15be65c70af1a7a4cea6a8c9b", // 花鳥風月 さん
     };
 
     public const string DeveloperLine = "<size=60%><#ff7f50>開発者</color></size>\n";
@@ -39,6 +40,10 @@ public static class LobbyTitles
         DeveloperLine, ArtistLine, ModUserLine,
         "開発者\n", "絵師\n", "MOD導入済み\n", "開発者\r\n", "絵師\r\n", "MOD導入済み\r\n",
     };
+
+    /// <summary>設定「ロビーで名前の上に二つ名を付ける」(最初は ON)。OFF にするとロビーにいる間でもすぐ外す</summary>
+    public static OptionItem Enabled;
+    static bool IsEnabled => Enabled == null || Enabled.GetBool();
 
     static bool strippedForStart;
     static float nextRefreshAt;
@@ -99,7 +104,7 @@ public static class LobbyTitles
     /// <summary>このプレイヤーに付ける二つ名の行 (ホストの判定)</summary>
     public static string LineFor(PlayerControl pc)
     {
-        if (pc == null || strippedForStart || !GameStates.IsLobby) return "";
+        if (pc == null || strippedForStart || !GameStates.IsLobby || !IsEnabled) return "";
         // 1人に1つ。開発者 > 絵師 > MOD導入済み の順
         if (IsDeveloper(pc)) return DeveloperLine;
         if (IsArtist(pc)) return ArtistLine;

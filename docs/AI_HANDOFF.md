@@ -16,6 +16,30 @@
 - Android版導入動画（2026-12-20）をリポジトリ外の `../../Shell-Android-Guide-20261220/TOH-Shell-Android-v2.4.1.mp4` に保存。録画に日本語字幕・音声と個人情報のマスクを追加。【訂正】元録画の1分21秒で「MERGE GOOGLE PLAY」をタップして2回目のアカウント選択に進む。初版動画の自動表示の案内は誤りのため公開しない。書き出し後に映像の抜き取り、音声レベル、長さ（95秒）を確認。録画は更新からメニュー表示までで初回権限は説明のみ。初回インストールと入室は未検証。ゲーム側の変更・公開なし。次は公開前の内容確認。
 - Android版導入動画の修正作業（2026-12-20）。編集用の字幕・タップ位置と台本を修正し、静止画で確認。ユーザー指定のVOICEVOX:四国めたん（ノーマル）で冒頭の試聴用音声 `../../Shell-Android-Guide-20261220/voice-preview-metan.mp3` を作成し、5.17秒の再生を確認。試聴承認後、全20場面を同じ声と速度で仕上げ、末尾に音声クレジットを入れた。完成版は `../../Shell-Android-Guide-20261220/TOH-Shell-Android-v2.4.1-r2.mp4`（1080×1920、24fps、92.5秒）。全場面の代表フレーム、個人情報のマスク、音声の区切りと映像の長さを確認し、1分09秒以降のGoogle Playタップ→2回目の選択の音声を試聴。未公開。初回インストールと実際の入室は未検証。
 
+### 二つ名の ON/OFF 設定と2人目の絵師を追加（2026-12-21 23:00、ゲーム未確認）
+
+- ユーザー指示「Gitしてpush」で、下の変更（`Modules/OptionHolder.cs`・`Modules/LobbyTitles.cs`・この引き継ぎ）を開発ブランチ `codex/mad-alternate` にコミットして通常 push。main・タグ・リリースはしていない（v2.4.2 には入っていない）。
+- ユーザー指示：オートミュートBOTを使う人のために、設定で二つ名を ON/OFF できるようにする（最初は ON）。カーソルを合わせた時に「オートミュートBOTを使うときなどは OFF をおすすめ」と出す。
+- `Modules/OptionHolder.cs`：「便利機能」の中、MVP の♛の下に `LobbyTitles`（ID `1_400_186`、最初は ON）「ロビーで名前の上に二つ名を付ける(開発者・絵師・MOD導入済み)」と説明文（`SetTooltip`）を追加。
+- `Modules/LobbyTitles.cs`：`Enabled` を持ち、OFF なら `LineFor` が空を返す。ロビーにいる間に OFF にすると、0.5秒ごとの更新で他の人の二つ名を外し、ホストの名前も作り直す。
+- 絵師の2人目「花鳥風月 さん」を登録（ユーザーが本人からもらったフレンドコードを送ってくれた。本人の書き方は「多分」なので、ゲームで「絵師」が付くか確かめる。ハッシュの先頭 `95e70f3a…`、フレンドコードそのものは書かない）。
+- 確認：PC 用ビルドエラー0（`../command-relay-diag-20261220/titles-toggle/`、DLL は2人目の絵師を入れて `fb4f6c5f…`。その前の版は `e75ec289…`）。OptionIds.Regression 41件・OptionCollision.Audit 11件・Version222 44件・SeasonPoints 10件成功。PC・スマホへは配置していない（v2.4.2 のまま）。ゲームでの確認（説明文の表示、OFF にした時にすぐ外れるか、ON に戻した時に付くか）はまだ。
+- オートミュートの話の続き：Discord のボットでは近アモ（聞く人ごとの音量）はできない。自前のボットは Shell 専用なら作れるが、ユーザーは TOH-L の VC plus が使えるようになるのを待つことにした。
+
+### v2.4.2 を公開（2026-12-21 22:45）
+
+- ユーザー指示：「Codexでなおした3つのバグを反映させて、最新バージョン出して」。調べるための `[CommandRelay]` のログは残す（ユーザーの選択）。
+- コミット：`6e56f94`（Codex が作業コピーに残していたパブロフ・デストロイヤー・侍の修正と、その引き継ぎの記録）、`876598a`「Release: TOH-Shell v2.4.2」（README・csproj・main.cs・Version222 テスト・tools の版、公開文 `docs/releases/v2.4.2.md`）。GitHub の main と `codex/mad-alternate` を `876598a` まで通常 push（main は `30729a1..876598a` の早送り）。タグ・Release はまだ。
+- リリース用の作業場所：ローカルの main を `876598a` に早送りして worktree `C:/Users/Owner/tohs-rel242` を作り、Git 対象外の `Resources/BugReportPublicKey.txt` を複製（中身は見ていない）。公開後に複製を消し、worktree も外した（ローカルの main ブランチは `876598a` のまま残る）。
+- 道具と記録：`../release-v242-20261221/`（v2.4.1 のものを 2.4.2 用に直したもの）。PC 用 DLL `4a1fa074…` は `VerifyRelease.ps1` 合格（main・未コミットなし・個人のパスなし・受付キー入り）。テスト 25種類すべて成功（Version222 44件）。zip：steam `b5c3611c…`、epic `2b3ac16f…`。`publish.py check` 合格。
+- ランチャー：版 0.2.1（versionCode 3）`9e30b5d` を TOH-Shell-Android-Launcher の main へ通常 push（`30e92c0..9e30b5d`）。
+- APK：ユーザーが `Build-LauncherApk.ps1 -Sign` で署名。`TOH-Shell-Android-Launcher_v0.2.1.apk` `ee9967d3…`（versionCode 3・0.2.1、証明書 `168418e8…`、中の DLL `22f3d69c…` 版 2.4.2 は tohs-rel242 の `876598a` から作ったものと一致）。`dist/` と `package-verification.json` に追加。
+- タグ：注釈付き `v2.4.2`（`d8721af2…` → `876598a`）を push。push 前に GitHub の main とローカルの main が `876598a` で同じことを確認。
+- Release：`publish.py publish` で公開（https://github.com/sijimi2222/TownOfHost-Shell/releases/tag/v2.4.2 、latest、資産4つ：DLL `4a1fa074…`・steam zip・epic zip・APK）。記録は `../release-v242-20261221/publication-result.json`。
+- 正式版への入れ替え（ユーザー指示「入れ替えて」）：22:46 に PC の Steam 版 `BepInEx/plugins/TownOfHost-Shell.dll` を試験版 `1f166d61…` から v2.4.2 `4a1fa074…` に置き換えた（Among Us は閉じていた）。22:47 にスマホ（ロック画面で部屋にいないことを確認）へ `dist/TOH-Shell-Android-Launcher_v0.2.1.apk` を adb で入れた（versionCode 3・0.2.1）。スマホの DLL はランチャーを開いた時に入れ替わる。
+- オートミュート（AutoMuteUs）との兼ね合い（コミュニティから質問、ユーザーがまず自分で試す）：AutoMuteUs のソースを一部読んだ範囲では、キャプチャーは名前が変わると「抜けて入り直した」と送り、ボットは名前で結び付けを持つ。二つ名の付け外し（ロビーで付ける・試合開始で外す）のたびに付け直しになり、フレンドコードか名前で付け直せないと試合中にミュートされないおそれがある。ゲームでは未確認。ダメだった時の候補：二つ名を MOD 入りの画面だけに出す（名前を書き換えない）か、ホストが設定で切れるようにする。
+- 未検証（ゲーム）：パブロフ・デストロイヤー・侍の修正、ホストの吹き出しの重なりの修正、二つ名と色の名前の重なりの修正、死んだ状態の HELP、MOD なしの画面でのホストの名前、絵師の表示。
+
 ### いったんコミット・プッシュ（2026-12-21、ユーザー指示「一旦プッシュまでしといて」）
 
 - 下の各節（コマンドの修正、HELP の修正、二つ名「開発者」「絵師」「MOD導入済み」、吹き出しの重なり）の変更を、開発ブランチ `codex/mad-alternate` にコミットして通常の push をした。main・タグ・リリースはしていない。

@@ -3212,6 +3212,11 @@ namespace TownOfHost
             Modules.MvpAnnouncer.LobbyMark = BooleanOptionItem.Create(1_400_184, "MvpLobbyMark", true, TabGroup.Other2, true)
                 .SetParent(Modules.MvpAnnouncer.Enabled).SetColorcode("#7fd8ff")
                 .SetOptionName(() => "前回のMVPの名前に♛を付ける");
+            // ロビーの二つ名 (開発者・絵師・MOD導入済み)。これだけは最初から ON
+            Modules.LobbyTitles.Enabled = BooleanOptionItem.Create(1_400_186, "LobbyTitles", true, TabGroup.Other2, true)
+                .SetParent(extraHeader).SetColorcode("#7fd8ff")
+                .SetOptionName(() => "ロビーで名前の上に二つ名を付ける(開発者・絵師・MOD導入済み)")
+                .SetTooltip(() => "オートミュートBOTを使うときなどは、OFFにすることをおすすめします(名前が変わるとBOTとの結び付けが外れることがあるため)。");
 
             OptionAutoFunction = BooleanOptionItem.Create(1_400_150, "AutoFunction", false, TabGroup.Other2, true)
 
