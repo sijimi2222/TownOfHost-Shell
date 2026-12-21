@@ -24,10 +24,10 @@ TOH-Shellで起きたバグは本家や他MODには報告しないでまずはTO
 
 
 
-**現在のバージョン v2.4.2**<br>
-製品バージョン: `2.4.2`<br>
-[v2.4.2 リリースノート](docs/releases/v2.4.2.md) / [配布ページ](https://github.com/sijimi2222/TownOfHost-Shell/releases/tag/v2.4.2)<br>
-MOD を入れた参加者のコマンドが使えない不具合の修正、ロビーの二つ名（開発者・絵師・MOD導入済み）、パブロフ・デストロイヤー・侍の修正を含みます。<br>
+**現在のバージョン v2.4.3**<br>
+製品バージョン: `2.4.3`<br>
+[v2.4.3 リリースノート](docs/releases/v2.4.3.md) / [配布ページ](https://github.com/sijimi2222/TownOfHost-Shell/releases/tag/v2.4.3)<br>
+新役職「リスポーナー」、スマホのチャットで記号を打てるようにする修正、二つ名の ON/OFF 設定を含みます。<br>
 過去の変更記録は既存のリリースノートを参照してください。<br>
 マッチメイキング機能は現在メンテナンス中です。<re><br>
 過去バージョンは[こちら](https://github.com/sijimi2222/TownOfHost-Shell/releases)<re>
