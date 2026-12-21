@@ -1,8 +1,27 @@
 # TOH-Shell 共通引き継ぎ
 
-更新日 2026-12-20（JST）
+更新日 2026-12-22（JST）
 
 ## 最初に確認すること
+
+### スマホのチャットで < や @ が消える件（2026-12-22、スマホで確認済み）
+
+- 報告（ユーザー）：MOD を入れたスマホで、チャットに `<` や `@` を打つと消える。PC は `Patches/TextBoxPatch.cs`（`TextBoxTMP.IsCharAllowed` の差し替え）で通るが、スマホではこの差し替えが効いていないと見ている（推測。スマホの BepInEx のログはアプリの中にあって adb から読めず、確かめていない）。
+- 修正：`Patches/ChatControlPatch.cs` の `ChatController.Update` の後処理で、チャット欄（`freeChatField.textArea`）の `allowAllCharacters`・`AllowSymbols`・`AllowEmail` を ON にする（本体の判定のほうで通す。PC は従来の差し替えが先に効くので変わらない）。Android 用の参照（7794）にもこの3つがあることを確認。
+- 確認：PC 用ビルドエラー0（`../chatchars-20261222/`、DLL `13703a49…`）、Android 用 DLL `0f4d2c74…`（`Build-TestApk.ps1 -DllOnly` でランチャーの材料に入れただけ、未署名）。Prankster.Notice 35件・Version222 44件・PlayerRequestInterview 5件成功。この2つにはリスポーナーも入っている。ユーザーが `-SkipDll -Sign` で署名し、APK `ad4a74a6…`（証明書 `168418e8…`、中の DLL `0f4d2c74…` と一致）を `../chatchars-20261222/TOH-Shell-Launcher_chatchars.apk` に保存して、01:44 にスマホへ adb で入れた（スマホはメインメニューで、部屋は活動なしで閉じられていた）。PC はリスポーナー版 `4b578f82…` のまま（PC はこの修正が無くても打てる）。
+- 1回目の修正（設定を ON にするだけ）は効かなかった。スマホの画面を adb で撮って確認：キーボードの入力欄に `<` が出たあと、次の文字を打った瞬間に消える（送る前、打っている途中で本体が消している）。
+- 2回目の修正（採用）：`TextBoxTMP.SymbolChars`（本体が見る記号の一覧、全部の入力欄で共有の HashSet）に、チャット欄を使っている間（`hasFocus` か `keyboard.active`）だけ記号を足し、離れたら外す。足す文字：ASCII の記号（`[` 以外）、U+2010〜27BF、U+3000〜303F、U+FF01〜FF60。最初の1回だけ Unity のログ（adb logcat で読める）に `[ShellChatChars]` を出す。
+- 確認：Android 用 DLL `ad34d816…` の APK `14911744…`（証明書 `168418e8…`）を `../chatchars-20261222/TOH-Shell-Launcher_chatchars2.apk` に保存して 01:59 にスマホへ入れた。logcat に `[ShellChatChars] added=2203 allow<=True allow@=True`、ユーザーが「できた」と確認。PC 用 DLL は `e4acfe8b…`（PC へは入れていない）。
+- 別件（相談中）：役職説明が伏字で見えないという声が複数。Among Us 本体のチャット検閲（受け取る側の設定）で「殺す」などが `***` になっていると見ている。本人が検閲を OFF にするか、Shell 側で言い回しを変える（見えない文字を挟んですり抜ける方法はとらない）。ユーザーの返事待ち。
+
+### リスポーナー（2026-12-22、5c65517から、PC とスマホに配置・未コミット）
+
+- Roles/Crewmate/Respawner.cs を追加。役職412、設定1003400。エンジニアベース。ペットで通報／蘇生、死体通報から範囲維持、成功時のみ消費。対象者予告・全員への匿名通知。初期値は空虚者（Emptiness）。移動速度と視野はそれぞれ通常の25%で5秒間。速度は共通下限あり。
+- Roles/Core/CustomRoleManager.cs、Patches/GameOptions/RoleSettingsDisplay.cs、Modules/RoleSettingsReadings.cs、Resources/string.csv で登録・表示。Modules/ExtendedPlayerControl/ExtendedRpc.cs で同じ役職への復帰時に基本役職だけ再同期。Modules/GameOptionsSender/PlayerGameOptionsSender.cs で一時補正。Patches/PlayerContorols/ReportDeadBodyPatch.cs で復活者の生存中は古い死体の通報を無効化。
+- Debug ビルド（CopyToAmongUs=false）成功、警告12・エラー0。判定と補正を抽出した一時スタブ試験13件成功、翻訳19行確認。実機未確認。次はホスト・MODあり／なし参加者で蘇生、会議中断、予告、元役職への復帰、再死亡を確認。未導入側には死体表示が残る可能性あり。配置・コミット・pushなし。
+- 反映（Claude、ユーザー指示「Codexで新しい役作ったから反映させたい」）：Release ビルド（`-p:CopyToAmongUs=false`、出力 `../respawner-20261222/`）エラー0。テスト：OptionIds.Regression 41件・OptionCollision.Audit 11件・Version222 44件・RoleDisplay 51件・RoleOrigins 19件・RoleButtonLabel 17件・Nova.Runtime 1324件成功。Guesser.RoleNames は役職の列挙の指紋が変わって1件失敗したため、`tests/Guesser.RoleNames.Tests/generate_fixture.py` で作り直し（差分は `Respawner = 412` の1行と指紋2つだけ）、38件成功。
+- 2026-12-22 01:11 に PC の Steam 版 `BepInEx/plugins/TownOfHost-Shell.dll` を v2.4.2 `4a1fa074…` から `4b578f82…` に置き換えた（Among Us は閉じていた）。コミット・push はしていない。
+- スマホ（ユーザー指示「スマホにも入れて」）：`../custom-hats-20261220/Build-TestApk.ps1 -DllOnly` で作業コピーから Android 用 DLL `b92d2542…`（版 2.4.2 表記のまま）を作ってランチャーの材料に入れ、ユーザーが `-SkipDll -Sign` で署名。APK `9e406be2…`（証明書 `168418e8…`、versionCode 3、中の DLL 一致）を `../respawner-20261222/TOH-Shell-Launcher_respawner.apk` に保存し、01:18 にスマホへ adb で入れた（ランチャーは動いておらず、画面は Google レンズ）。正式版に戻すときは `../release-v242-20261221/dist/` の DLL と APK。
 
 ### Discordの3件（2026-12-21、a180929からの作業、未配置）
 
