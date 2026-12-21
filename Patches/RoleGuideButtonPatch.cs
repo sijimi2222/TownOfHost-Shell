@@ -4100,6 +4100,10 @@ public static class RoleGuideUpdatePatch
         if (RoleGuideButtonPatch.isPanelOpen && Minigame.Instance != null)
 
             RoleGuideButtonPatch.ClosePanel();
+        // チャットの画面が実際に開いた時だけ閉じる (下の AutoCloseOnChatPatch の説明を参照)
+        if (RoleGuideButtonPatch.isPanelOpen && HudManager.InstanceExists && HudManager.Instance.Chat != null
+            && HudManager.Instance.Chat.IsOpenOrOpening)
+            RoleGuideButtonPatch.ClosePanel();
 
     }
 
@@ -4113,11 +4117,15 @@ public static class AutoCloseOnChatPatch
 
 {
 
-    public static void Postfix(bool visible)
+    // SetVisible(true) はチャットを使える状態にする (チャットボタンを出す) だけで、チャットの画面は開かない。
+    // 死んだ後は幽霊のチャットを出し直す処理 (GameplayHudVisibilityPatch.Apply) やチャットへの通知 (ChatBubbleShower) が
+    // SetVisible(true) を呼ぶため、ここで閉じると HELP が時々勝手に閉じていた (2026-12-20 ユーザー報告)。
+    // チャットの画面が実際に開いている時だけ閉じる (後から開いた時は RoleGuideUpdatePatch が閉じる)
+    public static void Postfix(ChatController __instance, bool visible)
 
     {
 
-        if (visible && RoleGuideButtonPatch.isPanelOpen)
+        if (visible && RoleGuideButtonPatch.isPanelOpen && __instance != null && __instance.IsOpenOrOpening)
 
             RoleGuideButtonPatch.ClosePanel();
 

@@ -572,10 +572,16 @@ namespace TownOfHost
                         __instance.cosmetics.nameText.text = "<#feffe2>◎</color>" + __instance.cosmetics.nameText.text;
 
                     // 前回MVPの印(♛)は、MOD入りの画面では王冠の絵にする
+                    // 二つ名の行の分だけ名前が下がらないようにする
+                    Modules.LobbyTitles.DecorateLocal(__instance);
                     Modules.MvpLobbyMark.DecorateLocal(__instance);
 
                 }
-                else Modules.MvpLobbyMark.HideLocal(__instance);
+                else
+                {
+                    Modules.MvpLobbyMark.HideLocal(__instance);
+                    Modules.LobbyTitles.ResetLocal(__instance);
+                }
 
                 if (GameStates.IsInGame)
 

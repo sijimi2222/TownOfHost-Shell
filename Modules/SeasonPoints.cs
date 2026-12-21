@@ -180,7 +180,7 @@ public static class SeasonPoints
 
     private static string PlainName(string name)
     {
-        name = StripMarks(name ?? "").Replace(MvpLobbyMark.MarkText, "").RemoveHtmlTags();
+        name = StripMarks(LobbyTitles.Strip(name ?? "")).Replace(MvpLobbyMark.MarkText, "").RemoveHtmlTags();
         const string moderator = "モデレーター - ";
         if (name.StartsWith(moderator, StringComparison.Ordinal)) name = name.Substring(moderator.Length);
         return name.Trim();

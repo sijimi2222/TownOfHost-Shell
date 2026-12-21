@@ -248,11 +248,22 @@ namespace TownOfHost
 
         // ホストだけを宛先にした専用RPCで処理を依頼する。
 
+        // 調査用: コマンドの名前だけ (引数・本文は残さない)
+        internal static string CommandRelayName(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return "";
+            var parts = text.TrimStart().Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length == 0) return "";
+            var name = parts[0].Equals("/cmd", StringComparison.OrdinalIgnoreCase) && parts.Length > 1 ? parts[1] : parts[0];
+            return name.Length > 16 ? name.Substring(0, 16) : name;
+        }
+
         internal static void RequestCommandProcessingFromHost(string text)
 
         {
 
             if (string.IsNullOrWhiteSpace(text) || AmongUsClient.Instance == null || PlayerControl.LocalPlayer == null) return;
+            Logger.Info($"COMMAND_RELAY_SEND cmd={CommandRelayName(text)} hostId={AmongUsClient.Instance.HostId} myClient={AmongUsClient.Instance.ClientId} myPlayer={PlayerControl.LocalPlayer.PlayerId} netId={PlayerControl.LocalPlayer.NetId} amHost={AmongUsClient.Instance.AmHost}", "CommandRelay");
             if (DevelopmentCommandPolicy.TryGetRestrictedCommand(text, out _)) return;
 
             if (AmongUsClient.Instance.AmHost) return;
@@ -4887,6 +4898,8 @@ namespace TownOfHost
 
 
 
+            if (Isclient || player.IsModClient())
+                Logger.Info($"COMMAND_RELAY_GATE from={player.PlayerId} isClient={Isclient} mod={player.IsModClient()} cmd={(text != null && text.TrimStart().StartsWith("/") ? CommandRelayName(text) : "-")}", "CommandRelay");
             if ((Isclient && !player.IsModClient()) || (!Isclient && player.IsModClient()))
 
             {
@@ -4901,7 +4914,9 @@ namespace TownOfHost
 
             string subArgs = "";
 
-            var senderNameIsSystem = player.Data.PlayerName.IsSystemMessage();
+            // ロビーの名前の飾り (二つ名・MVP の印・シーズンの印) は色の付いた文字なので、外してから見る。
+            // 外さないと飾りの付いた人の名前が「システムメッセージ」扱いになり、コマンドが全部捨てられる (2026-12-21 確認)
+            var senderNameIsSystem = TownOfHost.Modules.LobbyTitles.WithoutLobbyMarks(player.Data.PlayerName).IsSystemMessage();
             if (text.IsSystemMessage() || (senderNameIsSystem && !Moderator.IsModerator(player))) return;//システムメッセージなら処理しない
             // センダー: 相手にだけ送り、全体に出たメッセージは流して隠す
             if (UserRoles2026.TryInterceptChat(player, text))

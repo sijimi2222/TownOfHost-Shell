@@ -146,6 +146,9 @@ namespace TownOfHost
         {
 
             RpcCalls rpcType = (RpcCalls)callId;
+            // 調査用 (2026-12-20 MOD 入りの参加者のコマンドが効かない件): ホストに依頼が届いたか
+            if (callId == (byte)CustomRPC.RequestCommandProcessing)
+                Logger.Info($"COMMAND_RELAY_ARRIVED from={__instance?.PlayerId} amHost={AmongUsClient.Instance.AmHost}", "CommandRelay");
 
             if (DebugModeManager.AmDebugger)
 
@@ -358,6 +361,7 @@ if (!((CustomRPC)callId is CustomRPC.VersionCheck or CustomRPC.RequestRetryVersi
                         string forkId = 3 <= version.Major ? reader.ReadString() : Main.OriginalForkId;
 
                         Main.playerVersion[__instance.PlayerId] = new PlayerVersion(version, tag, forkId);
+                        Logger.Info($"VERSION_CHECK_RECEIVED from={__instance.PlayerId} match={GameStartManagerPatch.GameStartManagerUpdatePatch.MatchVersions(__instance.PlayerId)}", "CommandRelay");
 
                         if (GameStartManagerPatch.GameStartManagerUpdatePatch.MatchVersions(__instance.PlayerId))
 
@@ -619,9 +623,14 @@ if (!((CustomRPC)callId is CustomRPC.VersionCheck or CustomRPC.RequestRetryVersi
 
                     // End-K-Not方式: 非ホストのMOD導入者がホストだけへ送ったコマンドを処理する。
 
+                    // 調査用: どの条件で捨てたかを残す (本文は残さない)
+                    Logger.Info($"COMMAND_RELAY_RECEIVED from={__instance?.PlayerId} amHost={AmongUsClient.Instance.AmHost} mod={(__instance != null && __instance.IsModClient())} known=[{string.Join(",", Main.playerVersion.Keys)}]", "CommandRelay");
+
                     if (!AmongUsClient.Instance.AmHost || __instance == null || !__instance.IsModClient()) break;
 
                     var commandText = reader.ReadString();
+
+                    Logger.Info($"COMMAND_RELAY_TEXT cmd={ChatCommands.CommandRelayName(commandText)} cmdPrefix={commandText.TrimStart().StartsWith("/cmd", StringComparison.OrdinalIgnoreCase)}", "CommandRelay");
 
                     if (!commandText.TrimStart().StartsWith("/cmd", StringComparison.OrdinalIgnoreCase)) break;
 
@@ -1653,7 +1662,10 @@ if (!((CustomRPC)callId is CustomRPC.VersionCheck or CustomRPC.RequestRetryVersi
 
             if (!Enum.IsDefined(typeof(CustomRPC), (int)callId)) return;
 
-            if ((CustomRPC)callId is CustomRPC.VersionCheck or CustomRPC.RequestRetryVersionCheck or CustomRPC.ClientSendHideMessage) return;
+            // 受け取る側 (RPCHandlerPatch.Postfix) が MOD の識別名を読まない RPC には付けない。
+            // RequestCommandProcessing に付けていたため、ホストが識別名をコマンドの本文として読み、
+            // MOD を入れた参加者のコマンドが全部捨てられていた (2026-12-20 診断ログで確認)
+            if ((CustomRPC)callId is CustomRPC.VersionCheck or CustomRPC.RequestRetryVersionCheck or CustomRPC.ClientSendHideMessage or CustomRPC.RequestCommandProcessing) return;
 
             __result.Write(Main.ForkId);
 

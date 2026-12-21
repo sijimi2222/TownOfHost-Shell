@@ -603,7 +603,9 @@ namespace TownOfHost.Modules.ChatManager
                 return;
             }
 
-            if (title.RemoveHtmlTags() == title) // ホストが送信した場合、
+            // 二つ名(LobbyTitles)は色付きなので外してから見る (ホストの書き込みに二つ名を付けるため)
+            var plainTitle = TownOfHost.Modules.LobbyTitles.Strip(title);
+            if (plainTitle.RemoveHtmlTags() == plainTitle) // ホストが送信した場合、
             {
                 senderplayer = PlayerControl.LocalPlayer;
                 name = PlayerControl.LocalPlayer.Data.GetLogPlayerName();

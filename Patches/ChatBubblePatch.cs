@@ -22,7 +22,8 @@ namespace TownOfHost.Patches
 
             color = Palette.White;
 
-            var IsSystemMeg = __instance.NameText.text.IsSystemMessage();
+            // ロビーの名前の飾り (二つ名など) は色の付いた文字なので、外してから見る (付いた人の吹き出しがシステムメッセージの形になるのを防ぐ)
+            var IsSystemMeg = TownOfHost.Modules.LobbyTitles.WithoutLobbyMarks(__instance.NameText.text).IsSystemMessage();
 
             if (GameStates.IsInGame)
 

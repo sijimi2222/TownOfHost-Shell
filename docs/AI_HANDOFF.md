@@ -4,6 +4,82 @@
 
 ## 最初に確認すること
 
+- Android版導入動画のYouTube概要欄を `../../Shell-Android-Guide-20261220/YouTube概要欄.txt` に保存。修正版の目次と音声クレジットを記載し、GitHubの最新版リンク（HTTP 200、v2.4.1）とAPK名を確認。未投稿。
+
+- Android版導入動画（2026-12-20）をリポジトリ外の `../../Shell-Android-Guide-20261220/TOH-Shell-Android-v2.4.1.mp4` に保存。録画に日本語字幕・音声と個人情報のマスクを追加。【訂正】元録画の1分21秒で「MERGE GOOGLE PLAY」をタップして2回目のアカウント選択に進む。初版動画の自動表示の案内は誤りのため公開しない。書き出し後に映像の抜き取り、音声レベル、長さ（95秒）を確認。録画は更新からメニュー表示までで初回権限は説明のみ。初回インストールと入室は未検証。ゲーム側の変更・公開なし。次は公開前の内容確認。
+- Android版導入動画の修正作業（2026-12-20）。編集用の字幕・タップ位置と台本を修正し、静止画で確認。ユーザー指定のVOICEVOX:四国めたん（ノーマル）で冒頭の試聴用音声 `../../Shell-Android-Guide-20261220/voice-preview-metan.mp3` を作成し、5.17秒の再生を確認。試聴承認後、全20場面を同じ声と速度で仕上げ、末尾に音声クレジットを入れた。完成版は `../../Shell-Android-Guide-20261220/TOH-Shell-Android-v2.4.1-r2.mp4`（1080×1920、24fps、92.5秒）。全場面の代表フレーム、個人情報のマスク、音声の区切りと映像の長さを確認し、1分09秒以降のGoogle Playタップ→2回目の選択の音声を試聴。未公開。初回インストールと実際の入室は未検証。
+
+### いったんコミット・プッシュ（2026-12-21、ユーザー指示「一旦プッシュまでしといて」）
+
+- 下の各節（コマンドの修正、HELP の修正、二つ名「開発者」「絵師」「MOD導入済み」、吹き出しの重なり）の変更を、開発ブランチ `codex/mad-alternate` にコミットして通常の push をした。main・タグ・リリースはしていない。
+- まだ入れたまま：調べるための `[CommandRelay]` のログ（`Modules/RPC.cs`・`Patches/ChatCommandPatch.cs`）。リリース前に外すか決める。
+- ゲームで確認済み：MOD を入れた参加者のコマンド（2回目の試験）。未確認：ホストの吹き出しの重なりの修正、二つ名と色の名前の重なりの修正、死んだ状態の HELP、MOD なしの画面でのホストの名前、絵師の表示。
+
+### 二つ名「絵師」の枠を追加（2026-12-21、フレンドコード待ち）
+
+- ユーザー指示：スキンを描いてくれる絵師さんに二つ名「絵師」、色はピンク（`#ff8fc8`）。絵師さん2人のフレンドコードを本人からもらい中で、届いたら送ってもらう。
+- `Modules/LobbyTitles.cs`：`ArtistLine`・`ArtistHashes`（今は空）・`IsArtist` を追加。1人に1つで、開発者 > 絵師 > MOD導入済み の順。ハッシュは開発者と同じ作り方（`DeveloperSalt` + 大文字にして `:` を `#` にしたフレンドコード の SHA-256、16進小文字）。フレンドコードそのものはソースにも引き継ぎにも書かない。
+- 確認：ビルドエラー0、Version222 43件・SeasonPoints 10件成功。1人目として「があいぬ さん」を登録（ユーザーが本人からもらったフレンドコードの画面を送ってくれた。ハッシュの先頭 `46bb8aa3…`）。2人目は待ち。試験版の DLL にはまだ入れていない（PC・スマホは `1f166d61…`／`02ddf45c…` のまま）。
+
+### 2回目の試験（2026-12-21 17:05 配置）と追加修正（未確認）
+
+- 結果（ユーザー）：MOD を入れた参加者のコマンドが使えるようになった。ホスト（しじみ、開発者）の吹き出しで、本文が名前の2行目に重なった（MOD 入りの参加者の吹き出しは正常）。ホストの画面だけでなく、他の人の画面でも重なる。
+- 原因：吹き出しは名前を1行と見て本文を置く。参加者の書き込みは `RpcSendChatPatch` が名前の改行の数だけ本文の前に改行を足していたが、ホストのロビーの書き込み（`Utils.SendChat` → `MessagesToSend` → `ChatManager.SendmessageInLobby`。送る間だけ名前を見出しに変える）は足していなかった。
+- 修正：`Utils.SendChat` で見出し（二つ名付きの名前）の改行の数だけ本文の前に改行を足す。本文そのものに入るので、全員の画面に効く。
+- 確認：ビルドエラー0、Version222 43件・Nova.Runtime 1324件・SeasonPoints 10件成功。試験版：PC 用 `1f166d61…`（`../command-relay-diag-20261220/TownOfHost-Shell_pc_fix5.dll`）、Android 用 DLL `02ddf45c…`（ランチャーの材料に入れただけ、未署名）。17:23 に PC の Steam 版 `BepInEx/plugins` へ配置（前は `77660fa0…`、Among Us は閉じていた）。APK はユーザーが署名（証明書 `168418e8…`、`../command-relay-diag-20261220/TOH-Shell-Launcher_fix5.apk`）し、17:23 にスマホへ adb で入れた。ゲームでの確認はまだ。
+
+### 試験の結果と追加修正（2026-12-21 16:40 試験、未確認）
+
+- 試験（PC `a04eef9a…` のホスト＋スマホ `9baeadc0…`、スマホのアカウントは Marlypony）：ホストに依頼の本文が正しく届くようになった（PC の LogOutput.log：`COMMAND_RELAY_TEXT cmd=h`、`COMMAND_RELAY_GATE ... isClient=True mod=True`）。識別名の修正は効いている。それでも返事は来なかった。
+- 原因：`Patches/ChatCommandPatch.cs` の `senderNameIsSystem = player.Data.PlayerName.IsSystemMessage()`。`IsSystemMessage` は HTML タグが入っていれば真なので、二つ名（色付き）の付いた人の名前が「システムメッセージ」扱いになり、モデレーター以外のコマンドが全部捨てられた。前回 MVP の♛・シーズンの順位の印も色付きなので、その人も同じく効かなかったはず（以前からの不具合）。修正：`LobbyTitles.WithoutLobbyMarks`（二つ名・MVP・シーズンの印を外す）を通してから判定。`Patches/ChatBubblePatch.cs` の吹き出しのシステムメッセージ判定も同じく通す。
+- 重なり：MOD 入りの画面で、二つ名の行の分だけ名前が下がり、色の名前（色覚の補助表示）と重なった。`LobbyTitles.DecorateLocal` で名前の文字の上の余白（`margin.y`）を「1行目と2行目の基準線の差」だけ負にして戻す（`FixedUpatePatch` のロビーの表示で MVP の王冠の前に呼び、ロビー以外では `ResetLocal`）。ゲームで未確認。MOD なしの画面の見え方は変えていない。
+- 「開発者のほうは反映されてない」＝ホストがチャットした時だけ開発者が消える（ユーザーの説明）。原因：ホストのロビーの書き込みは `Utils.SendChat` が素の名前を見出しにして `MessagesToSend` へ入れ、`ChatManager.SendmessageInLobby` が送る間だけ名前をその見出しに変える。修正：`Utils.SendChat` で見出しの前に `LobbyTitles.PrefixForLocalHost()` を付け、`SendmessageInLobby` の「ホストが送信した場合」の判定（見出しにタグが無いか）は二つ名の行を外してから見る。
+- 気になる点（未確認）：MOD なしの人に見せるホストの名前は `Utils.ApplySuffix` の行の高さを負にした飾り（`<line-height=-100%>` など）で作っていて、そこに二つ名の行も入る。MOD なしの画面で崩れていないか確かめる必要がある。
+- 確認：ビルドエラー0、Version222 43件・Nova.Runtime 1324件・SeasonPoints 10件成功。試験版：PC 用 `77660fa0…`（`../command-relay-diag-20261220/TownOfHost-Shell_pc_fix4.dll`）を 2026-12-21 17:05 に PC の Steam 版 `BepInEx/plugins` へ配置（前は `a04eef9a…`、Among Us は閉じていた）。Android 用 DLL `2ff0a698…` 入りの APK をユーザーが署名（証明書 `168418e8…`、`../command-relay-diag-20261220/TOH-Shell-Launcher_fix4.apk`）し、17:05 にスマホへ adb で入れた。ゲームでの確認はまだ。
+
+### 新機能（未確認）：ロビーの二つ名「開発者」「MOD導入済み」（2026-12-21 未明、未コミット）
+
+- ユーザー指示：「二つ名もどきでも作る？」「自分限定で開発者」「MOD入れてる人はMOD導入済み…(ロビーのみ)」。選んだこと：全員に見える（ホストが名前を書き換える）、開発者は MOD に組み込みユーザー本人のフレンドコードで見分ける（ユーザーが自分で指定）、名前の上の行に小さく。
+- 新規 `Modules/LobbyTitles.cs`：ホストがロビーで0.5秒ごとに名前の先頭に1行（`<size=60%>`）を付け外しする。開発者は「開発者」（`#ff7f50`）、それ以外で `Main.playerVersion` の forkId が TOH-Shell の人（ホスト自身を含む）は「MOD導入済み」（`#a1b0ff`）。開発者の判定はフレンドコードを正規化（`:`→`#`、大文字）して決まった文字を前に付けた SHA-256 と比べる（ソースにフレンドコードそのものは書いていない。ただしフレンドコードは総当たりで戻せる長さなので、完全には隠れないことはユーザーに説明済み）。試合開始で外す（`Moderator.StripModeratorDisplayNamesForGame` の最初で `LobbyTitles.StripForGame`）。ホスト自身の名前は `Utils.ApplySuffix` のロビー表示で前に付ける。
+- 既存の名前の飾りとの兼ね合い：`Modules/Moderator.cs` の `HasModeratorPrefix`・`RemoveModeratorPrefix` は先頭の二つ名の行を外してから判定し、`RefreshModeratorDisplayNames` は二つ名の行をモデレーター表示の前に残す。モデレーターがチャットを送る間の一時的な名前（`IsSendingChatName`）には触らない。`MvpLobbyMark.Plain`・`SeasonPoints.PlainName` も二つ名を外して比べる。MVP の♛・シーズンの印は後ろに付くので、そのまま。
+- 確認：PC 用ビルドエラー0、Version222 43件・Nova.Runtime 1324件・SeasonPoints 10件・PlayerRequestInterview 5件成功。ゲームでの見え方は未確認（名前が2行になったときの位置、チャットの名前、モデレーターや MVP と重なった時、v2.4.1 のホストの部屋に入った時は付かないこと）。オフにする設定はまだ無い。
+- 試験版（コマンド・HELP の修正と二つ名を全部入り、診断ログも入り）：PC 用 `a04eef9a…`（`../command-relay-diag-20261220/TownOfHost-Shell_pc_fix3.dll`）、Android 用 DLL `9baeadc0…`（ランチャーの材料に入れただけ、未署名）。2026-12-21 16:31 に PC の Steam 版 `BepInEx/plugins/TownOfHost-Shell.dll` を `a04eef9a…` に置き換えた（前は診断版 `a057486c…`、Among Us は閉じていた）。スマホ用はユーザーが署名済み（証明書 `168418e8…`、中の DLL `9baeadc0…`、`../command-relay-diag-20261220/TOH-Shell-Launcher_fix3.apk`）。2026-12-21 16:33 にスマホへ adb で入れた（PC とスマホが同じ試験版になった）。ゲームでの確認はまだ。正式版に戻すときの DLL は `../release-v241-20261220/dist/TownOfHost-Shell.dll`（`990fa4ba…`）。
+
+### 修正（未確認）：死んだ状態で HELP を開くと時々勝手に閉じる（2026-12-20 22時台、未コミット）
+
+- ユーザー報告：「死んだ状態で、HELPボタン押したら時々かってにHELPボタンが閉じられる」。
+- 原因：`Patches/RoleGuideButtonPatch.cs` の `AutoCloseOnChatPatch` が `ChatController.SetVisible(true)` のたびに HELP（ガイド）を閉じていた。`SetVisible(true)` はチャットボタンを出すだけでチャットの画面は開かない。死んだ後は `GameplayHudVisibilityPatch.Apply`（毎フレーム `UpdateTopRightButtonLayout` から呼ばれ、幽霊のチャットボタンが消えていると出し直す）や `Modules/ChatBubbleShower.cs`（試合中の通知）が `SetVisible(true)` を呼ぶので、そのたびに閉じていた。
+- 修正：`AutoCloseOnChatPatch` はチャットの画面が実際に開いている（`IsOpenOrOpening`）時だけ閉じる。あとから開いた場合は `RoleGuideUpdatePatch`（`HudManager.Update`）が毎フレーム見て閉じる（ミニゲームを開いた時と同じ扱い）。
+- テスト：GameplayHudUi 223件・SeasideMenu 685件成功、PC 用ビルドエラー0。ゲームでの確認はまだ（死んだ状態で HELP を開いたまま、通知が来ても閉じないこと。チャットを開いたら閉じること）。
+- この修正と下のコマンドの修正を両方入れた試験版：PC 用 `51747095…`、Android 用 DLL `75b08722…`（どちらも診断ログ入り、`../command-relay-diag-20261220/`）。PC には配置していない（ユーザー：配信・試合中のため配置しないで）。
+
+### 原因判明・修正中：MOD を入れた参加者（ホスト以外）のコマンドが効かない（2026-12-20 21:50 JST、未コミット）
+
+- 原因：`Modules/RPC.cs` の `StartRpcImmediatelyPatch.Postfix` が、カスタム RPC に MOD の識別名（`Main.ForkId`＝`TOh-s`）を自動で書き足す。受け取る側（`RPCHandlerPatch.Postfix`）は `RequestCommandProcessing` では識別名を読まないのに、送る側の除外に `RequestCommandProcessing` が入っていなかった。そのためホストは識別名をコマンドの本文として読み（`/cmd` で始まらない）、何も言わずに捨てていた。PC・スマホを問わず、ホスト以外の MOD 参加者の `/cmd` 付き・無しのコマンドが全部効かなかった（`RequestCommandProcessing` を足した v2.1.0 のころから）。
+- 確認：診断ログ入りの試験版を PC（ホスト）とスマホ（参加者）に入れて再現。スマホは `COMMAND_RELAY_SEND cmd=h`、ホストは `COMMAND_RELAY_RECEIVED mod=True known=[0,2]` のあと `COMMAND_RELAY_TEXT cmd=TOh-s cmdPrefix=False`（21:48〜49）。
+- 修正：送る側の除外に `CustomRPC.RequestCommandProcessing` を足した（1行）。診断ログ（`[CommandRelay]`、コマンドの名前だけで本文は残さない）は確認のため残したまま。PC 用 `6119d0ba…`、Android 用 DLL `b59146bb…` をビルド（エラー0）。置き場所はリポジトリの外の `../command-relay-diag-20261220/`。
+- 今の配置：PC の Among Us は診断版 `a057486c…`（修正前）、スマホも診断版（修正前、DLL `83f4a96a…`）。確認が済んだら、診断ログを外すかを決め、PC・スマホを正式版に戻すか、修正を入れた版を作ること。
+
+#### 当初の調査メモ
+
+- ユーザー報告：「MOD入れてる状態で入ったらコマンドが使えない」（スマホで PC の v2.4.1 の部屋に参加。`/cmd` 付きも無しもダメ、画面では何も起きない）。「結構昔にほかの人がPCで自分もその人の部屋入ったときコマンド使えなかった気がする」→ Android だけでなく、以前からの PC の MOD 参加者にもある不具合の可能性。v2.4.1 の変更はコマンドに触れていない。
+- わかったこと：スマホ側は 21:18:47 に `[ChatCommand]Command Canceled`（`Patches/ChatCommandPatch.cs` の非ホストの経路。`/cmd` 付きは switch の default で `RequestCommandProcessingFromHost` によりホストだけに専用 RPC `RequestCommandProcessing`(239) を送り、手元では止める）。PC（ホスト）の LogOutput.log には受け取り・断りの記録なし（ホストはふだんこの RPC の受け取りをログに出さない）。
+- ホスト側の受け取り（`Modules/RPC.cs` の `case CustomRPC.RequestCommandProcessing`）は `__instance.IsModClient()`（`Main.playerVersion` に入っているか）が false だと何も言わずに捨てる。`/cmd` で始まらない場合も捨てる。その先の `ChatCommands.OnReceiveChat(..., Isclient: true)` も `(Isclient && !player.IsModClient())` で捨てる。静的には不審点は未発見。怪しいのは「ホストの `playerVersion` に参加者が入っていない」か「RPC がホストに届いていない」。
+- 次にすること（ユーザーの配信後）：送信側（何のコマンドを送ったか、文は残さない）と受信側（受け取った・どの条件で捨てたか）に診断ログを足した試験版を PC とスマホに入れて再現する。可能なら PC 2台起動のローカル部屋でも再現。
+
+### v2.4.1 を GitHub Releases の最新版として公開（2026-12-20 21:1x JST）
+
+- ユーザー指示：「v2.4.1公開したい」「公開して」（PC での事前の試しはせずに公開）。
+- Release：https://github.com/sijimi2222/TownOfHost-Shell/releases/tag/v2.4.1（latest）。GitHub の main ＝ タグ `v2.4.1`（注釈付き）＝ `30729a1`（main へ通常 push、`a9e61b1..30729a1`）。開発ブランチ `codex/mad-alternate` も `30729a1` まで通常 push。
+  - 載せたもの：`TownOfHost-Shell.dll`（SHA-256 `990fa4ba…`）、`TownOfHost-Shell_steam_v2.4.1.zip`（`ce9ef578…`）、`TownOfHost-Shell_epic_v2.4.1.zip`（`1f7e8d4a…`）、`TOH-Shell-Android-Launcher_v0.2.0.apk`（`e6d5e791…`、中の DLL `c6736736…` は `30729a1` の main から作ったもの、証明書 `168418e8…`、versionCode 2）。公開文は `docs/releases/v2.4.1.md` と同じ。
+  - コミット `30729a1`：版を 2.4.1 に（README・csproj・main.cs・Version222 テスト・tools の Audit-BuildBoundary / build_tester_kit / test_beta_tools）、公開文。`tools/bug-report-relay/worker.mjs` の User-Agent の版は前回同様そのまま。
+  - 道具と記録はリポジトリの外の `../release-v241-20261220/`（v2.4.0 のものを 2.4.1 用に直したもの：`VerifyRelease.ps1`、`package.py`、`publish.py`、`Build-LauncherApk.ps1`、`run-tests.sh`、`publication-result.json`、`package-verification.json`）。リリース用の作業場所 `C:/Users/Owner/tohs-rel241`（Git 対象外の `Resources/BugReportPublicKey.txt` を複製してビルド）は公開後に削除した。
+- テスト：`30729a1` で25種類すべて成功（Version222 43件）。PC 用 DLL は `VerifyRelease.ps1` 合格（未コミット変更なし・main・個人のパスなし・受付キー入り）。
+- ランチャー：版 0.2.0（`30e92c0`）と更新の案内（`1d94119`）を https://github.com/sijimi2222/TOH-Shell-Android-Launcher の main へ通常 push（`94e752a..30e92c0`）。
+- スマホ：公開した APK を adb で上書きインストール済み。
+- 未検証：PC での v2.4.1（帽子の表示を含む）、PC とスマホで同じ部屋、更新の案内が実際に出るか（次の版で確認）。PC の Among Us（Steam）の `BepInEx/plugins/TownOfHost-Shell.dll` は公開後に v2.4.1 の DLL（`990fa4ba…`、製品版 2.4.1）へ置き換えた（ユーザー指示「PCも更新して」、Among Us が閉じていることを確認、ハッシュ一致）。前の開発版 `22d7882c…` は `../../toh-shell-android/artifacts/pc-plugins-backup-20261220/TownOfHost-Shell_dev_22d7882c.dll` へ退避。起動しての確認はまだ。
+- この記録は未コミット。
+
 ### スマホ版メニューの黒帯・更新の案内・スキン「アリス」（2026-12-20 20:40 JST、未コミット）
 
 - ユーザー指示：「スマホ版旧UIが残ってる」（スクショ）、「アプリに更新ボタン出るようにできない？」「一気に一回だけ著名が良い」「できたら、アプリに置くようにしてほしい」「アプデがあるときだけ表示させて、新しいバージョンがありますみたいな感じに」、「このすきんもつかえるようにしてほしい」（名前はアリス、クレジットは花鳥風月）。

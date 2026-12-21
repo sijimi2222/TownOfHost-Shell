@@ -27,7 +27,7 @@ public static class MvpLobbyMark
     private static string Plain(string name)
     {
         if (string.IsNullOrEmpty(name)) return "";
-        name = SeasonPoints.StripMarks(name.Replace(MarkText, "")).RemoveHtmlTags();
+        name = SeasonPoints.StripMarks(LobbyTitles.Strip(name).Replace(MarkText, "")).RemoveHtmlTags();
         const string moderator = "モデレーター - ";
         if (name.StartsWith(moderator, StringComparison.Ordinal)) name = name.Substring(moderator.Length);
         return name.Replace("♛", "").Trim();

@@ -1264,6 +1264,12 @@ namespace TownOfHost
 
             var name = Main.nickName == string.Empty ? DataManager.player.Customization.Name : Main.nickName;
 
+            // 二つ名(開発者など)をチャットの名前にも付ける。付けないと、ホストの書き込みの時だけ二つ名が消えた (2026-12-21)
+            name = Modules.LobbyTitles.PrefixForLocalHost() + name;
+            // 吹き出しは名前を1行と見て本文を置くので、名前の行が増えた分だけ本文の前に改行を足す
+            // (RpcSendChatPatch と同じやり方。足さないと本文が名前に重なった 2026-12-21)
+            var extraLines = name.Count(c => c == '\n');
+            if (extraLines > 0) text = new string('\n', extraLines) + text;
             Main.MessagesToSend.Add((text, byte.MaxValue, name));
 
         }
@@ -1473,6 +1479,8 @@ namespace TownOfHost
 
                 {
 
+                    // 二つ名(開発者・MOD導入済み)を名前の上の行に
+                    name = Modules.LobbyTitles.PrefixForLocalHost() + name;
                     // 前回MVPの印(ホスト自身がMVPの時)
                     name += Modules.MvpLobbyMark.SuffixForLocalHost();
                     // シーズンの順位の印(ホスト自身が上位3位の時)

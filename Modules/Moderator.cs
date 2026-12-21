@@ -737,7 +737,14 @@ public static class Moderator
         return target != null;
     }
 
+    /// <summary>モデレーターがチャットを送るために名前を一時的に変えている間か (LobbyTitles が触らないようにする)</summary>
+    public static bool IsSendingChatName(byte playerId) => ChatSendingOriginalNames.ContainsKey(playerId);
+
+    // 名前の先頭の二つ名の行 (LobbyTitles) は見ずに判定する
     private static bool HasModeratorPrefix(string name)
+        => HasModeratorPrefixCore(LobbyTitles.Strip(name));
+
+    private static bool HasModeratorPrefixCore(string name)
         => !string.IsNullOrWhiteSpace(name)
             && (name.StartsWith(ModeratorNamePrefix, StringComparison.Ordinal)
                 || name.StartsWith(ChatSendingModeratorNamePrefix, StringComparison.Ordinal)
@@ -750,7 +757,8 @@ public static class Moderator
     {
         if (string.IsNullOrWhiteSpace(name)) return string.Empty;
 
-        var result = name;
+        // 名前の先頭の二つ名の行 (LobbyTitles) も外す
+        var result = LobbyTitles.Strip(name);
         if (result.StartsWith(ModeratorNamePrefix, StringComparison.Ordinal))
             return result.Substring(ModeratorNamePrefix.Length);
         if (result.StartsWith(ChatSendingModeratorNamePrefix, StringComparison.Ordinal))
@@ -791,9 +799,11 @@ public static class Moderator
             var hasPrefix = HasModeratorPrefix(currentName);
             var baseName = RemoveModeratorPrefix(currentName);
 
+            // 二つ名の行 (LobbyTitles) はモデレーター表示の前に残す
+            var titleLine = LobbyTitles.LeadingLine(currentName);
             var targetName = IsModerator(pc)
-                ? $"{ModeratorNamePrefix}{baseName}"
-                : (hasPrefix ? baseName : currentName);
+                ? $"{titleLine}{ModeratorNamePrefix}{baseName}"
+                : (hasPrefix ? titleLine + baseName : currentName);
 
             if (string.Equals(currentName, targetName, StringComparison.Ordinal))
             {
@@ -817,6 +827,7 @@ public static class Moderator
         if (!AmongUsClient.Instance.AmHost) return;
 
         // 前回MVPの印(名前の後ろの♛)も、ここで先に外す
+        LobbyTitles.StripForGame();
         MvpLobbyMark.StripForGame();
         SeasonPoints.StripForGame();
 
