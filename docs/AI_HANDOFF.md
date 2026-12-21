@@ -4,6 +4,16 @@
 
 ## 最初に確認すること
 
+### v2.4.3 を公開（2026-12-22 07:57 JST）
+
+- ユーザー指示：「じゃあ最新バージョン公開しようか」。中身はリスポーナー、スマホのチャットで記号を打てるようにする修正、二つ名の ON/OFF 設定と2人目の絵師。
+- コミット：`1e7ca4e`（リスポーナー、Codex の作業）、`3267fa4`（スマホのチャットの修正と引き継ぎ）、`274d7e3`「Release: TOH-Shell v2.4.3」（README・csproj・main.cs・Version222 テスト・tools の版、公開文 `docs/releases/v2.4.3.md`）。GitHub の main と `codex/mad-alternate` を `274d7e3` まで通常 push（main は `876598a..274d7e3` の早送り）し、GitHub の main とローカルの main が同じことを確認。
+- ビルド：ローカルの main を `274d7e3` に早送りし、worktree `C:/Users/Owner/tohs-rel243` で Release ビルド（エラー0）。`VerifyRelease.ps1` 合格（版 2.4.3 / 2.4.3.0、未コミット変更なし、個人のパスの混入0、バグ報告の鍵入り）。PC 用 DLL `81907d82…`。テスト25種類すべて成功（Guesser.RoleNames 38件、Version222 45件、Nova.Runtime 1324件など）。
+- ランチャー：版を 0.2.2（versionCode 4）に上げて、ランチャーの repo の main に `0d58b14` を push。ユーザーが `Build-LauncherApk.ps1 -Sign` で署名。APK `ff9fa64a…`（証明書 `168418e8…`、versionCode 4、中の DLL `9f168257…` は v2.4.3 の Android 用ビルドと一致、版 2.4.3）。
+- 公開：注釈付きタグ `v2.4.3` を `274d7e3` に付けて push し、`publish.py` で GitHub Release「TownOfHost-Shell v2.4.3」を公開（latest）。添付は DLL、steam/epic の v2.4.3 の zip、`TOH-Shell-Android-Launcher_v0.2.2.apk`。道具と記録は `../release-v243-20261222/`（`dist/`、`package-verification.json`、`publication-result.json`）。公開後に worktree とバグ報告の鍵の複製を消した。
+- 入れ替え（ユーザー指示「入れ替えて」）：2026-12-22 07:58 に PC の Steam 版 `BepInEx/plugins/TownOfHost-Shell.dll` をリスポーナー版 `4b578f82…` から正式版 `81907d82…` に置き換えた（Among Us は閉じていた）。スマホは最初 USB 未接続だったが、ユーザーがつないだあと 08:01 に `../release-v243-20261222/dist/TOH-Shell-Android-Launcher_v0.2.2.apk`（`ff9fa64a…`）を adb で入れた（画面はホームで、ゲーム中ではなかった）。スマホ側で versionCode 4 / 0.2.2 になったことを確認。ゲーム内での動作は未確認。
+- 未確認：リスポーナーの蘇生の動き（ゲームで未確認）、二つ名とオートミュートBOTの相性、花鳥風月さんのフレンドコードが正しいか（本人の「多分」）。役職説明の伏字の件はユーザーの返事待ち。
+
 ### スマホのチャットで < や @ が消える件（2026-12-22、スマホで確認済み）
 
 - 報告（ユーザー）：MOD を入れたスマホで、チャットに `<` や `@` を打つと消える。PC は `Patches/TextBoxPatch.cs`（`TextBoxTMP.IsCharAllowed` の差し替え）で通るが、スマホではこの差し替えが効いていないと見ている（推測。スマホの BepInEx のログはアプリの中にあって adb から読めず、確かめていない）。
@@ -14,7 +24,7 @@
 - 確認：Android 用 DLL `ad34d816…` の APK `14911744…`（証明書 `168418e8…`）を `../chatchars-20261222/TOH-Shell-Launcher_chatchars2.apk` に保存して 01:59 にスマホへ入れた。logcat に `[ShellChatChars] added=2203 allow<=True allow@=True`、ユーザーが「できた」と確認。PC 用 DLL は `e4acfe8b…`（PC へは入れていない）。
 - 別件（相談中）：役職説明が伏字で見えないという声が複数。Among Us 本体のチャット検閲（受け取る側の設定）で「殺す」などが `***` になっていると見ている。本人が検閲を OFF にするか、Shell 側で言い回しを変える（見えない文字を挟んですり抜ける方法はとらない）。ユーザーの返事待ち。
 
-### リスポーナー（2026-12-22、5c65517から、PC とスマホに配置・未コミット）
+### リスポーナー（2026-12-22、5c65517から、PC とスマホに配置、`1e7ca4e` でコミットし v2.4.3 に収録）
 
 - Roles/Crewmate/Respawner.cs を追加。役職412、設定1003400。エンジニアベース。ペットで通報／蘇生、死体通報から範囲維持、成功時のみ消費。対象者予告・全員への匿名通知。初期値は空虚者（Emptiness）。移動速度と視野はそれぞれ通常の25%で5秒間。速度は共通下限あり。
 - Roles/Core/CustomRoleManager.cs、Patches/GameOptions/RoleSettingsDisplay.cs、Modules/RoleSettingsReadings.cs、Resources/string.csv で登録・表示。Modules/ExtendedPlayerControl/ExtendedRpc.cs で同じ役職への復帰時に基本役職だけ再同期。Modules/GameOptionsSender/PlayerGameOptionsSender.cs で一時補正。Patches/PlayerContorols/ReportDeadBodyPatch.cs で復活者の生存中は古い死体の通報を無効化。
