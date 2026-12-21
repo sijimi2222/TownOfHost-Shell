@@ -590,7 +590,7 @@ namespace TownOfHost.Roles
                         if (id is 2) return;
                     });
                     if (result) continue;
-                    AssignRoleList.Add(targetRole);
+                    AssignRoleList.Add(ResolveRandomSlotRole(targetRole));
                     var targetRoleType = NormalizeRandomAssignRoleType(targetRole.GetAssignRoleType());
                     if (assignCount.ContainsKey(targetRoleType))
                         assignCount[targetRoleType]--;
@@ -644,7 +644,7 @@ namespace TownOfHost.Roles
                             if (id is 2) return;//別アサインを見つけたなら一回きりあげる
                         });
                         if (result) continue;
-                        AssignRoleList.Add(targetRole);
+                        AssignRoleList.Add(ResolveRandomSlotRole(targetRole));
                         assignCount[NormalizeRandomAssignRoleType(targetRole.GetAssignRoleType())]--;
                         if (UseCrewmateSlotForMadmateInRandom && targetRole.GetAssignRoleType() == CustomRoleTypes.Madmate)
                             assignedMadmateFromCrewSlot++;
@@ -696,6 +696,11 @@ namespace TownOfHost.Roles
             }
             return candidateRoleList;
         }
+        // A slot can select the Pavlov option *after* assignment units were expanded.
+        // Only the owner spawns initially. Dogs are created by imprinting during play.
+        private static CustomRoles ResolveRandomSlotRole(CustomRoles role)
+            => role == CustomRoles.PavlovDog ? CustomRoles.PavlovOwner : role;
+
         private static RoleAssignInfo GetRoleAssignInfo(this CustomRoles role) =>
             CustomRoleManager.GetRoleInfo(role)?.AssignInfo;
         private static CustomRoleTypes GetAssignRoleType(this CustomRoles role) =>

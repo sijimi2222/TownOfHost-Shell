@@ -64,7 +64,7 @@ public sealed class Destroyer : RoleBase, IKiller
     
         public void OnCheckMurderAsKiller(MurderInfo info)
     {
-        if (isCrushing)
+        if (isCrushing || GameStates.CalledMeeting || !GameStates.IsInTask)
         {
             info.DoKill = false;
             return;
@@ -108,21 +108,6 @@ public sealed class Destroyer : RoleBase, IKiller
             var markPos = target.GetTruePosition();
             byte markColorId = (byte)target.Data.DefaultOutfit.ColorId;
             _ = new DestroyerCrushMark(markPos, markColorId);
-
-            _ = new LateTask(() =>
-            {
-                
-                Main.AllPlayerSpeed[Player.PlayerId] = destroyerOldSpeed;
-                Main.AllPlayerSpeed[target.PlayerId] = targetOldSpeed;
-
-                Player.MarkDirtySettings();
-                target.MarkDirtySettings();
-            },
-0.2f,
-"Destroyer.RestoreSpeed");
-
-            // 押し潰し成功
-            Player.RpcMurderPlayerV2(target);
 
             // 全員にキルフラッシュ
             if (OptShowKillFlash.GetBool())
@@ -216,13 +201,6 @@ OptCrushTime.GetFloat(),
         crushPosition = target.GetTruePosition();
 
         
-        SendCrushRpc(true, target.PlayerId);
-
-        // The crush tint is display-only; never overwrite other roles' colors.
-
-        UtilsOption.MarkEveryoneDirtySettings();
-        UtilsNotifyRoles.NotifyRoles();
-
         if (Main.AllPlayerSpeed.TryGetValue(Player.PlayerId, out var mySpeed))
             destroyerOldSpeed = mySpeed;
         else
@@ -238,6 +216,9 @@ OptCrushTime.GetFloat(),
 
         Player.MarkDirtySettings();
         target.MarkDirtySettings();
+        SendCrushRpc(true, target.PlayerId);
+        UtilsOption.MarkEveryoneDirtySettings();
+        UtilsNotifyRoles.NotifyRoles();
     }
 
     private void CreateCrushMark(PlayerControl target)
@@ -305,6 +286,12 @@ OptCrushTime.GetFloat(),
             UnlockPlayers();
     }
 
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
+    {
+        // Release both players before the meeting settings and names are sent.
+        UnlockPlayers();
+    }
+
     public override void OnStartMeeting()
     {
         ClearCrushMarks();
@@ -365,7 +352,8 @@ OptCrushTime.GetFloat(),
         if (GameStates.InGame && !GameStates.IsEnded && Player != null)
         {
             SendCrushRpc(false, target != null ? target.PlayerId : byte.MaxValue);
-            UtilsNotifyRoles.NotifyRoles(NoCache: true);
+            if (GameStates.IsInTask && !GameStates.CalledMeeting)
+                UtilsNotifyRoles.NotifyRoles(NoCache: true);
         }
     }
     // This cooldown stops at its bounds; other numeric options retain their wrap behavior.

@@ -47,7 +47,6 @@ public sealed class Samurai : RoleBase, IImpostor, IUsePhantomButton
     public Samurai(PlayerControl player)
         : base(RoleInfo, player)
     {
-        CanUse = true;
     }
 
     static void SetupOptionItem()
@@ -66,7 +65,6 @@ public sealed class Samurai : RoleBase, IImpostor, IUsePhantomButton
     public bool CanUseSabotageButton() => CanSabotage;
     public bool CanUseImpostorVentButton() => CanVent;
 
-    bool CanUse;
     public override bool CanClickUseVentButton => CanVent;
     public override bool OnEnterVent(PlayerPhysics physics, int ventId) => CanVent;
     public override bool CanVentMoving(PlayerPhysics physics, int ventId) => CanVent;
@@ -81,28 +79,21 @@ public sealed class Samurai : RoleBase, IImpostor, IUsePhantomButton
 
     void IUsePhantomButton.OnClick(ref bool AdjustKillCooldown, ref bool? ResetCooldown)
     {
-        if (CanUse)
-        {
-            AdjustKillCooldown = false;
-            ResetCooldown = false;
+        AdjustKillCooldown = false;
+        ResetCooldown = false;
+        if (!AmongUsClient.Instance.AmHost || !GameStates.IsInTask || GameStates.CalledMeeting || !Player.IsAlive()) return;
 
-            if (!AmongUsClient.Instance.AmHost) return;
-            if (!Player.IsAlive()) return;
-
-            var killedCount = KillTargetsInFront();
-            if (killedCount <= 0) return;
-
-            Jizo.Checkroom(Player.GetPlainShipRoom(), Player);
-            CanUse = false;
-
-            ResetCooldown = true;
-            UtilsNotifyRoles.NotifyRoles(OnlyMeName: true, SpecifySeer: Player);
-        }
+        // Re-arm through the Phantom cooldown. A miss does not consume the ability.
+        if (KillTargetsInFront() <= 0) return;
+        ResetCooldown = true;
+        Jizo.Checkroom(Player.GetPlainShipRoom(), Player);
+        UtilsNotifyRoles.NotifyRoles(OnlyMeName: true, SpecifySeer: Player);
     }
 
     int KillTargetsInFront()
     {
-        var origin = (Vector2)Player.transform.position;
+        var position = (Vector2)Player.transform.position;
+        var origin = Player.GetTruePosition();
         var forward = Player.cosmetics.FlipX ? Vector2.left : Vector2.right;
 
         var targets =
@@ -129,7 +120,7 @@ public sealed class Samurai : RoleBase, IImpostor, IUsePhantomButton
         if (killCount > 0)
         {
             ForceResetKillCooldown();
-            RestorePositionWithoutWarp(origin);
+            RestorePositionWithoutWarp(position);
         }
 
         return killCount;
@@ -142,7 +133,7 @@ public sealed class Samurai : RoleBase, IImpostor, IUsePhantomButton
         Player.RpcSnapToForced(origin);
         _ = new LateTask(() =>
         {
-            if (!Player.IsAlive()) return;
+            if (!GameStates.IsInTask || GameStates.CalledMeeting || !Player.IsAlive()) return;
             Player.RpcSnapToForced(origin);
         }, 0.12f, "SamuraiRestorePosition", true);
     }
@@ -157,7 +148,7 @@ public sealed class Samurai : RoleBase, IImpostor, IUsePhantomButton
 
         _ = new LateTask(() =>
         {
-            if (!Player.IsAlive()) return;
+            if (!GameStates.IsInTask || GameStates.CalledMeeting || !Player.IsAlive()) return;
             Player.ResetKillCooldown();
             Player.SyncSettings();
             Player.RpcResetAbilityCooldown(Sync: true);
