@@ -11,7 +11,8 @@ namespace TownOfHost.Modules;
 /// ・開発者 (TOH-Shell の作者のアカウント) には「開発者」
 /// ・絵師 (スキンなどの絵を描いてくれた人。本人の了解をもらって登録) には「絵師」
 /// ・それ以外で TOH-Shell を入れている人には「MOD導入済み」
-/// 名前の上の行に小さく出す。名前を書き換えるので MOD なしの人にも見える。次の試合が始まる時に外す。
+/// 開発者・MOD導入済みは名前の上の行に小さく、絵師はモデレーター表示と同じく名前の前に「絵師 - 」と出す。
+/// 名前を書き換えるので MOD なしの人にも見える。次の試合が始まる時に外す。
 /// 名前の先頭の1行だけを使い、後ろに付く MVP の印・シーズンの印、前に付くモデレーター表示とはぶつからないようにする
 /// (モデレーター表示は Moderator 側で二つ名の行の後ろに付ける)。
 /// </summary>
@@ -32,13 +33,16 @@ public static class LobbyTitles
     };
 
     public const string DeveloperLine = "<size=60%><#ff7f50>開発者</color></size>\n";
-    public const string ArtistLine = "<size=60%><#ff8fc8>絵師</color></size>\n";
+    // 絵師は上の行に出すと名前の表示とかぶったため、モデレーター表示と同じ「絵師 - 名前」の形にする (2026-12-23、ユーザー指示)
+    public const string ArtistLine = "<#ff8fc8>絵師</color> - ";
+    const string OldArtistLine = "<size=60%><#ff8fc8>絵師</color></size>\n";
     public const string ModUserLine = "<size=60%><#a1b0ff>MOD導入済み</color></size>\n";
-    static readonly string[] TitleLines = { DeveloperLine, ArtistLine, ModUserLine };
+    // 名前の上に1行足すもの (DecorateLocal で名前の行の高さを戻す対象)。絵師は同じ行なので入れない
+    static readonly string[] TitleLines = { DeveloperLine, ModUserLine, OldArtistLine };
     static readonly string[] KnownLines =
     {
-        DeveloperLine, ArtistLine, ModUserLine,
-        "開発者\n", "絵師\n", "MOD導入済み\n", "開発者\r\n", "絵師\r\n", "MOD導入済み\r\n",
+        DeveloperLine, ArtistLine, ModUserLine, OldArtistLine,
+        "開発者\n", "絵師\n", "MOD導入済み\n", "開発者\r\n", "絵師\r\n", "MOD導入済み\r\n", "絵師 - ",
     };
 
     /// <summary>設定「ロビーで名前の上に二つ名を付ける」(最初は ON)。OFF にするとロビーにいる間でもすぐ外す</summary>

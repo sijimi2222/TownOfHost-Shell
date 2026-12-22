@@ -4,6 +4,23 @@
 
 ## 最初に確認すること
 
+### 絵師の二つ名をモデレーターと同じ形に（2026-12-23、未コミット・未配置・ゲーム未確認）
+
+- 報告（ユーザー）：「絵師さんの二つ名がかぶってる、管理者とかと同じ表記にして」。名前の上の行に出す形が名前の表示とかぶっていた（どの画面で、何とかぶったかは聞いていない）。
+- 修正：`Modules/LobbyTitles.cs` の `ArtistLine` を、名前の上の行（`<size=60%>…</size>\n`）から、モデレーター表示と同じ名前の前に付ける形 `<#ff8fc8>絵師</color> - ` に変えた。前の形は `OldArtistLine` として `KnownLines` に残し、前の版で付いた名前も外せるようにした。絵師は上の行を足さないので、名前の高さを戻す `TitleLines` からは外した。開発者・MOD導入済みは上の行のまま。モデレーターでもある絵師は「絵師 - モデレーター - 名前」になる。
+- 確認：Release ビルド（`-p:CopyToAmongUs=false`、出力 `../artist-title-20261223/`）エラー0。このビルドには作業コピーにある Codex の未コミットのバグ修正も入っている（ユーザーいわく「未コミットは Codex がなおしたバグ」。触っていない）。テストは回していない。PC・スマホには入れていない。
+
+### Discord報告6件（2026-12-22、codex/mad-alternate、5d23023から、未配置）
+
+- 指定スレッドのみ既存Botで読み取り。Discordへの送信なし。既存の未追跡フォルダは変更なし。
+- 1584928870702911518 バケネコ。Roles/Neutral/BakeCat.cs と Patches/IntroPatch.cs。親の配役率に依存せず自覚設定そのものを参照し、変化前の本人のイントロでクルー名と説明を明示。報告がタイトルのみのため、どの画面で見えたかは不明。
+- 1584924314241605682 ダークシェリフ。Roles/Neutral/DarkSheriff.cs、Roles/Crewmate/Sheriff.cs、Roles/Core/PetModeSwitch.cs、Modules/StandardIntro.cs、Patches/IntroPatch.cs、Modules/Utils/UtilsRoletext.cs。シェリフと開始設定を共用。クルー集合、タスクあり（クルー勝利には不算入）、モード表示と遅延役職復元をそろえた。実機で戦闘モードのキルと会議後の復帰を確認する。
+- 1584859350101397547 パブロフ。Patches/GameEndPredicate/NormalGameEndPredicate.cs。通常の生存人数判定で両種の犬が不在ならオーナーを非キラー側に数える。刷り込み自体は維持。
+- 1584861853954347008 インフルエンサー。Roles/Core/SimpleRoleInfo.cs、Helpers/CustomRolesHelper.cs、Modules/RoleInfoShower.cs、Patches/GameOptions/ShowFilter.cs。設定・一覧・絞り込みは幽霊タブ。配役は従来どおり。
+- 1584861537548369950 初手暗転。添付診断ログで開始7.614、8.823、17.642秒に PlayerGameOptionsSender.cs:431 の役職インスタンス未取得。ここはログのみで因果は未確定。Modules/StandardIntro.cs、Modules/RPC.cs でイントロ起動と前後の本人向け役職通知をReliable化、無効プレイヤー参照での中断を予防。再発時はホスト・該当参加者の同一試合の開始ログとMOD有無を照合する。
+- 1584859020034834503 リスポーナー。Roles/Crewmate/Respawner.cs、Patches/MeetingHudPatch.cs、Modules/Utils/UtilsRoletext.cs、Patches/HauntMenuMinigamePatch.cs。回数のある生存リスポーナーがいる時、死亡から会議開始まで通常霊の全役職・属性表示と憑依画面の役職表示を制限。GM・幽霊役職は従来設定。
+- tests/Hamo440.Regression.Tests/Program.cs にシェリフ無配役時のモード試験を追加。Stubs.cs の既存NiceHacker用引数と視界メソッドを現行APIに合わせた。Hamo440.Regression 177アサーション、RoleDisplay 51件、TaskPipeline.Audit 9件、ReportedRoles.Runtime 19件成功。一時スタブで本体から抽出した4項目の分岐15件成功。Windows Debug ビルド（CopyToAmongUs=false）エラー0、警告12。実機・Android未確認。コミット・push・DLL配置なし。
+
 ### v2.4.3 を公開（2026-12-22 07:57 JST）
 
 - ユーザー指示：「じゃあ最新バージョン公開しようか」。中身はリスポーナー、スマホのチャットで記号を打てるようにする修正、二つ名の ON/OFF 設定と2人目の絵師。
