@@ -64,6 +64,7 @@ help rolesコマンドの日本語化<br>
 ## UchuAddon / Nova
 
 TOH-hamo mainのNova実装を元にTOH-Shellへ適合しています。上流の出典表記は`From.UchuAddon`です。
+ハイパーソー（HyperSaw）もUchuAddonのハイパーソーを参考にShellで新しく書いたもので、出典表記は`From.UchuAddon`です（2026-12-23にNebula on the Shipから訂正）。
 提供されたmain ZIPのGNU GPL v3（LICENSE）を保持しています。個人名・既存クレジットは変更していません。
 
 ## TOH-hamo 4.40.04α からの選択移植

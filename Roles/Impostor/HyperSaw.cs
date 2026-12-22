@@ -11,7 +11,7 @@ using TownOfHost.Roles.Core.Interfaces;
 
 namespace TownOfHost.Roles.Impostor;
 
-// ハイパーソー(Nebula on the Ship のハイパーソーを参考。コードはShellで新しく書いた):
+// ハイパーソー(UchuAddon (UcA) のハイパーソーを参考。コードはShellで新しく書いた。出典は 2026-12-23 に NoS から UcA に訂正):
 // ・ペットボタンでチェーンソーを取り出す。取り出している間は、歩いた向きへ長い刃が伸びる(剣士・欲張りサンタと同じく5度刻み)
 // ・刃に触れた人(仲間のインポスター以外)はその場で死ぬ。一度に何人でもキルできる
 // ・取り出している間にファントムボタンを押すと、剣士と同じように向いている方へ140度振り下ろす(刃に入った人をまとめて切る)
@@ -33,7 +33,7 @@ public sealed class HyperSaw : RoleBase, IImpostor, IUsePhantomButton
             "hsw",
             "#ff7a1a",
             OptionSort: (0, -23),
-            from: From.NebulaontheShip,
+            from: From.UchuAddon,
             isNewRole: true
         );
 
