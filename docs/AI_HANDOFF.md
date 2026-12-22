@@ -4,11 +4,16 @@
 
 ## 最初に確認すること
 
-### v2.4.4 の公開作業（2026-12-23、途中：APK の署名待ち）
+### v2.4.4 を公開（2026-12-23 00:50 JST）
 
 - ユーザー指示：「公開したい」。中身は Codex の6件の修正（`03309e7`）、絵師の二つ名の表記（`00c804e`）、版 2.4.4（`68bf57c`）、ハイパーソーの出典を `From.NebulaontheShip` から `From.UchuAddon` に訂正（`2c2169a`。花鳥風月さんの「多分NoSじゃなくてUcA」、UcA = UchuAddon はユーザー確認。README・Credits.md のクレジットも直した）。
 - GitHub の main に akebono-1382 さんの `6347150`「侍を何度も使えないよう修正」（`Roles/Impostor/Samurai.cs` のみ。成功すると二度と使えないのが仕様、という mia2302 さんの注記付き。v2.4.2 で入れた「外れたら使い直せる」の形を置き換える）が先に入っていて、main の push が拒否された。ユーザー指示「取り込んで」で、`codex/mad-alternate` に `--no-ff` で取り込んだ（`a087bcd`、衝突なし）。侍の行を公開文と README に足した。
 - ランチャーは 0.2.3（versionCode 5）に上げて、ランチャーの repo の main に `63ce740` を push 済み。リリース用の場所は `../release-v244-20261223/`、worktree `C:/Users/Owner/tohs-rel244`（Git 対象外の `Resources/BugReportPublicKey.txt` を複製、中身は見ていない。公開後に消す）。
+- ビルドと確認：worktree `C:/Users/Owner/tohs-rel244` を `f76c155`（公開文の侍の行と引き継ぎの記録）まで早送りして Release ビルド（エラー0）。`VerifyRelease.ps1` 合格（版 2.4.4 / 2.4.4.0、未コミット変更なし、個人のパスの混入0、バグ報告の鍵入り）。PC 用 DLL `a71e7783…`。テスト25種類すべて成功、追加で Hamo440.Regression 177件成功。GitHub の main と `codex/mad-alternate` を `f76c155` まで通常 push（main は `6347150..f76c155` の早送り）し、GitHub とローカルの main が同じことを確認。
+- APK：ユーザーが `Build-LauncherApk.ps1 -Sign` で署名。`TOH-Shell-Android-Launcher_v0.2.3.apk` `b14409c7…`（証明書 `168418e8…`、versionCode 5、中の DLL `db0459ef…` は v2.4.4 の Android 用ビルドと一致、版 2.4.4）。
+- 公開：注釈付きタグ `v2.4.4` を `f76c155` に付けて push し、`publish.py` で GitHub Release「TownOfHost-Shell v2.4.4」を公開（latest）。添付は DLL、steam/epic の v2.4.4 の zip、`TOH-Shell-Android-Launcher_v0.2.3.apk`。記録は `../release-v244-20261223/`（`dist/`、`package-verification.json`、`publication-result.json`）。公開後に worktree とバグ報告の鍵の複製を消した。
+- 入れ替え（ユーザー指示「入れ替えて」）：00:51 に PC の Steam 版 `BepInEx/plugins/TownOfHost-Shell.dll` を v2.4.3 `81907d82…` から v2.4.4 `a71e7783…` に置き換えた（Among Us は閉じていた）。同じ 00:51 にスマホへ `TOH-Shell-Android-Launcher_v0.2.3.apk` を adb で入れた（ランチャーは動いておらず、前は別のアプリ）。スマホ側で versionCode 5 / 0.2.3 を確認。
+- 未確認：Codex の6件、侍の修正、絵師の新しい表記、ハイパーソーの出典表示はゲームで未確認。
 
 ### 絵師の二つ名をモデレーターと同じ形に（2026-12-23、未コミット・未配置・ゲーム未確認）
 
