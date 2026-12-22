@@ -24,10 +24,10 @@ TOH-Shellで起きたバグは本家や他MODには報告しないでまずはTO
 
 
 
-**現在のバージョン v2.4.3**<br>
-製品バージョン: `2.4.3`<br>
-[v2.4.3 リリースノート](docs/releases/v2.4.3.md) / [配布ページ](https://github.com/sijimi2222/TownOfHost-Shell/releases/tag/v2.4.3)<br>
-新役職「リスポーナー」、スマホのチャットで記号を打てるようにする修正、二つ名の ON/OFF 設定を含みます。<br>
+**現在のバージョン v2.4.4**<br>
+製品バージョン: `2.4.4`<br>
+[v2.4.4 リリースノート](docs/releases/v2.4.4.md) / [配布ページ](https://github.com/sijimi2222/TownOfHost-Shell/releases/tag/v2.4.4)<br>
+Discord で報告されたバケネコ・ダークシェリフ・パブロフ・インフルエンサー・初手の暗転・リスポーナーの不具合の修正と、絵師の二つ名の表示の変更を含みます。<br>
 過去の変更記録は既存のリリースノートを参照してください。<br>
 マッチメイキング機能は現在メンテナンス中です。<re><br>
 過去バージョンは[こちら](https://github.com/sijimi2222/TownOfHost-Shell/releases)<re>
