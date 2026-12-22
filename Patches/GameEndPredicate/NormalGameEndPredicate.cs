@@ -551,25 +551,15 @@ namespace TownOfHost
             int LessThanAlive = 0;
             int SnowballerAlive = 0;
 
-            int PavlovOwnerAlive = 0;
-
-            int PavlovOwnerRemaining = 0;
-
-
-
+            var hasDog = PavlovDog.HasAliveDog();
             foreach (var pc in PlayerCatch.AllAlivePlayerControls)
-
             {
-                if (pc.Is(CustomRoles.PavlovOwner))
-
+                // 犬が全滅したら、刷り込みの残数にかかわらずオーナーは非キラーの生存人数に含める。
+                if (!hasDog && pc.Is(CustomRoles.PavlovOwner) && pc.GetCountTypes() == CountTypes.Pavlov)
                 {
-
-                    PavlovOwnerAlive++;
-
-                    if (pc.GetRoleClass() is PavlovOwner owner && owner.HasRemainingImprintCount())
-
-                        PavlovOwnerRemaining++;
-
+                    Crew++;
+                    FoxAndCrew++;
+                    continue;
                 }
 
                 if (pc.GetCustomRole() is CustomRoles.MadBetrayer)
@@ -636,16 +626,6 @@ namespace TownOfHost
                 }
 
             }
-
-
-
-            // SNRと同様に、犬がいない間は刷り込み回数が残っているオーナーだけが
-
-            // ゲーム続行を阻止する。回数を使い切ったオーナーはキラー陣営数に含めない。
-
-            if (!PavlovDog.HasAliveDog())
-
-                Pavlov -= PavlovOwnerAlive - PavlovOwnerRemaining;
 
 
 

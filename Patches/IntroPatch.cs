@@ -76,7 +76,11 @@ namespace TownOfHost
 
                 if (PlayerControl.LocalPlayer.GetMisidentify(out var missrole)) role = missrole;
 
-                // コピペ貼り付け
+                if (PlayerControl.LocalPlayer.Is(CustomRoles.BakeCat) && role == CustomRoles.Crewmate)
+                {
+                    __instance.RoleText.text = UtilsRoleText.GetRoleName(role);
+                    __instance.RoleBlurbText.text = PlayerControl.LocalPlayer.GetRoleDesc();
+                }
 
 
 
@@ -723,7 +727,7 @@ namespace TownOfHost
 
         {
 
-            if (PlayerControl.LocalPlayer.GetCustomRole() is CustomRoles.Sheriff or CustomRoles.WolfBoy or CustomRoles.BakeCat or CustomRoles.NiceLogger
+            if (PlayerControl.LocalPlayer.GetCustomRole() is CustomRoles.Sheriff or CustomRoles.DarkSheriff or CustomRoles.WolfBoy or CustomRoles.BakeCat or CustomRoles.NiceLogger
 
             || PlayerControl.LocalPlayer.Is(CustomRoles.Amnesiac) || (PlayerControl.LocalPlayer.GetCustomRole().GetRoleInfo()?.IsDesyncImpostor == true) && PlayerControl.LocalPlayer.Is(CustomRoles.Amnesia))
 

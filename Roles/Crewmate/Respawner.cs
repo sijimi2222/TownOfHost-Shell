@@ -161,6 +161,7 @@ public sealed class Respawner : RoleBase
         ClearAttempt();
         remaining--;
         if (remaining == 0) reviveMode = false;
+        deadAtMeeting.Remove(id);
         revivedIds.Add(id);
         revived.Revive();
         revived.Data.IsDead = false;
@@ -207,6 +208,7 @@ public sealed class Respawner : RoleBase
         pending = reader.ReadByte();
         var id = reader.ReadByte();
         if (id == None) return;
+        deadAtMeeting.Remove(id);
         var corpse = FindBody(id);
         if (corpse != null) Object.Destroy(corpse.gameObject);
         var state = PlayerState.GetByPlayerId(id);
@@ -233,6 +235,25 @@ public sealed class Respawner : RoleBase
     static readonly Dictionary<byte, Penalty> penalties = new();
 
     static readonly HashSet<byte> revivedIds = new();
+    static readonly HashSet<byte> deadAtMeeting = new();
+
+    internal static void OnMeetingOpened()
+    {
+        deadAtMeeting.Clear();
+        foreach (var pc in PlayerCatch.AllPlayerControls)
+            if (pc != null && pc.Data != null && pc.Data.IsDead) deadAtMeeting.Add(pc.PlayerId);
+    }
+
+    // A meeting removes the corpses. Earlier ghosts can then use the normal visibility options.
+    internal static bool HideGhostRoles(PlayerControl viewer)
+    {
+        if (viewer == null || viewer.IsAlive() || deadAtMeeting.Contains(viewer.PlayerId)
+            || viewer.Is(CustomRoles.GM) || viewer.IsGhostRole() || !GameStates.InGame) return false;
+        foreach (var role in CustomRoleManager.AllActiveRoles.Values)
+            if (role is Respawner rescuer && rescuer.remaining > 0 && rescuer.Player != null
+                && rescuer.Player.IsAlive()) return true;
+        return false;
+    }
     internal static bool IsOldBody(NetworkedPlayerInfo target) =>
         target != null && !target.IsDead && revivedIds.Contains(target.PlayerId);
 
@@ -241,6 +262,7 @@ public sealed class Respawner : RoleBase
     {
         penalties.Clear();
         revivedIds.Clear();
+        deadAtMeeting.Clear();
     }
 
     static void StartPenalty(PlayerControl player)

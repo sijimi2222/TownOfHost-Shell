@@ -1206,7 +1206,7 @@ class MainMenuManagerUpdatePatch
 
                 TabGroup.CrewmateRoles => buttongameobjectdata.Key.IsCrewmateTabDisplay(),
 
-                TabGroup.GhostRoles => buttongameobjectdata.Key.IsGhostRole(),
+                TabGroup.GhostRoles => buttongameobjectdata.Key.IsGhostTabDisplay(),
 
                 TabGroup.Addons => buttongameobjectdata.Key.IsAddOnTabDisplay(),
 

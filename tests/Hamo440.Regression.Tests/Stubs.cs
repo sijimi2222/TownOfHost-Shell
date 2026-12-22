@@ -7,7 +7,7 @@ namespace HarmonyLib {
 }
 namespace AmongUs.GameOptions {
  public enum RoleTypes {Crewmate,Impostor,Phantom,Engineer,Scientist,Shapeshifter}
- public interface IGameOptions{}
+ public interface IGameOptions{ void SetVision(bool impostor) { } }
 }
 namespace UnityEngine {
  public struct Color{public static Color yellow,gray; }
@@ -75,7 +75,7 @@ namespace TownOfHost.Roles.Core {
  public class RoleAssignInfo {public RoleAssignInfo(CustomRoles r,CustomRoleTypes t){}public IntegerValueRule AssignCountRule;public CustomRoles[] AssignUnitRoles;public Func<bool> IsInitiallyAssignableCallBack=()=>true;}
  public class SimpleRoleInfo {
   public CustomRoles RoleName;public int ConfigId;public Action OptionCreator;public Color RoleColor;public string RoleColorCode="#fff";public bool IsDesyncImpostor;public RoleAssignInfo AssignInfo;
-  public static SimpleRoleInfo Create(Type type,Func<PlayerControl,RoleBase> factory,CustomRoles role,Func<AmongUs.GameOptions.RoleTypes> baseRole,CustomRoleTypes team,int id,Action setup,string alias,string colorCode="",(int,int) OptionSort=default,Func<object> introSound=null,From from=default,bool isNewRole=false,TabGroup tab=default,RoleAssignInfo assignInfo=null,CombinationRoles combination=default)=>new(){RoleName=role,ConfigId=id,OptionCreator=setup,AssignInfo=assignInfo};
+  public static SimpleRoleInfo Create(Type type,Func<PlayerControl,RoleBase> factory,CustomRoles role,Func<AmongUs.GameOptions.RoleTypes> baseRole,CustomRoleTypes team,int id,Action setup,string alias,string colorCode="",(int,int) OptionSort=default,bool isDesyncImpostor=false,Func<object> introSound=null,From from=default,bool isNewRole=false,TabGroup tab=default,RoleAssignInfo assignInfo=null,CombinationRoles combination=default)=>new(){RoleName=role,ConfigId=id,OptionCreator=setup,AssignInfo=assignInfo};
  }
  public class RoleBase {
   public PlayerControl Player;public int Tasks,AllTasks=4;public bool IsTaskFinished=>Tasks>=AllTasks;

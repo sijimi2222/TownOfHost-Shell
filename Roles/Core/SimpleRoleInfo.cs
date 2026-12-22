@@ -327,7 +327,7 @@ public class SimpleRoleInfo
             colorCode,
             OptionSort,
             false,
-            TabGroup.MainSettings,
+            roleName == CustomRoles.Influencer ? TabGroup.GhostRoles : TabGroup.MainSettings,
             null,
             () => canMakeMadmate,
             assignInfo ?? new(roleName, customRoleType),

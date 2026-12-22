@@ -205,13 +205,13 @@ class StandardIntro
                     roleType = role.IsCrewmate() ? RoleTypes.Crewmate : (role.IsMadmate() ? RoleTypes.Crewmate : ((role.IsNeutral() && role is not CustomRoles.Egoist) ? RoleTypes.Impostor : roleType));
                     if (role is CustomRoles.Amnesiac) roleType = RoleTypes.Crewmate;
                 }
-                if (role is CustomRoles.BakeCat) roleType = RoleTypes.Crewmate;
+                if (role is CustomRoles.BakeCat or CustomRoles.DarkSheriff) roleType = RoleTypes.Crewmate;
                 if (pc.Is(CustomRoles.Amnesia) && Amnesia.dontcanUseability)
                 {
                     roleType = role.IsImpostor() && !pc.Is(CustomRoles.Amnesiac) ? RoleTypes.Impostor : RoleTypes.Crewmate;
                 }
 
-                pc.RpcSetRoleDesync(roleType, pc.GetClientId(), SendOption.None);
+                pc.RpcSetRoleDesync(roleType, pc.GetClientId(), SendOption.Reliable);
 
                 if (pc.Is(CustomRoles.Amnesiac)) continue;
                 if (pc.Is(CustomRoles.OneWolf)) continue;
@@ -230,14 +230,17 @@ class StandardIntro
 
             new LateTask(() =>
             {
-                PlayerControl.AllPlayerControls.ForEach((Action<PlayerControl>)(pc => PlayerNameColor.Set(pc)));
+                PlayerControl.AllPlayerControls.ForEach((Action<PlayerControl>)(pc =>
+                {
+                    if (pc != null && pc.Data != null) PlayerNameColor.Set(pc);
+                }));
                 PlayerControl.LocalPlayer.StopAllCoroutines();
                 HudManagerCoShowIntroPatch.Cancel = false;
                 DestroyableSingleton<HudManager>.Instance.StartCoroutine(DestroyableSingleton<HudManager>.Instance.CoShowIntro());
                 DestroyableSingleton<HudManager>.Instance.HideGameLoader();
                 UtilsNotifyRoles.NotifyRoles(ForceLoop: true, NoCache: true);
 
-                var sender = AmongUsClient.Instance.StartRpcImmediately(PlayerControl.LocalPlayer.NetId, (byte)CustomRPC.SyncModSystem, SendOption.None);
+                var sender = AmongUsClient.Instance.StartRpcImmediately(PlayerControl.LocalPlayer.NetId, (byte)CustomRPC.SyncModSystem, SendOption.Reliable);
                 sender.Write((int)RPC.ModSystem.ShowIntro);
                 AmongUsClient.Instance.FinishRpcImmediately(sender);
             }, 0.2f, "", true);
@@ -256,13 +259,13 @@ class StandardIntro
                         if (role is CustomRoles.Amnesiac) roleType = RoleTypes.Crewmate;
                     }
 
-                    if (role is CustomRoles.BakeCat) roleType = RoleTypes.Crewmate;
+                    if (role is CustomRoles.BakeCat or CustomRoles.DarkSheriff) roleType = RoleTypes.Crewmate;
 
                     if (pc.Is(CustomRoles.Amnesia) && Amnesia.dontcanUseability)
                     {
                         roleType = role.IsImpostor() && !pc.Is(CustomRoles.Amnesiac) ? RoleTypes.Impostor : RoleTypes.Crewmate;
                     }
-                    pc.RpcSetRoleDesync(roleType, pc.GetClientId(), SendOption.None);
+                    pc.RpcSetRoleDesync(roleType, pc.GetClientId(), SendOption.Reliable);
                 }
                 SuddenDeathMode.ColorSetAndRoleset();
                 senders2 = null;
@@ -305,6 +308,12 @@ class StandardIntro
 
                             var role = pc.GetCustomRole();
                             var roleinfo = role.GetRoleInfo();
+                            if (pc.Data == null || pc.Data.Disconnected || pc.GetClientId() < 0) continue;
+                            if (roleinfo == null)
+                            {
+                                Logger.Warn($"Intro role missing: {role}", "StandardIntro");
+                                continue;
+                            }
 
                             if (role.GetRoleInfo()?.IsCantSeeTeammates == true && role.IsImpostor() && !SuddenDeathMode.NowSuddenDeathMode)
                             {
@@ -379,7 +388,9 @@ class StandardIntro
                             }
                             if (pc == PlayerControl.LocalPlayer && (roleinfo?.IsDesyncImpostor ?? false) && !(SuddenDeathMode.SuddenSharingRoles.GetBool() && SuddenDeathMode.SuddenTeamRole.GetBool())) continue;
                             {
-                                pc.RpcSetRoleDesync(roleinfo.BaseRoleType.Invoke(), pc.GetClientId());
+                                var currentRole = pc.GetRoleClass() is Roles.Neutral.DarkSheriff sheriff
+                                    ? sheriff.CurrentBaseRole : roleinfo.BaseRoleType.Invoke();
+                                pc.RpcSetRoleDesync(currentRole, pc.GetClientId());
                             }
                         }
                 }

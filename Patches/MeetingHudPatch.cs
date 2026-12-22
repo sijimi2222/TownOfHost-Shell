@@ -331,6 +331,7 @@ public static class MeetingHudPatch
         {
 
             postDayMeetingSends.Clear();
+            TownOfHost.Roles.Crewmate.Respawner.OnMeetingOpened();
 
             Logger.Info($"------------会議開始　day:{UtilsGameLog.day}------------", "Phase");
 

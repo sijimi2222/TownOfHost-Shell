@@ -13,7 +13,7 @@ public sealed class DarkSheriff : RoleBase, IKiller
             typeof(DarkSheriff),
             player => new DarkSheriff(player),
             CustomRoles.DarkSheriff,
-            () => RoleTypes.Impostor,
+            () => Crewmate.Sheriff.RequiresTasks ? RoleTypes.Crewmate : RoleTypes.Impostor,
             CustomRoleTypes.Neutral,
             77150,
             SetupOptionItem,
@@ -24,11 +24,11 @@ public sealed class DarkSheriff : RoleBase, IKiller
             from: From.TownOfHost_hamo
         );
 
-    public DarkSheriff(PlayerControl player) : base(RoleInfo, player)
+    public DarkSheriff(PlayerControl player) : base(RoleInfo, player, () => Crewmate.Sheriff.RequiresTasks ? HasTask.ForRecompute : HasTask.False)
     {
         Awakened = false;
         CurrentKillCooldown = OptionKillCooldownBefore.GetFloat();
-        mode = new PetModeSwitch(this);
+        mode = new PetModeSwitch(this, Crewmate.Sheriff.RequiresTasks);
         petAction = () => mode.Toggle();
     }
     readonly PetModeSwitch mode;
@@ -44,15 +44,17 @@ public sealed class DarkSheriff : RoleBase, IKiller
         if (TownOfHost.Patches.PetActionManager.Handlers.TryGetValue(Player.PlayerId, out var handler) && handler == petAction)
             TownOfHost.Patches.PetActionManager.Unregister(Player.PlayerId);
     }
+    internal RoleTypes CurrentBaseRole => mode.TaskMode ? RoleTypes.Crewmate : RoleTypes.Impostor;
+    public override bool CanTask() => mode.TaskMode;
     public bool CanUseKillButton() => Player.IsAlive() && !mode.TaskMode;
     // 会議が始まったらタスクモードに戻す(シェリフと同じ)。会議の後は、役職が元に戻されることがあるのでもう一度合わせる
     public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
-        if (PetModeSwitch.Enabled && Player.IsAlive()) mode.Set(true);
+        if (Crewmate.Sheriff.RequiresTasks && Player.IsAlive()) mode.Set(true);
     }
     public override void AfterMeetingTasks()
     {
-        if (!AmongUsClient.Instance.AmHost || !PetModeSwitch.Enabled || !Player.IsAlive()) return;
+        if (!AmongUsClient.Instance.AmHost || !Crewmate.Sheriff.RequiresTasks || !Player.IsAlive()) return;
         _ = new LateTask(() => { if (Player.IsAlive()) mode.Set(mode.TaskMode); }, Main.LagTime + 0.5f, "DarkSheriff.Mode", true);
     }
     public override string GetProgressText(bool comms = false, bool gamelog = false)

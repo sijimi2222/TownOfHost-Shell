@@ -10,7 +10,14 @@ public sealed class PetModeSwitch
     private readonly RoleBase owner;
     public bool TaskMode { get; private set; }
 
-    public PetModeSwitch(RoleBase owner) { this.owner = owner; player = owner.Player; }
+    readonly bool? enabledOverride;
+    bool IsEnabled => enabledOverride ?? Enabled;
+    public PetModeSwitch(RoleBase owner, bool? enabled = null)
+    {
+        this.owner = owner;
+        player = owner.Player;
+        enabledOverride = enabled;
+    }
     public void Dispose() => PrivateRoleStateSync.Unregister(owner);
 
     public static bool Enabled => Roles.Crewmate.Sheriff.StartInTaskMode?.GetBool() == true;
@@ -18,13 +25,13 @@ public sealed class PetModeSwitch
     public void Start()
     {
         PrivateRoleStateSync.Register(owner, reader => TaskMode = reader.ReadBoolean());
-        if (!AmongUsClient.Instance.AmHost || !Enabled) { TaskMode = Enabled; return; }
+        if (!AmongUsClient.Instance.AmHost || !IsEnabled) { TaskMode = IsEnabled; return; }
         Set(true);
     }
 
     public bool Toggle()
     {
-        if (!AmongUsClient.Instance.AmHost || !Enabled || player == null || !ReferenceEquals(player.GetRoleClass(), owner) || !player.IsAlive() || !GameStates.IsInTask || GameStates.CalledMeeting) return false;
+        if (!AmongUsClient.Instance.AmHost || !IsEnabled || player == null || !ReferenceEquals(player.GetRoleClass(), owner) || !player.IsAlive() || !GameStates.IsInTask || GameStates.CalledMeeting) return false;
         Set(!TaskMode);
         return true;
     }
@@ -47,5 +54,5 @@ public sealed class PetModeSwitch
     }
 
     public string ModeText()
-        => !Enabled ? "" : Utils.ColorString(Color.yellow, " [" + Translator.GetString(TaskMode ? "PetModeSwitchTask" : "PetModeSwitchCombat") + "]");
+        => !IsEnabled ? "" : Utils.ColorString(Color.yellow, " [" + Translator.GetString(TaskMode ? "PetModeSwitchTask" : "PetModeSwitchCombat") + "]");
 }

@@ -94,6 +94,7 @@ namespace TownOfHost
             seen ??= seer;
 
             var seerrole = seer.GetCustomRole();
+            var hideGhostRoles = TownOfHost.Roles.Crewmate.Respawner.HideGhostRoles(seer);
             // 全員視認が有効な場合でも、インヘリタンスの属性マークのみを公開し、主役職名は公開しない。
             var inheritanceVisibleToAll = PlayerState.GetByPlayerId(seen.PlayerId)?.SubRoles.Contains(CustomRoles.Inheritance) == true
                                       && Inheritance.OptionVisibleToAll?.GetBool() == true;
@@ -106,7 +107,7 @@ namespace TownOfHost
 
                         || (seer.Is(CustomRoles.GM) && Options.OptionGMCanSeeRoles.GetBool())
 
-                        || (Main.VisibleTasksCount && !seer.Is(CustomRoles.AsistingAngel) && !seer.Is(CustomRoles.GM) && !seer.IsAlive() && (!seer.IsGhostRole() || Options.GhostRoleCanSeeOtherRoles.GetBool()) && (Options.GhostCanSeeOtherRoles.GetBool() || !Options.GhostOptions.GetBool()))
+                        || (Main.VisibleTasksCount && !seer.Is(CustomRoles.AsistingAngel) && !seer.Is(CustomRoles.GM) && !seer.IsAlive() && !hideGhostRoles && (!seer.IsGhostRole() || Options.GhostRoleCanSeeOtherRoles.GetBool()) && (Options.GhostCanSeeOtherRoles.GetBool() || !Options.GhostOptions.GetBool()))
 
                         || (Options.InsiderMode.GetBool() && seerrole.IsImpostor())
 
@@ -140,7 +141,7 @@ namespace TownOfHost
 
                         || (seer.Is(CustomRoles.GM) && Options.OptionGMCanSeeRoles.GetBool())
 
-                        || (Main.VisibleTasksCount && !seer.Is(CustomRoles.AsistingAngel) && !seer.Is(CustomRoles.GM) && !seer.IsAlive() && (!seer.IsGhostRole() || Options.GhostRoleCanSeeOtherRoles.GetBool()) && (Options.GhostCanSeeOtherRoles.GetBool() || !Options.GhostOptions.GetBool()))
+                        || (Main.VisibleTasksCount && !seer.Is(CustomRoles.AsistingAngel) && !seer.Is(CustomRoles.GM) && !seer.IsAlive() && !hideGhostRoles && (!seer.IsGhostRole() || Options.GhostRoleCanSeeOtherRoles.GetBool()) && (Options.GhostCanSeeOtherRoles.GetBool() || !Options.GhostOptions.GetBool()))
 
                         || (Options.InsiderMode.GetBool() && seerrole.IsImpostor());
 
@@ -795,7 +796,7 @@ namespace TownOfHost
 
             ProgressText.Append(GetTaskProgressText(playerId, comms, ShowManegementText, hide));
 
-            if (!hide && roleClass != null && !player.Is(CustomRoles.Amnesia) && (!player.GetMisidentify(out var missrole) || missrole is CustomRoles.FortuneTeller))
+            if (!hide && roleClass != null && !player.Is(CustomRoles.Amnesia) && (!player.GetMisidentify(out var missrole) || missrole is CustomRoles.FortuneTeller || role == CustomRoles.DarkSheriff))
 
             {
 

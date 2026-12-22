@@ -105,9 +105,11 @@ namespace TownOfHost
 
         public static bool IsCrewmate(this CustomRoles role) => role.GetRoleInfo()?.CustomRoleType == CustomRoleTypes.Crewmate || (role is not CustomRoles.Amanojaku and not CustomRoles.GM and not CustomRoles.Twins and not CustomRoles.Triplets and not CustomRoles.Faction && !role.IsImpostorTeam() && role > 0 && !role.IsAddOn() && !role.IsGhostRole() && !role.IsLovers() && !role.IsNeutral());
 
-        // 表示上も配役上も、クルー役職と属性を同じ分類規則で扱う。
+        // インフルエンサーはバニラの配役分類を維持し、一覧だけ幽霊扱いにする。
 
-        public static bool IsCrewmateTabDisplay(this CustomRoles role) => role.IsCrewmate();
+        public static bool IsCrewmateTabDisplay(this CustomRoles role) => role != CustomRoles.Influencer && role.IsCrewmate();
+
+        public static bool IsGhostTabDisplay(this CustomRoles role) => role == CustomRoles.Influencer || role.IsGhostRole();
 
         public static bool IsAddOnTabDisplay(this CustomRoles role) => role.IsAddOn();
 

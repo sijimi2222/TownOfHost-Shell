@@ -1594,9 +1594,10 @@ if (!((CustomRPC)callId is CustomRPC.VersionCheck or CustomRPC.RequestRetryVersi
 
                         {
 
+                            if (pc == null || pc.Data == null) return;
                             PlayerNameColor.Set(pc);
 
-                            if (pc != null) pc.Data.Disconnected = false;
+                            pc.Data.Disconnected = false;
 
                         }));
 

@@ -38,7 +38,7 @@ namespace TownOfHost.Roles.Neutral
             () => HasTask.ForRecompute
         )
         {
-            IsMisidentify = OptionMisidentify.GetBool();
+
             CanKill = false;
             Killer = null;
         }
@@ -49,7 +49,8 @@ namespace TownOfHost.Roles.Neutral
         public static OptionItem OptionHasImpostorVision;
         public static OptionItem OptionDieKiller;
         public static OptionItem OptionDieKillerTIme;
-        private static OptionItem OptionMisidentify; static bool IsMisidentify;
+        private static OptionItem OptionMisidentify;
+        private static bool IsMisidentify => OptionMisidentify?.OptionMeGetBool() ?? true;
         static OptionItem OptionShowRoleNameToKiller;
         static OptionItem OptionShowRoleNameToKillerTeam;
         static OptionItem OptionCountChenge;
@@ -328,7 +329,7 @@ namespace TownOfHost.Roles.Neutral
                 return;
             }
 
-            if (seer.IsAlive() is false && Team == TeamType.None && IsMisidentify)
+            if (seer != Player && !seer.IsAlive() && Team == TeamType.None && IsMisidentify)
             {
                 roleText += $"{UtilsRoleText.GetRoleColorAndtext(CustomRoles.BakeCat)}";
             }
