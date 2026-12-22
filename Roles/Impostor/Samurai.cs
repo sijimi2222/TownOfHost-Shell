@@ -1,6 +1,11 @@
-using System.Collections.Generic;
+/*
+    何度も使えることはバグです。
+    成功すると二度と使えないのは正しい仕様なので修正は行わないでください。
+    - mia2302
+*/
 using System.Linq;
 using AmongUs.GameOptions;
+using Hazel;
 using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Core.Interfaces;
@@ -33,11 +38,11 @@ public sealed class Samurai : RoleBase, IImpostor, IUsePhantomButton
     static OptionItem OptionCanSabotage;
     static OptionItem OptionSlashRange;
 
-    static float KillCooldown => OptionKillCooldown?.GetFloat() ?? 30f;
-    static float AbilityCooldown => OptionAbilityCooldown?.GetFloat() ?? 30f;
-    static bool CanVent => OptionCanVent?.GetBool() ?? true;
-    static bool CanSabotage => OptionCanSabotage?.GetBool() ?? true;
-    static float SlashRange => OptionSlashRange?.GetFloat() ?? 2f;
+    static float KillCooldown;
+    static float AbilityCooldown;
+    static bool CanVent;
+    static bool CanSabotage;
+    static float SlashRange;
 
     enum OptionName
     {
@@ -47,6 +52,12 @@ public sealed class Samurai : RoleBase, IImpostor, IUsePhantomButton
     public Samurai(PlayerControl player)
         : base(RoleInfo, player)
     {
+        KillCooldown = OptionKillCooldown.GetFloat();
+        AbilityCooldown = OptionAbilityCooldown.GetFloat();
+        CanVent = OptionCanVent.GetBool();
+        CanSabotage = OptionCanSabotage.GetBool();
+        SlashRange = OptionSlashRange.GetFloat();
+        Used = false;
     }
 
     static void SetupOptionItem()
@@ -74,22 +85,29 @@ public sealed class Samurai : RoleBase, IImpostor, IUsePhantomButton
         AURoleOptions.PhantomCooldown = AbilityCooldown;
     }
 
-    bool IUsePhantomButton.IsPhantomRole => true;
+    bool IUsePhantomButton.IsPhantomRole => !Used;
     bool IUsePhantomButton.IsresetAfterKill => false;
-
+    bool Used;
     void IUsePhantomButton.OnClick(ref bool AdjustKillCooldown, ref bool? ResetCooldown)
     {
         AdjustKillCooldown = false;
         ResetCooldown = false;
         if (!AmongUsClient.Instance.AmHost || !GameStates.IsInTask || GameStates.CalledMeeting || !Player.IsAlive()) return;
 
-        // Re-arm through the Phantom cooldown. A miss does not consume the ability.
         if (KillTargetsInFront() <= 0) return;
-        ResetCooldown = true;
+        Used = true;
+        SendRPC();
         Jizo.Checkroom(Player.GetPlainShipRoom(), Player);
         UtilsNotifyRoles.NotifyRoles(OnlyMeName: true, SpecifySeer: Player);
     }
-
+    void SendRPC()
+    {
+        using var sender = CreateSender();
+    }
+    public override void ReceiveRPC(MessageReader _)
+    {
+        Used = true;
+    }
     int KillTargetsInFront()
     {
         var position = (Vector2)Player.transform.position;
@@ -177,7 +195,7 @@ public sealed class Samurai : RoleBase, IImpostor, IUsePhantomButton
 
     public override string GetAbilityButtonText() => "必殺技";
 
-    public void OnCheckMurderAsKiller(MurderInfo info)
+    public void OnCheckMurderAsKiller(MurderInfo _)
     {
         Jizo.Checkroom(Player.GetPlainShipRoom(), Player);
     }
