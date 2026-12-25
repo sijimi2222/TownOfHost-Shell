@@ -24,10 +24,10 @@ TOH-Shellで起きたバグは本家や他MODには報告しないでまずはTO
 
 
 
-**現在のバージョン v2.4.4**<br>
-製品バージョン: `2.4.4`<br>
-[v2.4.4 リリースノート](docs/releases/v2.4.4.md) / [配布ページ](https://github.com/sijimi2222/TownOfHost-Shell/releases/tag/v2.4.4)<br>
-Discord で報告されたバケネコ・ダークシェリフ・パブロフ・インフルエンサー・初手の暗転・リスポーナーの不具合の修正、侍の必殺技が何度も使えた不具合の修正と、絵師の二つ名の表示の変更、ハイパーソーの出典の訂正を含みます。<br>
+**現在のバージョン v2.4.5**<br>
+製品バージョン: `2.4.5`<br>
+[v2.4.5 リリースノート](docs/releases/v2.4.5.md) / [配布ページ](https://github.com/sijimi2222/TownOfHost-Shell/releases/tag/v2.4.5)<br>
+新役職「オールギャンブラー」「カードスラッシャー」「ガンブレイダー」の追加、設定に出ていなかった項目（属性のガーディングなど）の修正と、動作の軽量化を含みます。<br>
 過去の変更記録は既存のリリースノートを参照してください。<br>
 マッチメイキング機能は現在メンテナンス中です。<re><br>
 過去バージョンは[こちら](https://github.com/sijimi2222/TownOfHost-Shell/releases)<re>
@@ -162,3 +162,4 @@ UchuAddon<br>
 
 [Town Of Host_L](https://github.com/haru03741-glitch/TownOfHost_L)<br>
 　会議・ロビーで /cmd 無しのコマンドを他の人に見せない機能を参考にさせていただきました（LKの案を参考にした：他の人を死亡扱いにする仕組みは Town Of Host_K の案）<br>
+　CPU とメモリの軽量化（待機スレッドを減らす、裏にいる間のフレーム数、使っていないメモリを返す、文字の資料の圧縮）も参考にさせていただきました<br>
