@@ -170,6 +170,9 @@ public static class CustomRoleManager
 
         int GuardreasonNumber = -1;
 
+        // オールギャンブラー: 攻撃率を外したら、相手の能力やガードを使わせずに失敗させる
+        if (force != true && killerRole is AllGambler gambler && Amnesia.CheckAbility(attemptKiller) && !gambler.TryAttack(info)) return false;
+
 
 
         // キラーがキル能力持ちなら
@@ -606,6 +609,8 @@ public static class CustomRoleManager
             if (info.DontRoleAbility is false)
 
                 Psychic.CanAbility(appearanceTarget);
+            if (info.DontRoleAbility is false)
+                AllGambler.HearDeath(attemptKiller, appearanceTarget);
 
 
 
@@ -2479,6 +2484,9 @@ public enum CustomRoles
     ChargeKiller = 410,
     TimeWatcher = 411,
     Respawner = 412,
+    Gunblader = 413,
+    CardSlasher = 414,
+    AllGambler = 415,
     Notice = 1073,
     // Added without changing any existing Shell role/add-on IDs.
     MadKind = 377,

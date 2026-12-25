@@ -1,8 +1,81 @@
 # TOH-Shell 共通引き継ぎ
 
-更新日 2026-12-22（JST）
+更新日 2026-12-25（JST）
 
 ## 最初に確認すること
+
+### CPU・メモリ・DLL の軽量化（2026-12-25、codex/mad-alternate、未コミット・PC に配置済み・ゲーム未確認）
+
+- ユーザー指示：TOH-L の新しい版の更新文「DLL を小さくし、メモリと CPU の使う量を減らしました」を見て、Shell も軽くできる所は軽くする。TOH-L を参考にしてよい。
+- 参考にした物：`haru03741-glitch/TownOfHost_L` の `0b99f427`（待機スレッドを減らす・裏では30fps・使っていないメモリを返す）と `7f45120b`（文字の資料を gzip で埋める）。
+- 変更前の実測（起動中のゲームを見るだけ、20秒ずつ2回、16コアの PC、DLL `bc0f0763…`）：1コアの約87%（PC 全体の約5.4%）、スレッド148本、作業メモリ約1076MB・専用メモリ約2318MB。`Job.Worker` 15本の合計が約33%（全体の約4割）、本体のスレッドが約26%。
+- 変更：
+  - `Modules/Lightweight.cs`（新規、Windows だけ）・`Modules/LightweightPolicy.cs`（判定だけ）：待機スレッドを起動時に2本へ（`JobsUtility.JobWorkerCount`。設定ファイルの `Job Worker Limit`、0で変えない）。TOH-L は `doorstop_config.ini` と boot.config の差し替えで減らすが、Shell は実行中の命令だけでゲームやローダーのファイルに触らない。ほかの窓を見ている間、メニューとロビーだけ30fps（試合中・秒読み中は変えない）。起動20秒後・試合の8秒後・裏に回して30秒後に `EmptyWorkingSet`。クライアント設定の2ページ目「見ていない時は軽くする」（初期 ON）で30fpsとメモリの2つを切れる。
+  - 画像（`UtilsLoad.cs`）：`LoadSprite` の画像は画素の控えを持たない。DLL に無い画像を覚えて探し直さない。帽子は形に沿って切り抜くので控えを残す。`SeasidePlayPage`・`SeasideStreamView` の切り抜きは `FullRect` にした。
+  - ロビー：名前は組み立ててから変わった時だけ書く（`FixedUpatePatch.ShowLobbyName`。前は1人につき毎回数回書き、二つ名の人は毎回 `ForceMeshUpdate`）。`RoleText`・`TaskDisplay`・`ModeLabel` は見つけた物を覚える。募集状況の見出し探しは0.5秒ごと。設定表示の縁取りは作った時だけ。
+  - 調査用の `VisionDebug` のログは `Main.DebugVersion` の時だけ（前回のログ 9.2MB のうち 1.7MB）。
+  - DLL：`string.csv`・`achievements.csv` をビルド時に gzip で埋める（`TownOfHost.csproj` の `ShellPackText`、読むのは `Translator.OpenTable`）。画像を画素が同じまま圧縮し直した（4KB以上縮む物だけ差し替え）。どこからも読まれない画像21個（`#U…` に化けた写し・`タイトルなし.png`・`ShowOption.jpg`）は埋めない。ファイルは残してある。
+- DLL の大きさ：17,408,512 → 13,692,928 バイト。
+- 確認：Release ビルド（出力 `../light-20261225/bin/`、DLL `b890f487…`、オールギャンブラーも入り）エラー0・警告22。圧縮した2つの表を DLL から取り出し、元のファイルと一致。テスト36種類成功（新規 `tests/Lightweight.Tests` 36件。`SeasideMenu.Tests` は代用品に `SpriteMeshType` を足した）。ログ `../light-20261225/tests/`。
+- 未確認：入れた後の CPU・メモリの実測（同じ測り方で比べる。ログの `Lightweight` に本数が出る）、ゲーム内の見え方（ロビーの名前・二つ名・王冠・◎・チームの★、役職の文字、メニューとボタンの画像、帽子、部屋の時間、設定表示）、30fps の切り替わり、Android 版のビルド。
+- 配置（ユーザー指示「閉じたから入れて」）：2026-12-25 09:52 に PC の Steam 版 `BepInEx/plugins/TownOfHost-Shell.dll` を `bc0f0763…` から `b890f487…`（オールギャンブラー・カードスラッシャー・ガンブレイダー・設定3件の修正入り、版の表記は 2.4.4 のまま）に置き換え、ハッシュの一致を確認した。前の DLL は `../light-20261225/previous-TownOfHost-Shell.dll`。スマホには入れていない。
+- 配置の時、C ドライブの空きが 0MB だった。ユーザーの許可（「消していいよ」）を得て、`../` の作業フォルダー119か所のビルド出力から、Among Us の `BepInEx/core`・`interop` にある物とハッシュが同じ部品 DLL 14,899個（5.69GB）だけを消し、空きは約5.8GB になった。`TownOfHost-Shell.dll`・前の DLL・設定の控え・APK・配布 zip・ログは全部残した。11月の古い版のゲームの部品（11か所、0.52GB）は元が無いので残した。ビルドの出力は1回で約60MB の写しを含むので、使い終えたら同じように部品だけ消してよいかユーザーに確認する。
+- 起動ログ（2026-12-25 09:59 起動）で待機スレッドが減っていなかった：`JobsUtility.JobWorkerCount` への書き込みが `Method not found: String.Format(...)` で失敗（interop の中のエラー文を作る命令が無い）。同じ中身の `SetJobQueueMaximumActiveThreadCount` を直接呼ぶ形に直した（`Modules/Lightweight.cs`。未ビルド・未確認）。メモリを返す処理はログで動いている。
+- v2.4.5 の公開準備（ユーザー指示「公開しようか」）：版 2.4.5（`main.cs`・`TownOfHost.csproj`・`Version222.Tests`）、`docs/releases/v2.4.5.md`、README（TOH-L の軽量化のクレジットも）を書いた。ユーザーが試合中で「今起動してるアモアスには影響与えないでね」と指示があり、メモリの残りも少なかったので待ち、Roblox を閉じてもらってから `../release-v245-20261225/Run-Quiet.ps1`（最低の優先度・4コア・メモリの見張り付き）で動かした。コミット前の Release ビルド（出力 `../release-v245-20261225/pre/bin/`、DLL `9a4c47a1…`）エラー0、テスト36種類成功。待機スレッドの直しはゲームで未確認。
+- 署名の準備（ユーザー指示「先にアンドロイドの署名だけ」）：`../release-v245-20261225/` に v2.4.5 用の道具を用意した（`Build-LauncherApk.ps1` は同じコミットの DLL があれば作り直さず、すぐパスワード入力へ進む）。ランチャーの版は 0.2.4 / versionCode 6 に書き換えただけで未コミット。`tools/` の版も 2.4.5。署名はコミット済みの worktree `C:/Users/Owner/tohs-rel245`（まだ作っていない）が要るので、ゲーム終了待ち。署名の後にコードを直したら、コミットが変わるので署名もやり直す。
+- 次：スマホ用 DLL を作る → ユーザーが署名 → PC に入れてログの `Lightweight` と CPU・メモリを確認 → main へ push・タグ・Release（v2.4.4 と同じ手順）。
+
+### 新役職オールギャンブラー（2026-12-25、codex/mad-alternate、4ec162b から、未コミット・PC に配置済み・ゲーム未確認）
+
+- ユーザー指示：Discord の案の貼り付け（毎ターン全ステータスが 1d100 で決まる、キル役ニュートラル、独自カウント、設定18個）。
+- 番号：役職ID `AllGambler = 415`、Option ID `1003700`（+9〜+31）、`OptionSort (0, -27)`、`RecentRank` -23（カードスラッシャーの1つ上）。人数は1人まで。`CountTypes.AllGambler`・`CustomWinner.AllGambler` を追加し、人数勝利はスノーボーラーと同じ条件。
+- ニュートラルの役ごとに連番で並ぶ設定は、後ろの保存値がずれないよう専用の番号にした：シェリフ 1003790、スイッチシェリフ 1003791、オボロス 1003792、陣営 1003793。`FilterOptionItem` の並びでも最後に置いた。
+- ファイル：新規 `Roles/Neutral/AllGambler.cs`（本体）、`Roles/Neutral/AllGamblerParts.cs`（出目の計算。ゲーム本体に触らない）、`tests/AllGambler.Tests/`。変更 `CustomRoleManager.cs`（enum、`TryAttack` と `HearDeath` の呼び出し）、`PlayerGameOptionsSender.cs`（`ApplySpeed`）、`NormalGameEndPredicate.cs`・`GameEndPredicate.cs`、カウントの表示や判定（`RoleDescription`・`RoleInfoShower`・`UtilsRoletext`・`RoleGuideButtonPatch`・`Monika`・`MakePublicDiscordPatch`・`Onmyoji`）、`Resources/string.csv`（40行）、作り直した写し（Guesser.RoleNames・ReportedRoles.Runtime）。
+- 作り：会議の開始時にホストが次のターンの分を振り、3秒後に本人だけへ送る。最初のターンは試合開始時に振り、名前の下にだけ出す（役名の一覧は会議のメッセージだけ）。出目1で最低値、100で最大値の直線（案の例の数字は直線に合わないので、設定の最低・最大を優先）。攻撃力は `KillPower`、0ならキル不可。攻撃率を外した時は相手の能力やガードより先に失敗させる。防御力はシールドの枚数で、防御率に成功した時だけ1枚使う強さ1のガード。聞き耳はサイキックと同じノイズメーカー（自分のキルでは鳴らない）。APPはそのターンの間ウルトラスターと同じ順で色が変わる。
+- 案に無かったので決めたこと：移動速度の最低 0.5・最大 2.5 の設定、ベント ON、サボタージュ OFF、勝利優先度 0。「役が分かる」は役名の一覧だけで、誰かは出さない。乗っ取り役は、キル役以外で単独勝利の設定（`SoloWinOption`）を持つニュートラル。人数には自分も含む。「大きさ」は参加者へ送る方法が無いので表示だけ。
+- 確認：Release ビルド（`-p:CopyToAmongUs=false`、出力 `../allgambler-20261225/bin3/`、DLL `e21d1cfe…`、ガンブレイダー・カードスラッシャー・設定3件の修正入り）エラー0。AllGambler.Tests 3314件と、ほか29種類すべて成功（ログ `../allgambler-20261225/tests2/`）。テストが見ているのは出目の計算・文章・番号・勝利判定の書き方で、ゲーム内の効果は見ていない。`Camouflage.EndGame.Tests` は変更前から2件失敗（元のコードの写しが古い。ふだん回す一覧には入っていない）。
+- 未確認：ゲーム内の動き全部（キルの成否とクールダウン、シールド、視野・速度、聞き耳の音、色の変化と会議での戻り、会議のメッセージ、単独勝利、MODなし・スマホからの見え方）。
+- 前回の配置（`bc0f0763…`）の起動ログ（2026-12-24 17:30 起動）を確認：「重複しています」は4件から0件になった。3つの設定が画面に出ることはユーザーの確認待ち。
+- 配置：2026-12-25 09:52、軽量化と同じ DLL（`b890f487…`）で PC に入れた。コミットは指示待ち。
+
+### 属性ガーディングが設定に出ない不具合（2026-12-24、codex/mad-alternate、未コミット・PC に配置済み・ゲーム未確認）
+
+- ユーザー指示：「属性のガーディングがないらしい」。
+- 原因：属性「陣営」（`Faction.cs`）は、第三陣営の役ごとの「アサインする」設定に 70720 から順番に番号を付ける。80個で満杯のところに v2.2.8 のインテンショナー以降の5役が増え、85個になって 70800〜70804 まであふれた。70800・70801 はガーディングの確率と人数の番号なので、後から登録するガーディングが重複として捨てられていた（PC の起動ログに `ID:70800が重複しています name:Guarding : AssingroleType`）。
+- 修正：`Modules/ShellOptionIds.cs` でガーディングの確率を 70890、人数を 70891 に割り当てた（レーテ・巫女と同じ、消えていた設定に新しい番号を渡す仕組み）。保存データの 70800・70801 には陣営の値が入っていて、番号を戻すだけだとガーディングが勝手に10%になるため。陣営の番号は動かさず、70810 に届いたら 70852 へ飛ぶようにした（`NextFactionId`）。古い保存データや設定の文字列を読んだ時、ガーディングは確率0%・人数1で始まる。
+- 確認：Release ビルド（`-p:CopyToAmongUs=false`、出力 `../guarding-20261224/bin/`、DLL `d6f13c07…`、ガンブレイダーとカードスラッシャー入り）エラー0。OptionIds.Regression 43件（2件追加）と、ほか28種類すべて成功（ログ `../guarding-20261224/tests/`）。
+- 未確認：ゲームの設定画面にガーディングが出ること、配役されてガードが働くこと。起動ログから 70800・70801 の重複が消えることも配置後に見る。
+- 同じ原因の2件も修正（ユーザー指示「それも直して」）：ブッチャー（ConfigId 1000000、v2.2.6 から）が「自動的に試合結果を表示」（1000000）と「名前の二行目」（1000001）の番号を取っていて、この2つも画面に出ず変更できなかった。ブッチャーの番号と保存値はそのままにし、2つの設定に 1800007・1800008 を割り当てた（`ShellOptionIds.cs`、`OptionHolder.cs`）。初期値は ON・なし。プリセット外の値として 1000000・1000001 が残っている保存データはブッチャー追加前のものなので、読み込む時に新しい番号へ移す（`OptionSaver.cs` の `SingleOptionId`）。
+- 2件を直した後の確認：Release ビルド（出力 `../guarding-20261224/bin2/`、DLL `bc0f0763…`）エラー0。配置するならこの DLL。OptionIds.Regression 44件と、ほか28種類すべて成功（ログ `../guarding-20261224/tests2/`）。2つの設定が画面に出て変更できることはゲームで未確認。配置後の起動ログで「重複しています」が0件になるはず（直す前は4件）。
+- 配置（ユーザー指示「入れて」）：2026-12-24 17:20 に PC の Steam 版 `BepInEx/plugins/TownOfHost-Shell.dll` を `5ae83cdb…` から `bc0f0763…`（ガンブレイダー・カードスラッシャー・設定3件の修正入り、版の表記は 2.4.4 のまま）に置き換え、ハッシュの一致を確認した（Among Us は閉じていた）。前の DLL は `../cardslasher-20261224/previous-TownOfHost-Shell.dll`、入れる前の設定の保存データは `../guarding-20261224/Options_TOHhmv4.before.json`。スマホには入れていない。
+- 次：起動後に `BepInEx/LogOutput.log` の「重複しています」が0件か確認する。コミットは指示待ち。
+
+### 新役職カードスラッシャー（2026-12-24、codex/mad-alternate、4ec162b から、未コミット・PC に配置済み・ゲーム未確認）
+
+- ユーザー指示：「役追加お願い」と、Discord の案（ぱるるさん）。シェイプ画面でカードを選び、選んだカードの効果が1つだけ出る。カードは18種類。
+- 番号：役職ID `CardSlasher = 414`、Option ID `1003600`（+10〜+51）、`OptionSort (0, -26)`、`RecentRank` -22（ガンブレイダーの1つ上）。出典は `From.TownOfHost_Shell`。
+- ファイル：新規 `Roles/Impostor/CardSlasher.cs`（本体）、`CardSlasherEffects.cs`（隠す処理 `PlayerVeil`・爆弾 `SlashBomb`・デコイ `SlashDecoy`）、`CardSlasherParts.cs`（配り方と位置番号の計算。ゲーム本体に触らない）、`tests/CardSlasher.Tests/`。変更 `Modules/GameOptionsSender/PlayerGameOptionsSender.cs`（ダークネスの視野と、死体が溶ける時間の2行）、`Roles/Core/CustomRoleManager.cs`、`Patches/GameOptions/RoleSettingsDisplay.cs`、`Modules/RoleSettingsReadings.cs`、`Resources/string.csv`（66行追加）、作り直した試験用の列挙。
+- カードの見せ方：置き換えはシェイプシフター。自分以外の生きている人の名前の下にカードの名前を出し（`GetSuffix`）、その人を選ぶと使う。ダミーは使わない。MODなしの人は画面を開いたことがホストに伝わらないので、選べる間は名前の下に出したまま。MOD入りの本人はシェイプ画面を開いている間だけ。出る枚数は生きている人の数まで。
+- 隠す処理：モヤなしは、位置の番号を 16383 先にした SnapTo を見る人ごとに送り、マップの外に置き続ける（本人の普通の位置は古い番号として無視される。戻す時は 16383 ずつ2回送って一周させる。ゲーム本体の `SidGreaterThan`・`CustomNetworkTransform.SnapTo/Deserialize` を逆アセンブルして確認）。モヤありは、見る人の画面で役をファントムにして `StartVanish`／`StartAppear`（本体の処理では消える時に必ずモヤが出る）。ホストの画面は位置を動かさず絵だけ消す。
+- 仮死：本人の画面だけ役を `ImpostorGhost` にし、戻す時に `Shapeshifter` にする（本体の `RoleManager.SetRole` が死亡と復活を行う）。ホスト本人は当たり判定を切るだけ。ゲームの人数の上では生きたまま。部屋の外で終わると使った場所に戻す。
+- 案に無かったので決めたこと：キルクールの設定（30秒）、スピードアップ・ダブルキル・ダークネスの効果時間（各10秒）を追加。ダークネスの視野パーセントは「普段の何％か」（75 = 少し狭い、0 = 真っ暗）。ショートキルクールは今の残りを短くし、もう明けていれば次のキルの後を短くする。「次のキル」のカードは会議の後も残り、時間のあるカードは会議で消える。爆弾は別のカードを使うと消え、仲間のインポスターには移らない。トイレオープンはエアシップでだけ出る。デコイは1人1個。
+- 確認：Release ビルド（`-p:CopyToAmongUs=false`、出力 `../cardslasher-20261224/bin/`、DLL `6b1dec3d…`）エラー0。CardSlasher.Tests 20583件、Gunblader.Tests 4930件、既存26種類すべて成功（ログ `../cardslasher-20261224/tests/`）。テストが見ているのはカードの配り方・位置番号・文章の有無で、18種類の効果そのものは見ていない。
+- 未確認：ゲーム内の動き全部。特に、透明化と仮死（隠れるか・戻るか・壁抜け）、ダブルキルの役の切り替えとクールダウンの表示、ヴァイプで死体が溶けるか、MODなし・スマホからの見え方、公式サーバーで位置の通信が問題にならないか。
+- 次：実機で試す。コミットは指示待ち。
+
+### 新役職ガンブレイダー（2026-12-23、codex/mad-alternate、4ec162b から、未コミット・PC に配置済み・ゲーム未確認）
+
+- ユーザー指示：「ガンブレードみたいな役作りたい」→ 名前と仕様を相談 →「キルした数で銃弾でいい」「設定数キル(ポイント形式)でスーパーショットかでかめの剣」→「作って」。
+- 仕様：インポスター（Phantom）。ペットボタンで「しまう→剣→銃→しまう」。剣は扇形140度で当たった人を全員キルし、倒した人数だけ弾が増える。銃は最初に当たった1人だけキルし、壁で止まる。剣でも銃でも1キル1ポイント、3ポイントで次の攻撃が1回だけ強化（剣=大剣1.5倍、銃=スーパーショット：人も壁も貫通、弾を使わない）。強化攻撃は空振りでもポイントが戻り、そのキルではポイントが増えない（大剣で倒した分の弾は増える）。弾とポイントは会議をまたいで残る。持ち替え後1秒は攻撃できない。剣も壁越しには当たらない（相談した仕様には無かったが足した）。
+- 番号：役職ID `Gunblader = 413`、Option ID `1003500`、`OptionSort (0, -25)`、設定の一覧は `RecentRank` -21（リスポーナーの1つ上）。出典は `From.TownOfHost_Shell`。
+- ファイル：新規 `Roles/Impostor/Gunblader.cs`（本体）、`Roles/Impostor/GunbladerParts.cs`（弾とポイント・当たり判定・ドット絵。ゲーム本体に触らない）、`tests/Gunblader.Tests/`。変更 `Roles/Core/CustomRoleManager.cs`、`Patches/GameOptions/RoleSettingsDisplay.cs`、`Modules/RoleSettingsReadings.cs`、`Resources/string.csv`（35行追加）、作り直した試験用の列挙 `tests/Guesser.RoleNames.Tests/`・`tests/ReportedRoles.Runtime.Tests/GeneratedEnums.cs`。
+- 作り：ダミーは武器1個と弾1個の2個だけ（欲張りサンタの `SantaTile` を使う）。どの角度の絵も1枚（最大503バイト）に収まる。キルは `OnCheckMurder(Player, target, target, target, true)`（Nova・ギムレットと同じ）。撃った人が相手の所へ瞬間移動せず、通常キル OFF でも取り消されない。ボタンのクールダウンは斬った後と撃った後で長さが違うので、設定を送ってから `RpcResetAbilityCooldown(Sync: true)` で戻す。
+- 確認：Release ビルド（`-p:CopyToAmongUs=false`、出力 `../gunblader-20261223/bin/`、DLL `3756df1e…`）エラー0。 新しい Gunblader.Tests 4778件と、既存26種類（いつもの25種類と Hamo440.Regression）すべて成功（ログ `../gunblader-20261223/tests/`。Version222 は `TOHS_VERSION_SOURCE` を付けずに1回失敗し、付けて46件成功）。
+- 未確認：ゲーム内の動き全部（武器と弾の見え方、刃の長さと絵の一致、弾の速さ、クールダウンの表示、MODなし・スマホの参加者からの見え方、強さの数字）。
+- 見つけた別の問題（直していない）：ハイパーソーは `OnCheckMurder(Player, victim, Player, victim, true)` でキルするため、「通常のキルを使える」を OFF にすると `CheckForInvalidMurdering` がキルボタンを使えない人のキルとして取り消し、刃が当たってもキルできないはず（コードを読んだだけで、ゲームでは未確認。初期設定は ON）。
+- 配置（ユーザー指示「入れて」）：2026-12-23 23:35 に PC の Steam 版 `BepInEx/plugins/TownOfHost-Shell.dll` を v2.4.4 `a71e7783…` からガンブレイダー入り `3756df1e…`（版の表記は 2.4.4 のまま）に置き換えた（Among Us は閉じていた。前の DLL は `../gunblader-20261223/previous-TownOfHost-Shell.dll`）。スマホには入れていない。
+- 銃の絵（2026-12-23、実機の画像で「あんま銃にみえねえな」）：剣・銃の表示は実機のホスト画面で出ることを確認。銃を横から見たリボルバーの形（`GunbladerParts.cs` の `GunRows`、3色、1マス48%）に描き直した。左向きでは上下を裏返して持ち手を下にする。強化中は本体が金色。「斬撃の大きさ」の設定では銃の絵は変わらないようにした。Release ビルド（`../gunblader-20261223/bin2/`、`5ae83cdb…`）エラー0、Gunblader.Tests 成功。ユーザー指示「入れ替えて」で 2026-12-23 23:44 に PC へ配置（`3756df1e…` から。Among Us は閉じていた）。新しい絵はゲームで未確認。剣の絵は変えていない。
+- 次：実機で試す。コミットは指示待ち。
 
 ### v2.4.4 を公開（2026-12-23 00:50 JST）
 

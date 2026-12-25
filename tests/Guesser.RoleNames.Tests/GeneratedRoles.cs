@@ -772,6 +772,9 @@ public enum CustomRoles
     ChargeKiller = 410,
     TimeWatcher = 411,
     Respawner = 412,
+    Gunblader = 413,
+    CardSlasher = 414,
+    AllGambler = 415,
     Notice = 1073,
     // Added without changing any existing Shell role/add-on IDs.
     MadKind = 377,

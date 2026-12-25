@@ -26,11 +26,19 @@ namespace TownOfHost
         public static TextMeshPro HideName;
         private static TextMeshPro GameMaster;
         private static bool privacyLabelRenamed;
+        private static float nextPrivacyLabelSearchAt;
+        // 部屋の時間を出す所。毎フレーム名前で探すと重いので、見つけた物を覚えておく
+        private static GameObject modeLabel;
+        private static TextMeshPro modeLabelText;
+        private static float nextModeLabelSearchAt;
         private static bool lowPlayerCountWarningSent;
 
         private static void RenamePrivacyLabel(GameStartManager gameStartManager)
         {
             if (privacyLabelRenamed || gameStartManager == null) return;
+            // 見つからない間は全部の文字を調べるので、0.5秒ごとにする
+            if (Time.unscaledTime < nextPrivacyLabelSearchAt) return;
+            nextPrivacyLabelSearchAt = Time.unscaledTime + 0.5f;
 
             var privacyLabelRoot = GameObject.Find("PrivacyLabel");
             var privacyLabel = privacyLabelRoot?.GetComponent<TextMeshPro>()
@@ -66,6 +74,8 @@ namespace TownOfHost
                 lowPlayerCountWarningSent = false;
                 __instance.MinPlayers = 1;
                 privacyLabelRenamed = false;
+                nextPrivacyLabelSearchAt = 0f;
+                nextModeLabelSearchAt = 0f;
                 RenamePrivacyLabel(__instance);
 
                 // 「次のロビーで〇分たったら自動で立て直す」機能のタイマーを開始する。
@@ -257,7 +267,14 @@ namespace TownOfHost
 
                 timer = Mathf.Max(0f, timer -= Time.deltaTime);
 
-                var timerLabel = GameObject.Find("ModeLabel")?.transform?.FindChild("Text_TMP")?.GetComponent<TextMeshPro>();
+                if ((modeLabel == null || modeLabelText == null) && Time.unscaledTime >= nextModeLabelSearchAt)
+                {
+                    nextModeLabelSearchAt = Time.unscaledTime + 0.25f;
+                    modeLabel = GameObject.Find("ModeLabel");
+                    modeLabelText = modeLabel?.transform?.FindChild("Text_TMP")?.GetComponent<TextMeshPro>();
+                }
+                // 出ている時だけ書く (前の GameObject.Find も、出ている物しか見つけない)
+                var timerLabel = modeLabel != null && modeLabel.activeInHierarchy ? modeLabelText : null;
 
                 if (__instance.RulesPresetText != null && timerLabel != null)
                 {

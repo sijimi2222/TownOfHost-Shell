@@ -49,6 +49,40 @@ namespace TownOfHost
         private static readonly Dictionary<byte, int> lastRoleTextUpdateTick = new();
 
         static Dictionary<byte, string> oldname = new();
+        private static readonly Dictionary<byte, (System.IntPtr owner, TMPro.TextMeshPro text)> roleTexts = new();
+        private static readonly Dictionary<byte, (System.IntPtr owner, string raw, string shown)> lobbyNames = new();
+
+        /// <summary>名前の上の役職の文字。毎回探すと重いので、名前の部品が変わるまで覚えておく</summary>
+        private static TMPro.TextMeshPro GetRoleText(PlayerControl pc)
+        {
+            var nameText = pc.cosmetics.nameText;
+            if (roleTexts.TryGetValue(pc.PlayerId, out var cached) && cached.owner == nameText.Pointer && cached.text != null)
+                return cached.text;
+            var text = nameText.transform.Find("RoleText").GetComponent<TMPro.TextMeshPro>();
+            roleTexts[pc.PlayerId] = (nameText.Pointer, text);
+            return text;
+        }
+
+        /// <summary>ロビーの名前を、変わった時だけ書く。ほかの処理が書き換えていた時も書き直す</summary>
+        private static void ShowLobbyName(PlayerControl pc, string raw)
+        {
+            var nameText = pc.cosmetics.nameText;
+            bool same = lobbyNames.TryGetValue(pc.PlayerId, out var last)
+                && last.owner == nameText.Pointer && last.raw == raw && last.shown == nameText.text;
+            bool settled = true;
+            if (!same)
+            {
+                nameText.text = raw;
+                // 二つ名の行の分だけ名前が下がらないようにする
+                settled = Modules.LobbyTitles.DecorateLocal(pc);
+            }
+            // 前回MVPの印(♛)は、MOD入りの画面では王冠の絵にする
+            Modules.MvpLobbyMark.DecorateLocal(pc, raw);
+            if (same) return;
+            // 位置を直せなかった時 (文字の形がまだ無い) は、次もやり直す
+            if (settled) lobbyNames[pc.PlayerId] = (nameText.Pointer, raw, nameText.text);
+            else lobbyNames.Remove(pc.PlayerId);
+        }
 
         private static StringBuilder Mark = new(20);
 
@@ -504,9 +538,7 @@ namespace TownOfHost
 
             //役職テキストの表示
 
-            var RoleTextTransform = __instance.cosmetics.nameText.transform.Find("RoleText");
-
-            var RoleText = RoleTextTransform.GetComponent<TMPro.TextMeshPro>();
+            var RoleText = GetRoleText(__instance);
 
             if (RoleText != null && __instance != null)
 
@@ -516,10 +548,9 @@ namespace TownOfHost
 
                 {
 
-                    // 参加した直後は自分の PlayerControl がまだ無く、ここで例外が続けて出た (2026-12-20 Android で確認、22回ほど)
-                    if (PlayerControl.LocalPlayer != null && PlayerControl.LocalPlayer.PlayerId == __instance.PlayerId)
-
-                        PlayerControl.LocalPlayer.cosmetics.nameText.text = Main.lobbyname == "" ? DataManager.player.Customization.Name : Main.lobbyname;
+                    // 名前の文字は、下で全部組み立ててから変わった時だけ書く。
+                    // 毎回何度も書き直すと、そのたびに人数分の文字の形が作り直されて重かった (2026-12-25)
+                    string lobbyText;
 
                     if (Main.playerVersion.TryGetValue(__instance.PlayerId, out var ver))
 
@@ -527,17 +558,17 @@ namespace TownOfHost
 
                         if (Main.ForkId != ver.forkId) // フォークIDが違う場合
 
-                            __instance.cosmetics.nameText.text = $"<#f07d0d><size=1.2>{ver.forkId}</size>\n{__instance?.name}</color>";
+                            lobbyText = $"<#f07d0d><size=1.2>{ver.forkId}</size>\n{__instance?.name}</color>";
 
                         else if (Main.version.CompareTo(ver.version) == 0)
 
-                            __instance.cosmetics.nameText.text = ver.tag == Main.VersionCheckTag ? $"<#a1b0ff>{__instance.name}</color>" : $"<#ffff00><size=1.2>{ver.tag}</size>\n{__instance?.name}</color>";
+                            lobbyText = ver.tag == Main.VersionCheckTag ? $"<#a1b0ff>{__instance.name}</color>" : $"<#ffff00><size=1.2>{ver.tag}</size>\n{__instance?.name}</color>";
 
-                        else __instance.cosmetics.nameText.text = $"<#ff0000><size=1.2>v{ver.version}</size>\n{__instance?.name}</color>";
+                        else lobbyText = $"<#ff0000><size=1.2>v{ver.version}</size>\n{__instance?.name}</color>";
 
                     }
 
-                    else __instance.cosmetics.nameText.text = __instance?.Data?.PlayerName;
+                    else lobbyText = __instance?.Data?.PlayerName;
 
 
 
@@ -559,7 +590,7 @@ namespace TownOfHost
 
 
 
-                        __instance.cosmetics.nameText.text = $"{__instance.cosmetics.nameText.text}<color={color}>★</color>";
+                        lobbyText = $"{lobbyText}<color={color}>★</color>";
 
                     }
 
@@ -569,16 +600,16 @@ namespace TownOfHost
 
                     if (BanManager.CheckWhiteList(client?.FriendCode, client?.ProductUserId))
 
-                        __instance.cosmetics.nameText.text = "<#feffe2>◎</color>" + __instance.cosmetics.nameText.text;
+                        lobbyText = "<#feffe2>◎</color>" + lobbyText;
 
                     // 前回MVPの印(♛)は、MOD入りの画面では王冠の絵にする
                     // 二つ名の行の分だけ名前が下がらないようにする
-                    Modules.LobbyTitles.DecorateLocal(__instance);
-                    Modules.MvpLobbyMark.DecorateLocal(__instance);
+                    ShowLobbyName(__instance, lobbyText ?? "");
 
                 }
                 else
                 {
+                    lobbyNames.Remove(__instance.PlayerId);
                     Modules.MvpLobbyMark.HideLocal(__instance);
                     Modules.LobbyTitles.ResetLocal(__instance);
                 }

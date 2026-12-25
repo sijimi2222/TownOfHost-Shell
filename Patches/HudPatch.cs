@@ -62,6 +62,18 @@ namespace TownOfHost
         private static readonly int Desat = Shader.PropertyToID("_Desat");
 
         private static bool hudUpdateNullReferenceLogged;
+        private static GameObject taskDisplay;
+        private static float nextTaskDisplaySearchAt;
+
+        /// <summary>タスクの表示の部品。毎フレーム名前で探すと重いので、見つけた物を覚えておく</summary>
+        private static GameObject FindTaskDisplay(HudManager hud)
+        {
+            if (taskDisplay != null) return taskDisplay;
+            taskDisplay = hud.transform.Find("TaskDisplay")?.gameObject;
+            if (taskDisplay != null || Time.unscaledTime < nextTaskDisplaySearchAt) return taskDisplay;
+            nextTaskDisplaySearchAt = Time.unscaledTime + 0.25f;
+            return taskDisplay = GameObject.Find("Main Camera/Hud/TaskDisplay");
+        }
 
 
         public static void Postfix(HudManager __instance)
@@ -192,6 +204,9 @@ namespace TownOfHost
                     GameSettingsAspectPos.Alignment = AspectPosition.EdgeAlignments.LeftTop;
 
                     GameSettingsAspectPos.DistanceFromEdge = new(-2.5f, 0, 0);
+                    // 縁取りは作った時の1回だけでよい
+                    GameSettings.SetOutlineColor(Color.black);
+                    GameSettings.SetOutlineThickness(0.13f);
 
                 }
 
@@ -199,9 +214,6 @@ namespace TownOfHost
 
                 GameSettings.text = Main.ShowGameSettingsTMP.Value ? OptionShower.GetText() : "";
 
-                GameSettings.SetOutlineColor(Color.black);
-
-                GameSettings.SetOutlineThickness(0.13f);
 
                 GameSettings.fontSizeMin =
 
@@ -223,9 +235,13 @@ namespace TownOfHost
 
                      (GameSettingMenuStartPatch.sideTabButtons?.Any(sb => sb != null && sb.selected) ?? false));
 
-                GameObject.Find("Main Camera/Hud/TaskDisplay")?.gameObject?.SetActive(settaskPanel);
-
-                GameObject.Find("Main Camera/Hud/TaskDisplay")?.transform?.SetLocalZ(settaskPanel ? -500 : 5);
+                // 出ている時だけ触る (前の GameObject.Find も、出ている物しか見つけない)
+                var display = FindTaskDisplay(__instance);
+                if (display != null && display.activeInHierarchy)
+                {
+                    display.SetActive(settaskPanel);
+                    if (settaskPanel) display.transform.SetLocalZ(-500);
+                }
 
 
 

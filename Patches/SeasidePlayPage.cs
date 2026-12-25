@@ -95,7 +95,7 @@ internal static partial class SeasideMainMenuPatch
                         var imageRect = SeasidePlayLayout.FitIllustration(id,sprite.texture.width,sprite.texture.height);
                         var crop = SeasidePlayLayout.CropIllustration(id,sprite.texture.width,sprite.texture.height);
                         var visibleSprite = Sprite.Create(sprite.texture,
-                            new Rect((float)crop.X,(float)(sprite.texture.height-crop.Y-crop.Height),(float)crop.Width,(float)crop.Height),new(.5f,.5f),100);
+                            new Rect((float)crop.X,(float)(sprite.texture.height-crop.Y-crop.Height),(float)crop.Width,(float)crop.Height),new(.5f,.5f),100,0,SpriteMeshType.FullRect);
                         pageIllustrationSprites.Add(visibleSprite);
                         // Bevel the displayed sprite's corners inside the existing white frame.
                         // This clips only the visual, not the button's fixed click polygon.

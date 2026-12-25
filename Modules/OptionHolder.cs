@@ -2849,7 +2849,7 @@ namespace TownOfHost
 
                 .SetColorcode("#00c1ff");
 
-            SuffixMode = StringOptionItem.Create(1_000_001, "SuffixMode", suffixModes, 0, TabGroup.Other, true)
+            SuffixMode = StringOptionItem.Create(ShellOptionIds.SuffixMode, "SuffixMode", suffixModes, 0, TabGroup.Other, true)
 
                 .SetColorcode("#00c1ff");
 
@@ -3228,7 +3228,7 @@ namespace TownOfHost
 
 
 
-            AutoDisplayLastResult = BooleanOptionItem.Create(1_000_000, "AutoDisplayLastResult", true, TabGroup.Other2, true)
+            AutoDisplayLastResult = BooleanOptionItem.Create(ShellOptionIds.AutoDisplayLastResult, "AutoDisplayLastResult", true, TabGroup.Other2, true)
 
                 .SetParent(OptionAutoFunction)
 

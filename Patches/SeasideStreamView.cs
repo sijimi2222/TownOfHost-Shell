@@ -195,7 +195,7 @@ internal sealed class SeasideStreamView : IDisposable
         var page=UtilsSprite.LoadSprite("TownOfHost.Resources.MainMenu.Play.page.png",100);
         if(page==null||page.texture.width!=1672||page.texture.height!=941)return;
         var r=SeasideStreamLayout.Logo;
-        var sprite=Sprite.Create(page.texture,new Rect((float)r.X,(float)(941-r.Y-r.Height),(float)r.Width,(float)r.Height),new(.5f,.5f),100);
+        var sprite=Sprite.Create(page.texture,new Rect((float)r.X,(float)(941-r.Y-r.Height),(float)r.Width,(float)r.Height),new(.5f,.5f),100,0,SpriteMeshType.FullRect);
         viewSprites.Add(sprite);
         var image=SeasideMainMenuPatch.HomeView.SpriteObject("StreamShellLogo",root.transform,sprite,Color.white,2);
         image.transform.localPosition=SeasideMainMenuPatch.HomeView.At(r.CenterX,r.CenterY,-.025f);

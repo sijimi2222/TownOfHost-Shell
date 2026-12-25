@@ -1257,7 +1257,7 @@ public sealed class Onmyoji : RoleBase, IKiller, ISelfVoter
             CustomRoles.Altair or CustomRoles.AntiHero or CustomRoles.Catalyst or CustomRoles.Conductor or
             CustomRoles.Fool or CustomRoles.HathorSekhmet or CustomRoles.JackalSeer or CustomRoles.Lupin or
             CustomRoles.LoversBreaker or CustomRoles.Missioneer or CustomRoles.Pharaoh or CustomRoles.RaccoonChild or
-            CustomRoles.RaccoonParent
+            CustomRoles.RaccoonParent or CustomRoles.AllGambler
             ;
 
     }

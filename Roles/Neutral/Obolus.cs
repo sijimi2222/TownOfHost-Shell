@@ -96,7 +96,7 @@ public sealed class Obolus : RoleBase, ILNKiller, IAdditionalWinner
         {
             if (Event.CheckRole(role) is false) continue;
 
-            var id = role == CustomRoles.LessThan ? 40318 : role == CustomRoles.Eliminator ? 993015 : RoleInfo.ConfigId + idOffset;
+            var id = role == CustomRoles.AllGambler ? 1003792 : role == CustomRoles.LessThan ? 40318 : role == CustomRoles.Eliminator ? 993015 : RoleInfo.ConfigId + idOffset;
             var roleName = UtilsRoleText.GetRoleName(role);
             var replacementDic = new Dictionary<string, string>
         {
@@ -110,6 +110,7 @@ public sealed class Obolus : RoleBase, ILNKiller, IAdditionalWinner
             item.ReplacementDictionary = replacementDic;
 
             ExtraWinKillTargetOptions[role] = item;
+            if (role is CustomRoles.AllGambler) continue; // 専用の番号なので、後ろの番号をずらさない
             if (role is not CustomRoles.LessThan and not CustomRoles.Eliminator) idOffset++;
         }
     }

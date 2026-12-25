@@ -244,6 +244,10 @@ namespace TownOfHost
         public static ConfigEntry<bool> PreloadMapAssets { get; private set; }
 
         public static ConfigEntry<bool> AutoRehost { get; private set; }
+        /// <summary>ほかの窓を見ている時に軽くする (Modules/Lightweight.cs)</summary>
+        public static ConfigEntry<bool> LightInBackground { get; private set; }
+        /// <summary>Unity の待機スレッドの本数 (0 で変えない)</summary>
+        public static ConfigEntry<int> JobWorkerLimit { get; private set; }
 
         // クラッシュしたら自動でAmong Usを再起動するか(外部ウォッチドッグと連携する心拍ログを出力するかどうか)
 
@@ -498,6 +502,8 @@ namespace TownOfHost
             PreloadMapAssets = Config.Bind("Client Options", "Preload Map Assets", false);
 
             AutoRehost = Config.Bind("Client Options", "Auto Rehost", false);
+            LightInBackground = Config.Bind("Client Options", "Light In Background", true);
+            JobWorkerLimit = Config.Bind("Client Options", "Job Worker Limit", 2, "Number of idle Unity job worker threads to keep (0 = do not change). Applied at launch.");
 
             AutoRestartOnCrash = Config.Bind("Client Options", "Auto Restart On Crash", false);
 
@@ -1121,6 +1127,7 @@ namespace TownOfHost
         Infectioner = CustomRoles.Infectioner,
         TrainDriver = CustomRoles.TrainDriver,
         Snowballer = CustomRoles.Snowballer,
+        AllGambler = CustomRoles.AllGambler,
         BombPasser = CustomRoles.BombPasser,
 
         SuddenDeathRed = 1000, SuddenDeathBlue = 1001, SuddenDeathYellow = 1002, SuddenDeathGreen = 1003, SuddenDeathPurple = 1004

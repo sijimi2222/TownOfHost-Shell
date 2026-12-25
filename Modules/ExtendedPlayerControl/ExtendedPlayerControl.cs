@@ -919,6 +919,7 @@ namespace TownOfHost
                 CustomRoles.DarkHide or
                 CustomRoles.LessThan or
                 CustomRoles.Snowballer or
+                CustomRoles.AllGambler or
                 CustomRoles.Eliminator;
 
         }

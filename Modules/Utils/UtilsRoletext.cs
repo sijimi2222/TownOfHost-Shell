@@ -1474,6 +1474,7 @@ namespace TownOfHost
 
                             CountTypes.Jackal => GetRoleColorAndtext(CustomRoles.Jackal),
                             CountTypes.Hunter => GetRoleColorAndtext(CustomRoles.Hunter),
+                            CountTypes.AllGambler => GetRoleColorAndtext(CustomRoles.AllGambler),
 
                             CountTypes.GrimReaper => GetRoleColorAndtext(CustomRoles.GrimReaper),
 

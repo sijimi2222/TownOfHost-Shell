@@ -101,16 +101,18 @@ public static class MvpLobbyMark
 
     private const string CrownObjectName = "ShellMvpCrown";
     private static Sprite crownSprite;
+    private static bool crownMade; // 王冠を1つも作っていない間は、毎回探さない
 
     /// <summary>ロビーの名前表示を作った直後に呼ぶ(FixedUpdate)。印があれば王冠の絵にする</summary>
-    public static void DecorateLocal(PlayerControl pc)
+    /// <param name="raw">印を外す前の名前 (名前は変わった時だけ書くので、今の文字には印が残っていない)</param>
+    public static void DecorateLocal(PlayerControl pc, string raw)
     {
         try
         {
             var text = pc?.cosmetics?.nameText;
             if (text == null) return;
-            bool mvp = text.text != null && text.text.Contains(MarkText);
-            if (mvp) text.text = text.text.Replace(MarkText, "");
+            bool mvp = raw.Contains(MarkText);
+            if (mvp && text.text != null && text.text.Contains(MarkText)) text.text = text.text.Replace(MarkText, "");
             // ホスト自身の名前は ApplySuffix とは別に表示されるので、ホストの判定で付ける
             if (!mvp && AmongUsClient.Instance != null && AmongUsClient.Instance.AmHost && pc.PlayerId == PlayerControl.LocalPlayer?.PlayerId)
                 mvp = !strippedForStart && IsMvp(pc);
@@ -122,6 +124,7 @@ public static class MvpLobbyMark
     /// <summary>ロビー以外では王冠を隠す(FixedUpdate)</summary>
     public static void HideLocal(PlayerControl pc)
     {
+        if (!crownMade) return;
         var text = pc?.cosmetics?.nameText;
         if (text == null) return;
         var existing = text.transform.Find(CrownObjectName);
@@ -130,6 +133,7 @@ public static class MvpLobbyMark
 
     private static void SetCrown(TextMeshPro text, bool show)
     {
+        if (!show && !crownMade) return;
         var existing = text.transform.Find(CrownObjectName);
         if (!show)
         {
@@ -143,6 +147,7 @@ public static class MvpLobbyMark
             go.transform.SetParent(text.transform, false);
             renderer = go.AddComponent<SpriteRenderer>();
             renderer.sprite = CrownSprite();
+            crownMade = true;
         }
         else
         {

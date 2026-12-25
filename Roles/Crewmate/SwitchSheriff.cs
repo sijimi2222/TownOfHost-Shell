@@ -217,6 +217,11 @@ public sealed class SwitchSheriff : RoleBase, IKiller, ISchrodingerCatOwner
             if (Event.CheckRole(neutral) is false) continue;
 
             if (neutral is CustomRoles.SchrodingerCat) continue;
+            if (neutral is CustomRoles.AllGambler)
+            {
+                SetUpKillTargetOption(neutral, Neutral.AllGambler.SwitchSheriffOptionId - RoleInfo.ConfigId, true, CanKillNeutrals);
+                continue;
+            }
             // New-only slots: do not advance any legacy neutral/cat option offset.
             if (neutral is CustomRoles.Informant or CustomRoles.LifeSaver or CustomRoles.Germaphobia)
             {

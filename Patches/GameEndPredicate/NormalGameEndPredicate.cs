@@ -550,6 +550,7 @@ namespace TownOfHost
             int DaoshiAlive = 0;
             int LessThanAlive = 0;
             int SnowballerAlive = 0;
+            int AllGamblerAlive = 0;
 
             var hasDog = PavlovDog.HasAliveDog();
             foreach (var pc in PlayerCatch.AllAlivePlayerControls)
@@ -622,6 +623,7 @@ namespace TownOfHost
                     case CountTypes.Daoshi: DaoshiAlive++; break;
                     case CountTypes.LessThan: LessThanAlive++; break;
                     case CountTypes.Snowballer: SnowballerAlive++; break;
+                    case CountTypes.AllGambler: AllGamblerAlive++; break;
 
                 }
 
@@ -727,7 +729,7 @@ namespace TownOfHost
 
                 && MilkyWay == 0 && MadBetrayer == 0 && Pavlov == 0 && StandMasterCount == 0
 
-                && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0) //全滅
+                && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && AllGamblerAlive == 0) //全滅
 
             {
 
@@ -745,7 +747,7 @@ namespace TownOfHost
 
             }
 
-            else if (Imp == 1 && Crew == 0 && GrimReaper == 1 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0)//死神勝利(1)
+            else if (Imp == 1 && Crew == 0 && GrimReaper == 1 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && AllGamblerAlive == 0)//死神勝利(1)
 
             {
 
@@ -763,7 +765,7 @@ namespace TownOfHost
 
             else if (Jackal == 0 && Remotekiller == 0 && MilkyWay == 0 && MadBetrayer == 0
 
-                && Pavlov == 0 && StandMasterCount == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && FoxAndCrew <= Imp) //インポスター勝利
+                && Pavlov == 0 && StandMasterCount == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && AllGamblerAlive == 0 && FoxAndCrew <= Imp) //インポスター勝利
 
             {
 
@@ -775,7 +777,7 @@ namespace TownOfHost
 
             else if (Imp == 0 && Remotekiller == 0 && MilkyWay == 0 && MadBetrayer == 0
 
-                && Pavlov == 0 && StandMasterCount == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && FoxAndCrew <= Jackal) //ジャッカル勝利
+                && Pavlov == 0 && StandMasterCount == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && AllGamblerAlive == 0 && FoxAndCrew <= Jackal) //ジャッカル勝利
 
             {
 
@@ -801,7 +803,7 @@ namespace TownOfHost
 
             else if (Imp == 0 && Jackal == 0 && MilkyWay == 0 && MadBetrayer == 0
 
-                && Pavlov == 0 && StandMasterCount == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && FoxAndCrew <= Remotekiller)
+                && Pavlov == 0 && StandMasterCount == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && AllGamblerAlive == 0 && FoxAndCrew <= Remotekiller)
 
             {
 
@@ -821,7 +823,7 @@ namespace TownOfHost
 
                 && MilkyWay == 0 && MadBetrayer == 0 && Pavlov == 0 && StandMasterCount == 0
 
-                && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0)//死神勝利(2)
+                && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && AllGamblerAlive == 0)//死神勝利(2)
 
             {
 
@@ -839,7 +841,7 @@ namespace TownOfHost
 
             else if (Imp == 0 && Jackal == 0 && Remotekiller == 0 && MadBetrayer == 0
 
-                && Pavlov == 0 && StandMasterCount == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && FoxAndCrew <= MilkyWay)
+                && Pavlov == 0 && StandMasterCount == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && AllGamblerAlive == 0 && FoxAndCrew <= MilkyWay)
 
             {
 
@@ -855,7 +857,7 @@ namespace TownOfHost
 
             else if (Imp == 0 && Jackal == 0 && Remotekiller == 0 && MilkyWay == 0
 
-                && Pavlov == 0 && StandMasterCount == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && FoxAndCrew <= MadBetrayer)
+                && Pavlov == 0 && StandMasterCount == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && AllGamblerAlive == 0 && FoxAndCrew <= MadBetrayer)
 
             {
 
@@ -869,7 +871,7 @@ namespace TownOfHost
 
             else if (Imp == 0 && Jackal == 0 && Remotekiller == 0 && GrimReaper == 0
 
-                && MilkyWay == 0 && MadBetrayer == 0 && StandMasterCount == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0
+                && MilkyWay == 0 && MadBetrayer == 0 && StandMasterCount == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && AllGamblerAlive == 0
 
                 && FoxAndCrew <= Pavlov && PavlovDog.HasAliveDog())
 
@@ -891,7 +893,7 @@ namespace TownOfHost
 
                 && Imp == 0 && Jackal == 0 && Remotekiller == 0 && GrimReaper == 0
 
-                && MilkyWay == 0 && MadBetrayer == 0 && Pavlov == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0
+                && MilkyWay == 0 && MadBetrayer == 0 && Pavlov == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && AllGamblerAlive == 0
 
                 && FoxAndCrew <= StandMasterCount)
 
@@ -917,7 +919,7 @@ namespace TownOfHost
 
             // スノーボーラー: ジャッカルと同じく、他のキル陣営がいなくなり人数で上回ったら単独勝利
             else if (SnowballerAlive > 0 && Imp == 0 && Jackal == 0 && Remotekiller == 0 && MilkyWay == 0 && MadBetrayer == 0
-                && Pavlov == 0 && StandMasterCount == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && FoxAndCrew <= SnowballerAlive)
+                && Pavlov == 0 && StandMasterCount == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && AllGamblerAlive == 0 && FoxAndCrew <= SnowballerAlive)
             {
                 reason = GameOverReason.ImpostorsByKill;
                 CustomWinnerHolder.ResetAndSetAndChWinner(CustomWinner.Snowballer, byte.MaxValue);
@@ -925,11 +927,22 @@ namespace TownOfHost
                 foreach (var pc in PlayerCatch.AllAlivePlayerControls.Where(pc => pc.Is(CustomRoles.Snowballer)))
                     CustomWinnerHolder.NeutralWinnerIds.Add(pc.PlayerId);
             }
+            // オールギャンブラー: スノーボーラーと同じ条件で単独勝利
+            else if (AllGamblerAlive > 0 && Imp == 0 && Jackal == 0 && Remotekiller == 0 && MilkyWay == 0 && MadBetrayer == 0
+                && Pavlov == 0 && StandMasterCount == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0
+                && FoxAndCrew <= AllGamblerAlive)
+            {
+                reason = GameOverReason.ImpostorsByKill;
+                CustomWinnerHolder.ResetAndSetAndChWinner(CustomWinner.AllGambler, byte.MaxValue);
+                CustomWinnerHolder.WinnerRoles.Add(CustomRoles.AllGambler);
+                foreach (var pc in PlayerCatch.AllAlivePlayerControls.Where(pc => pc.Is(CustomRoles.AllGambler)))
+                    CustomWinnerHolder.NeutralWinnerIds.Add(pc.PlayerId);
+            }
             else if (Jackal == 0 && Remotekiller == 0 && MadBetrayer == 0
 
                 && MilkyWay == 0 && Pavlov == 0 && StandMasterCount == 0 && Imp == 0
 
-                && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0) //クルー勝利
+                && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && AllGamblerAlive == 0) //クルー勝利
 
             {
 

@@ -77,6 +77,7 @@ namespace TownOfHost
         private static ClientActionItem ShowRoomCode;
 
         private static ClientActionItem DisableWaveAnimation;
+        private static ClientActionItem LightInBackground;
 
         public static OptionsMenuBehaviour Instance;
 
@@ -292,6 +293,11 @@ namespace TownOfHost
             if (DisableWaveAnimation == null || DisableWaveAnimation.ToggleButton == null)
             {
                 DisableWaveAnimation = ClientOptionItem.Create("DisableWaveAnimation", Main.DisableWaveAnimation, __instance, page: 1);
+            }
+            // ほかの窓を見ている時は軽くする (Windows だけ。Modules/Lightweight.cs)
+            if ((LightInBackground == null || LightInBackground.ToggleButton == null) && !Main.IsAndroid())
+            {
+                LightInBackground = ClientOptionItem.Create("LightInBackground", Main.LightInBackground, __instance, showTooltip: true, page: 1);
             }
 
 #if DEBUG

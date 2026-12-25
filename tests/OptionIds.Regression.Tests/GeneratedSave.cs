@@ -90,7 +90,7 @@ private static void LoadOptionsData(SerializableOptionsData serializableOptionsD
         }
         foreach (var singleOption in singleOptions)
         {
-            var id = singleOption.Key;
+            var id = ShellOptionIds.SingleOptionId(singleOption.Key);
             var value = singleOption.Value;
             if (OptionItem.FastOptions.TryGetValue(id, out var optionItem))
             {

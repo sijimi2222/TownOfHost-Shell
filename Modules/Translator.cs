@@ -25,10 +25,18 @@ namespace TownOfHost
             LoadAchievementLangs();
             Logger.Info("Language Dictionary Initialize Finished", "Translator");
         }
+        /// <summary>DLL に埋めた文字の表を開く。ビルドで gzip にした物 (名前 + ".gz") を先に見て、無ければ元の名前を開く</summary>
+        static Stream OpenTable(System.Reflection.Assembly assembly, string name)
+        {
+            var packed = assembly.GetManifestResourceStream(name + ".gz");
+            return packed != null
+                ? new System.IO.Compression.GZipStream(packed, System.IO.Compression.CompressionMode.Decompress)
+                : assembly.GetManifestResourceStream(name);
+        }
         public static void LoadLangs()
         {
             var assembly = System.Reflection.Assembly.GetExecutingAssembly();
-            var stream = assembly.GetManifestResourceStream("TownOfHost.Resources.string.csv");
+            var stream = OpenTable(assembly, "TownOfHost.Resources.string.csv");
             translateMaps = new Dictionary<string, Dictionary<int, string>>();
 
             var options = new CsvOptions()
@@ -71,7 +79,7 @@ namespace TownOfHost
         public static void LoadAchievementLangs()
         {
             var assembly = System.Reflection.Assembly.GetExecutingAssembly();
-            var stream = assembly.GetManifestResourceStream("TownOfHost.Resources.achievements.csv");
+            var stream = OpenTable(assembly, "TownOfHost.Resources.achievements.csv");
             achievementMaps = new Dictionary<string, Dictionary<int, string>>();
 
             var options = new CsvOptions()

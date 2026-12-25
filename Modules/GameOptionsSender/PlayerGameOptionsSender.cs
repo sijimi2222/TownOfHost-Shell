@@ -297,7 +297,7 @@ namespace TownOfHost.Modules
 
             AURoleOptions.NoisemakerAlertDuration = Noisemaker.NoisemakerAlertDuration.GetFloat();
 
-            AURoleOptions.ViperDissolveTime = Viper.ViperDissolveTime;
+            AURoleOptions.ViperDissolveTime = TownOfHost.Roles.Impostor.CardSlasher.DissolveTime(Viper.ViperDissolveTime);
 
 
 
@@ -659,7 +659,7 @@ namespace TownOfHost.Modules
 
                 AURoleOptions.EngineerCooldown = Mathf.Max(1.2f, AURoleOptions.EngineerCooldown);
 
-                Logger.Info(
+                if (Main.DebugVersion) Logger.Info(
      $"[VisionDebug] {player.Data?.PlayerName} Alive={player.IsAlive()} BlackOut={state.IsBlackOut} CrewLight={opt.GetFloat(FloatOptionNames.CrewLightMod)} ImpLight={opt.GetFloat(FloatOptionNames.ImpostorLightMod)}",
      "VisionDebug"
  );
@@ -776,6 +776,7 @@ namespace TownOfHost.Modules
                 }
 
                 if (player.GetRoleClass() is TownOfHost.Roles.Neutral.Tiger tiger) speed *= tiger.SpeedMultiplier;
+                TownOfHost.Roles.Neutral.AllGambler.ApplySpeed(player, ref speed);
                 speed = TownOfHost.Roles.Crewmate.Idol.ApplyMovement(player, speed);
                 if (state.CanMove is false) speed = Main.MinSpeed;
                 if (player.GetRoleClass() is TownOfHost.Roles.Impostor.Butcher { IsMovementLocked: true })
@@ -784,6 +785,7 @@ namespace TownOfHost.Modules
                     speed = Main.MinSpeed;
 
                 TownOfHost.Roles.Crewmate.Respawner.ApplyPenalty(player, opt, ref speed);
+                TownOfHost.Roles.Impostor.CardSlasher.ApplyDarkness(player, opt);
                 AURoleOptions.PlayerSpeedMod = Mathf.Clamp(speed, Main.MinSpeed, 10f);
 
             }

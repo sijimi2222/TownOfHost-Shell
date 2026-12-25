@@ -18,6 +18,8 @@ namespace TownOfHost
         private static readonly Dictionary<(string path, float ppu, Vector4 border), Sprite> _spriteCache = new();
         private static readonly Dictionary<string, Texture2D> _textureCache = new();
         private static string[] _allEmbeddedImagePaths;
+        // DLL に無いと分かった画像。役職ごとの画像は無い物が多く、毎回リソースを探し直していた
+        private static readonly HashSet<string> _missingPaths = new();
 
         /// <param name="border">
         /// 9-slice(Sliced描画)用の境界(left, bottom, right, top)。
@@ -31,7 +33,8 @@ namespace TownOfHost
             if (_spriteCache.TryGetValue(key, out var cachedSprite) && cachedSprite != null)
                 return cachedSprite;
 
-            var texture = GetOrLoadTexture(path);
+            // 四角のまま使う (FullRect) ので、画素を読み返すための控えは持たない。画像のメモリが半分になる
+            var texture = GetOrLoadTexture(path, keepReadable: false);
             if (texture == null) return null;
 
             Sprite sprite = null;
@@ -51,8 +54,10 @@ namespace TownOfHost
         /// 画像の「読み込み+デコード」だけを行いTexture2Dキャッシュに載せる。
         /// 既にキャッシュ済みならそれを返すだけで、余計な処理は走らない。
         /// </summary>
-        public static Texture2D GetOrLoadTexture(string path)
+        /// <param name="keepReadable">画素を読み返せる控えをメモリに残すか (絵の形に沿って切り抜く Sprite を作る時に要る)</param>
+        public static Texture2D GetOrLoadTexture(string path, bool keepReadable = true)
         {
+            if (path == null || _missingPaths.Contains(path)) return null;
             if (_textureCache.TryGetValue(path, out var cached) && cached != null)
                 return cached;
 
@@ -60,11 +65,11 @@ namespace TownOfHost
             try
             {
                 var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(path);
-                if (stream == null) return null;
+                if (stream == null) { _missingPaths.Add(path); return null; }
                 texture = new Texture2D(1, 1, TextureFormat.ARGB32, false);
                 using MemoryStream ms = new();
                 stream.CopyTo(ms);
-                ImageConversion.LoadImage(texture, ms.ToArray());
+                ImageConversion.LoadImage(texture, ms.ToArray(), !keepReadable);
                 _textureCache[path] = texture;
             }
             catch

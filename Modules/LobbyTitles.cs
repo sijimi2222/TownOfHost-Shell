@@ -181,37 +181,39 @@ public static class LobbyTitles
     // 上の余白を二つ名の行の分だけ負にして、名前の行を元の高さに戻す。
     static readonly System.Collections.Generic.HashSet<int> shiftedTexts = new();
 
-    /// <summary>ロビーの名前表示を作った直後に呼ぶ (FixedUpdate)</summary>
-    public static void DecorateLocal(PlayerControl pc)
+    /// <summary>ロビーの名前表示を書き換えた直後に呼ぶ (FixedUpdate)。位置が決まったら true</summary>
+    public static bool DecorateLocal(PlayerControl pc)
     {
         try
         {
             var text = pc?.cosmetics?.nameText;
-            if (text == null) return;
+            if (text == null) return false;
             var current = text.text ?? "";
             bool titled = Array.Exists(TitleLines, line => current.Contains(line));
             if (!titled)
             {
                 ResetLocal(pc);
-                return;
+                return true;
             }
             text.ForceMeshUpdate();
             var info = text.textInfo;
-            if (info == null || info.lineCount < 2) return;
+            if (info == null || info.lineCount < 2) return false;
             float shift = info.lineInfo[0].baseline - info.lineInfo[1].baseline;
-            if (shift <= 0f) return;
+            if (shift <= 0f) return false;
             var margin = text.margin;
-            if (Mathf.Abs(margin.y + shift) < 0.0001f) return;
+            if (Mathf.Abs(margin.y + shift) < 0.0001f) return true;
             margin.y = -shift;
             text.margin = margin;
             shiftedTexts.Add(text.GetInstanceID());
+            return true;
         }
-        catch (Exception e) { Logger.Warn($"二つ名の位置の調整に失敗: {e.Message}", "LobbyTitles"); }
+        catch (Exception e) { Logger.Warn($"二つ名の位置の調整に失敗: {e.Message}", "LobbyTitles"); return false; }
     }
 
     /// <summary>二つ名の位置の調整を元に戻す (ロビー以外・二つ名が無い時)</summary>
     public static void ResetLocal(PlayerControl pc)
     {
+        if (shiftedTexts.Count == 0) return;
         var text = pc?.cosmetics?.nameText;
         if (text == null || !shiftedTexts.Remove(text.GetInstanceID())) return;
         var margin = text.margin;

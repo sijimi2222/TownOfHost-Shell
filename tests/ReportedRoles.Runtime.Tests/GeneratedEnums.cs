@@ -770,6 +770,12 @@ public enum CustomRoles
     BubbleBomber = 407,
     GreedySanta = 408,
     HyperSaw = 409,
+    ChargeKiller = 410,
+    TimeWatcher = 411,
+    Respawner = 412,
+    Gunblader = 413,
+    CardSlasher = 414,
+    AllGambler = 415,
     Notice = 1073,
     // Added without changing any existing Shell role/add-on IDs.
     MadKind = 377,
@@ -1139,10 +1145,11 @@ public enum CustomWinner
         Infectioner = CustomRoles.Infectioner,
         TrainDriver = CustomRoles.TrainDriver,
         Snowballer = CustomRoles.Snowballer,
+        AllGambler = CustomRoles.AllGambler,
         BombPasser = CustomRoles.BombPasser,
 
         SuddenDeathRed = 1000, SuddenDeathBlue = 1001, SuddenDeathYellow = 1002, SuddenDeathGreen = 1003, SuddenDeathPurple = 1004
 
     }
-internal static class EnumFixture {public const string Hash="648b047109f40a042727eb9cf197cda1518c30a4b8b1c847157801bae55667b1";}
+internal static class EnumFixture {public const string Hash="4e1a57972478722af981cb18277ae5f53f571021bb95fffad9dbea178f844ba3";}
 }

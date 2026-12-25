@@ -76,7 +76,9 @@
         <Reference Include="$(ShellAndroidRefs)\core\*.dll" Condition="'$(ShellPlatform)' == 'Android'" Private="false" />
         <Reference Include="$(ShellAndroidRefs)\interop\*.dll" Condition="'$(ShellPlatform)' == 'Android'" Private="false" />
 
-		<EmbeddedResource Include=".\Resources\**" />
+		<EmbeddedResource Include=".\Resources\**" Exclude=".\Resources\string.csv;.\Resources\achievements.csv" />
+		<!-- どこからも読まれない画像 (名前が #U30bf… に化けた写しなど) は DLL に入れない。ファイルは残してある -->
+		<EmbeddedResource Remove=".\Resources\TOHhm\Button\#U*.png;.\Resources\TOHhm\タイトルなし.png;.\Resources\TOHhm\ShowOption.jpg" />
 
 		
 
@@ -91,6 +93,36 @@
 	</ItemGroup>
 
 
+
+	<!-- 文字の表はよく縮むので、gzip にして埋める。名前は元の名前 + ".gz" (読む側は Modules/Translator.cs の OpenTable)。TOH-L のやり方を参考にした -->
+	<UsingTask TaskName="ShellGzipFiles" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+		<ParameterGroup>
+			<Files ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+			<OutDir ParameterType="System.String" Required="true" />
+		</ParameterGroup>
+		<Task>
+			<Using Namespace="System.IO" />
+			<Using Namespace="System.IO.Compression" />
+			<Code Type="Fragment" Language="cs"><![CDATA[
+Directory.CreateDirectory(OutDir);
+foreach (var f in Files)
+{
+    using (var o = File.Create(Path.Combine(OutDir, Path.GetFileName(f.ItemSpec) + ".gz")))
+    using (var gz = new GZipStream(o, CompressionLevel.Optimal))
+    using (var i = File.OpenRead(f.GetMetadata("FullPath")))
+        i.CopyTo(gz);
+}
+]]></Code>
+		</Task>
+	</UsingTask>
+	<Target Name="ShellPackText" BeforeTargets="BeforeBuild">
+		<ItemGroup><_ShellText Include=".\Resources\string.csv;.\Resources\achievements.csv" /></ItemGroup>
+		<ShellGzipFiles Files="@(_ShellText)" OutDir="$(IntermediateOutputPath)packed" />
+		<ItemGroup>
+			<_ShellTextGz Include="@(_ShellText->'$(IntermediateOutputPath)packed\%(Filename)%(Extension).gz')" />
+			<EmbeddedResource Include="@(_ShellTextGz)" LogicalName="TownOfHost.Resources.%(_ShellTextGz.Filename)%(_ShellTextGz.Extension)" />
+		</ItemGroup>
+	</Target>
 
 	<ItemGroup>
 

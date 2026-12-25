@@ -689,6 +689,7 @@ namespace TownOfHost
                 CountTypes.StandMaster => true,
 
                 CountTypes.Villain => true,
+                CountTypes.AllGambler => true,
 
                 _ => false,
 

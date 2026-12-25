@@ -37,10 +37,15 @@ class Faction
 
 
         var id = 70720;
+        int NextId()
+        {
+            id = ShellOptionIds.NextFactionId(id);
+            return id++;
+        }
 
         List<CustomRoles> AddWinners = [CustomRoles.Amanojaku];
 
-        foreach (var role in EnumHelper.GetAllValues<CustomRoles>().Where(role => role.IsNeutral() && role != CustomRoles.LessThan && role is not CustomRoles.Romeo and not CustomRoles.Juliet and not CustomRoles.Eliminator and not CustomRoles.Informant and not CustomRoles.LifeSaver and not CustomRoles.Germaphobia).OrderBy(x => x.GetRoleInfo()?.ConfigId ?? 100000))
+        foreach (var role in EnumHelper.GetAllValues<CustomRoles>().Where(role => role.IsNeutral() && role != CustomRoles.LessThan && role is not CustomRoles.Romeo and not CustomRoles.Juliet and not CustomRoles.Eliminator and not CustomRoles.Informant and not CustomRoles.LifeSaver and not CustomRoles.Germaphobia and not CustomRoles.AllGambler).OrderBy(x => x.GetRoleInfo()?.ConfigId ?? 100000))
 
         {
 
@@ -64,7 +69,7 @@ class Faction
 
             }
 
-            var option = BooleanOptionItem.Create(id++, "AssingroleType", true, TabGroup.Addons, false).SetSubRoleOptionItem(CustomRoles.Faction).SetEnabled(() =>
+            var option = BooleanOptionItem.Create(NextId(), "AssingroleType", true, TabGroup.Addons, false).SetSubRoleOptionItem(CustomRoles.Faction).SetEnabled(() =>
 
             {
 
@@ -96,7 +101,7 @@ class Faction
 
         {
 
-            var option = BooleanOptionItem.Create(id++, "AssingroleType", true, TabGroup.Addons, false).SetSubRoleOptionItem(CustomRoles.Faction).SetEnabled(() => role.IsEnable());
+            var option = BooleanOptionItem.Create(NextId(), "AssingroleType", true, TabGroup.Addons, false).SetSubRoleOptionItem(CustomRoles.Faction).SetEnabled(() => role.IsEnable());
 
             option.ReplacementDictionary = new Dictionary<string, string> { { "%roletype%", UtilsRoleText.GetRoleColorAndtext(role) } };
 
@@ -118,7 +123,7 @@ class Faction
         eliminatorOption.ReplacementDictionary = new Dictionary<string, string>
             { { "%roletype%", UtilsRoleText.GetRoleColorAndtext(CustomRoles.Eliminator) } };
         OptionRole.TryAdd(CustomRoles.Eliminator, eliminatorOption);
-        foreach (var (newRole, optionId) in new[] { (CustomRoles.Informant, 994390), (CustomRoles.LifeSaver, 994490), (CustomRoles.Germaphobia, 996090) })
+        foreach (var (newRole, optionId) in new[] { (CustomRoles.Informant, 994390), (CustomRoles.LifeSaver, 994490), (CustomRoles.Germaphobia, 996090), (CustomRoles.AllGambler, TownOfHost.Roles.Neutral.AllGambler.FactionOptionId) })
         {
             var newOption = BooleanOptionItem.Create(optionId, "AssingroleType", true, TabGroup.Addons, false)
                 .SetSubRoleOptionItem(CustomRoles.Faction).SetEnabled(() => newRole.IsEnable());
