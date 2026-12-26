@@ -266,6 +266,7 @@ internal sealed class SlashBomb
     void UpdateLabel()
     {
         if (label is not { Created: true }) return;
+        if (label.DrawOn(Neutral.BombArt.Look(SecondsLeft), holder, Neutral.BombArt.Above)) return;
         if (SecondsLeft == shownSeconds && Time.time < sendAt) return;
         sendAt = Time.time + SendInterval;
         var point = (Vector2)holder.transform.position + new Vector2(0f, 1.1f);

@@ -141,11 +141,13 @@ public sealed class Spider : RoleBase, IImpostor, IUsePhantomButton
 
     void PlaceTrap()
     {
-        traps.Add(new TrapInfo
+        var trap = new TrapInfo
         {
             Position = Player.transform.position,
             ArmTimer = ArmTime,
-        });
+        };
+        traps.Add(trap);
+        ShowWeb(trap, Player.PlayerId);
 
         cooldownTimer = TrapCooldown;
         Player.RpcResetAbilityCooldown(Sync: true);
@@ -193,6 +195,7 @@ public sealed class Spider : RoleBase, IImpostor, IUsePhantomButton
                     trap.CaughtId = pc.PlayerId;
                     trap.HoldTimer = CatchDuration;
                     ApplyCatch(pc.PlayerId, CatchDuration);
+                    ShowWeb(trap, pc.PlayerId);
                     changed = true;
                     break;
                 }
@@ -218,6 +221,11 @@ public sealed class Spider : RoleBase, IImpostor, IUsePhantomButton
         if (changed) SendRpc();
     }
 
+
+    // クライアントモードの絵。ホストモードと同じように、巣の場所が分かるのは置いた本人と、かかった人だけ
+    void ShowWeb(TrapInfo trap, byte viewer)
+        => ClientEffect.Show(() => traps.Contains(trap)
+            ? (new ClientLook(ClientArt.Web, CatchDistance * 2f, Number: trap.CaughtId == byte.MaxValue ? 0 : 1, Flag: trap.Armed), trap.Position) : null, viewer);
 
     void ApplyCatch(byte targetId, float holdTime)
     {

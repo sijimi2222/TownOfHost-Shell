@@ -49,6 +49,7 @@ namespace TownOfHost
         ShuffleRole,//= 0x09
         NaturalDisasters,
         Kedoro,
+        KillBattle,
 
         All = int.MaxValue
 
@@ -87,6 +88,7 @@ namespace TownOfHost
         OtherOption,//その他の設定
         NaturalDisasters,
         Kedoro,
+        KillBattle,
 
 
 
@@ -243,7 +245,7 @@ namespace TownOfHost
 
             "Standard", "HideAndSeek", "TaskBattle", "StandardHAS", "SuddenDeath", "MurderMystery",
 
-            "DummyBattleRoyale", "DummyHunter", "ShuffleRole", "NaturalDisasters", "Kedoro",
+            "DummyBattleRoyale", "DummyHunter", "ShuffleRole", "NaturalDisasters", "Kedoro", "KillBattle",
 
         };
 
@@ -1600,6 +1602,7 @@ namespace TownOfHost
 
             DummyHunter.SetupOptionItem();
             NaturalDisasters.SetupOptionItem();
+            KillBattle.SetupOptionItem();
 
             //DummyBattleRoyaleManager.SetupOptionItem();
 
@@ -3786,7 +3789,7 @@ namespace TownOfHost
 
                     {
 
-                        if (info.RoleName is CustomRoles.AlienHijack or CustomRoles.NDPlayer) continue;
+                        if (info.RoleName is CustomRoles.AlienHijack or CustomRoles.NDPlayer or CustomRoles.KillBattler) continue;
 
                         SetupRoleOptions(info);
 

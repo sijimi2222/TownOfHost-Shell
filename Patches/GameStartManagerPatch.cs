@@ -180,9 +180,11 @@ namespace TownOfHost
             {
                 if (!AmongUsClient.Instance) return;
                 if (__instance == null) return;
+                Modules.Island.IslandLobby.Tick(__instance);
                 string warningMessage = "";
                 if (AmongUsClient.Instance.AmHost)
                 {
+                    ClientMode.LobbyTick();
                     bool canStartGame = true;
                     List<string> mismatchedPlayerNameList = new();
                     foreach (var client in AmongUsClient.Instance.allClients.ToArray())
@@ -192,7 +194,7 @@ namespace TownOfHost
                         if (dummyComponent != null && dummyComponent.enabled)
                             continue;
 
-                        if (!MatchVersions(client.Character.PlayerId, true))
+                        if (ClientMode.RoomActive ? !ClientMode.Ready(client.Character.PlayerId) : !MatchVersions(client.Character.PlayerId, true))
                         {
                             canStartGame = false;
                             mismatchedPlayerNameList.Add(Utils.ColorString(Palette.PlayerColors[client.ColorId], client.Character.Data.PlayerName));
@@ -201,8 +203,10 @@ namespace TownOfHost
                     if (!canStartGame)
                     {
                         __instance.StartButton.gameObject.SetActive(false);
+                        ClientMode.OnStartHidden();
                         warningMessage = Utils.ColorString(Color.red, string.Format(GetString("Warning.MismatchedVersion"), String.Join(" ", mismatchedPlayerNameList), $"<{Main.ModColor}>{Main.ModName}</color>"));
                     }
+                    else ClientMode.RestoreStart(__instance);
 
                     __instance.GameStartText.text += $"\n<size=2.5><#ff1919>({GetString("ClicktoCancel")})</size>";
                 }
@@ -300,6 +304,8 @@ namespace TownOfHost
         {
             public static bool Prefix(GameStartManager __instance)
             {
+                if (!ClientMode.CanBegin()) return false;
+                if (!Modules.Island.IslandPicker.CanBegin()) return false;
                 // 同じ開始操作では一度だけ警告し、開始処理自体はそのまま続行する。
                 if (AmongUsClient.Instance.AmHost && !lowPlayerCountWarningSent
                     && PlayerCatch.AllPlayerControls.Count(pc => pc.Data != null && !pc.Data.Disconnected
@@ -586,6 +592,7 @@ namespace TownOfHost
                         if (SuddenDeathMode.TeamPurple.Contains(host.Character.PlayerId)) color = ModColors.codepurple;
                         mark = $"  <{color}>★</color>";
                     }
+                    mark += KillBattle.LobbyStar(host?.Character);
                     var colorid = host?.ColorId ?? 0;
                     var colorr = Palette.PlayerColors.Length > colorid ? Palette.PlayerColors[colorid] : ModColors.White;
                     __instance.playerName.text = host == null ? "???" : $"<b>{host.PlayerName.Color(colorr)}{mark}</b>";

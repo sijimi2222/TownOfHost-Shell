@@ -147,6 +147,7 @@ namespace TownOfHost
         public static bool Prefix(ShipStatus __instance)
 
         {
+            if (Modules.Island.IslandStage.Active) return false; // 温泉街ステージに、閉められるドアはない
 
             if (Options.CurrentGameMode is CustomGameMode.HideAndSeek or CustomGameMode.StandardHAS or CustomGameMode.SuddenDeath or CustomGameMode.MurderMystery) return false;
 

@@ -36,13 +36,14 @@ public class AmongUsClient {public static AmongUsClient Instance=new();public bo
 public class ShipStatus {public static ShipStatus Instance=new();}
 public class ExileController {public static ExileController Instance;}
 public class PlayerPhysics {}
-public class NetworkedPlayerInfo {public byte PlayerId;}
+public class PlayerOutfit {public int ColorId;}
+public class NetworkedPlayerInfo {public byte PlayerId;public bool Disconnected;public PlayerOutfit DefaultOutfit=new();}
 public class TextColor {public Color color;}
 public class Body {public TextColor BodySprite=new();}
 public class Cosmetics {public Body currentBodySprite=new();public TextColor colorBlindText=new();}
 public class PlayerControl {
  public static PlayerControl LocalPlayer;
- public byte PlayerId;public bool Alive=true,inVent,onLadder,inMovingPlat,AmOwner,Mod=true;
+ public NetworkedPlayerInfo Data=new();public byte PlayerId;public bool Alive=true,inVent,onLadder,inMovingPlat,AmOwner,Mod=true;
  public Transform transform=new();public Cosmetics cosmetics=new();public Vector2 TruePosition;
  public RoleBase Role;public AmongUs.GameOptions.RoleTypes NativeRole;
  public readonly List<Vector2> Snaps=new();public int SettingsMarks;
@@ -60,7 +61,7 @@ namespace TownOfHost.Roles.Core {
   public RoleBase(SimpleRoleInfo info,PlayerControl player,Func<HasTask> tasks=null){Player=player;player.Role=this;CustomRoleManager.AllActiveRoles[player.PlayerId]=this;}
   public bool Is(PlayerControl p)=>p?.PlayerId==Player.PlayerId;
   protected Sender CreateSender()=>new();protected static object GetIntroSound(AmongUs.GameOptions.RoleTypes role)=>null;
-  public virtual void Add(){}public virtual void OnDestroy(){}public virtual void OnDead(PlayerControl p){}public virtual void OnFixedUpdate(PlayerControl p){}public virtual void AfterMeetingTasks(){}public virtual void OnStartMeeting(){}
+  public virtual void Add(){}public virtual void OnDestroy(){}public virtual void OnDead(PlayerControl p){}public virtual void OnMurderPlayerAsTarget(MurderInfo i){}public virtual bool GetTemporaryName(ref string name,ref bool NoMarker,bool isForMeeting,PlayerControl seer,PlayerControl seen=null)=>false;public virtual void OnFixedUpdate(PlayerControl p){}public virtual void AfterMeetingTasks(){}public virtual void OnStartMeeting(){}
   public virtual bool OnCompleteTask(uint id)=>true;public virtual bool CanTask()=>true;public virtual bool CanUseAbilityButton()=>true;public virtual bool CanVentMoving(PlayerPhysics p,int id)=>true;public virtual bool OnEnterVent(PlayerPhysics p,int id)=>true;
   public virtual AmongUs.GameOptions.RoleTypes? AfterMeetingRole=>null;public virtual void ApplyGameOptions(AmongUs.GameOptions.IGameOptions opt){}
   public virtual void OnReportDeadBody(PlayerControl p,NetworkedPlayerInfo n){}public virtual string GetProgressText(bool comms=false,bool GameLog=false)=>"";public virtual string GetMark(PlayerControl seer,PlayerControl seen=null,bool isForMeeting=false)=>"";
@@ -75,7 +76,7 @@ namespace TownOfHost.Roles.Core {
   public MurderInfo(PlayerControl k,PlayerControl t,PlayerControl ak=null,PlayerControl at=null){AttemptKiller=k;AttemptTarget=t;AppearanceKiller=ak??k;AppearanceTarget=at??t;}
  }
  public static class CustomRoleManager {
-  public static Dictionary<byte,RoleBase> AllActiveRoles=new();
+  public static Dictionary<byte,RoleBase> AllActiveRoles=new();public static HashSet<Func<PlayerControl,PlayerControl,bool,string>> MarkOthers=new();public static HashSet<Action<PlayerControl>> OnFixedUpdateOthers=new();
   public static void OnMurderPlayer(PlayerControl k,PlayerControl t){t.Alive=false;}
   public static void OnCheckMurder(PlayerControl k,PlayerControl t,PlayerControl ak,PlayerControl at,bool a,bool b,int n,CustomDeathReason r){t.Alive=false;}
  }
@@ -91,7 +92,7 @@ namespace TownOfHost {
  public enum CustomRoleTypes {Crewmate,Neutral,Impostor}
  public enum CountTypes {Crew}
  public enum CustomDeathReason {Suicide,RunOver}
- public enum GeneralOption {KillCooldown,ImpostorVision,CanVent}
+ public enum GeneralOption {KillCooldown,ImpostorVision,CanVent,TaskAwakening}
  public enum OptionFormat {Seconds,Times,Multiplier,Players,day}
  public enum OptionZeroNotation {Infinity}
  public record NumberRule(float Min,float Max,float Step);
@@ -99,10 +100,10 @@ namespace TownOfHost {
   public static Dictionary<int,OptionItem> Items=new();public float Value;public Dictionary<string,string> ReplacementDictionary;
   public OptionItem SetParent(OptionItem p)=>this;public OptionItem SetParentRole(CustomRoles r)=>this;
   public int GetInt()=>(int)Value;public float GetFloat()=>Value;public bool GetBool()=>Value!=0;
-  public OptionItem SetValueFormat(OptionFormat format)=>this;public OptionItem SetZeroNotation(OptionZeroNotation format)=>this;
+  public OptionItem SetOptionName(Func<string> name)=>this;public OptionItem SetValueFormat(OptionFormat format)=>this;public OptionItem SetZeroNotation(OptionZeroNotation format)=>this;
   public static OptionItem Create(SimpleRoleInfo i,int o,object key,NumberRule rule,float value,bool flag,OptionItem parent=null){var item=new OptionItem{Value=value};Items.Add(i.ConfigId+o,item);return item;}
  }
- public class IntegerOptionItem:OptionItem {} public class FloatOptionItem:OptionItem {}
+ public class IntegerOptionItem:OptionItem {} public class FloatOptionItem:OptionItem {public static OptionItem Create(SimpleRoleInfo i,int o,object key,FloatValueRule rule,float value,bool flag)=>OptionItem.Create(i,o,key,null,value,flag);}
  public static class BooleanOptionItem {public static OptionItem Create(SimpleRoleInfo i,int o,object key,bool value,bool flag,OptionItem parent=null)=>OptionItem.Create(i,o,key,null,value?1:0,flag,parent);public static OptionItem Create(int id,string key,bool value,int tab,bool flag)=>new();}
  public class SoloWinOption {public static Dictionary<CustomRoles,SoloWinOption> AllData=new();public OptionItem OptionWin;public static void Create(SimpleRoleInfo info,int offset,int defo=0){var item=OptionItem.Create(info,offset,"priority",null,defo,false);AllData.Add(info.RoleName,new(){OptionWin=item});}}
  public static class OverrideTasksData {public static void Create(SimpleRoleInfo i,int offset){}}
@@ -112,6 +113,7 @@ namespace TownOfHost {
  public static class Event {public static bool CheckRole(CustomRoles r)=>true;}
  public static class NetworkSafety {public const int NameByteLimit=800;}
  public static class Ext {
+  public static TaskState GetPlayerTaskState(this PlayerControl p)=>new();public static PlayerControl GetPlayerControl(this byte id)=>PlayerCatch.AllPlayerControls.FirstOrDefault(p=>p.PlayerId==id);
   public static bool IsAlive(this PlayerControl p)=>p?.Alive==true;public static RoleBase GetRoleClass(this PlayerControl p)=>p.Role;public static CustomRoles GetCustomRole(this PlayerControl p)=>p.Role is MuterDummy?CustomRoles.Muter:CustomRoles.Impostor;
   public static int GetClientId(this PlayerControl p)=>p.PlayerId;public static bool IsModClient(this PlayerControl p)=>p.Mod;public static void SetRealKiller(this PlayerControl p,PlayerControl k){}public static void RpcMeetingKill(this PlayerControl p,PlayerControl t){p.Alive=false;}
   public static Vector2 GetTruePosition(this PlayerControl p)=>p.TruePosition;public static void RpcSnapToForced(this PlayerControl p,Vector2 pos,Hazel.SendOption option){p.Snaps.Add(pos);p.transform.position=pos;p.TruePosition=pos;}
@@ -120,17 +122,18 @@ namespace TownOfHost {
   public static string GetNameWithRole(this PlayerControl p)=>"player";public static string RemoveHtmlTags(this string t)=>t;public static bool IsSystemMessage(this string t)=>false;
  }
  public class MuterDummy:RoleBase {public MuterDummy(SimpleRoleInfo i,PlayerControl p):base(i,p){}}
- public static class PlayerCatch {public static List<PlayerControl> AllPlayerControls=new();public static IEnumerable<PlayerControl> AllAlivePlayerControls=>AllPlayerControls.Where(p=>p.IsAlive());}
- public static class Main {public const float LagTime=.1f;public static bool DebugVersion;}
- public static class GameStates {public static bool IsInTask=true,IsMeeting,CalledMeeting;}
+ public static class PlayerCatch {public static PlayerControl GetPlayerById(byte id)=>AllPlayerControls.FirstOrDefault(p=>p.PlayerId==id);public static List<PlayerControl> AllPlayerControls=new();public static IEnumerable<PlayerControl> AllAlivePlayerControls=>AllPlayerControls.Where(p=>p.IsAlive());}
+ public static class Main {public static Dictionary<byte,float> AllPlayerSpeed=new();public static RealOptions RealOptionsData=new();public const float LagTime=.1f;public static bool DebugVersion;}
+ public class TaskState {public int CompletedTasksCount=99;}
+ public static class GameStates {public static bool IsInTask=true,IsMeeting,CalledMeeting,InGame=true,IsEnded;}
  public static class AURoleOptions {public static float EngineerCooldown,EngineerInVentMaxTime,PhantomCooldown;}
  public static class Translator {public static string GetString(string key)=>key;}
- public static class Utils {public const string AdditionalWinnerMark="win",AdditionalAliveWinnerMark="alive";public static bool IsActive(SystemTypes s)=>false;public static string ColorString(Color c,string t)=>t;public static void SendMessage(string t,byte id){}}
+ public static class Utils {public static void AllPlayerKillFlash(){}public const string AdditionalWinnerMark="win",AdditionalAliveWinnerMark="alive";public static bool IsActive(SystemTypes s)=>false;public static string ColorString(Color c,string t)=>t;public static void SendMessage(string t,byte id){}}
  public static class UtilsRoleText {public static string GetRoleName(CustomRoles r)=>r.ToString();public static Color GetRoleColor(CustomRoles r)=>new();public static string GetRoleColorAndtext(CustomRoles r)=>r.ToString();}
  public static class UtilsGameLog {public static void AddGameLog(string a,string b){}}
  public static class UtilsName {public static string GetPlayerColor(PlayerControl p)=>"player";}
- public static class UtilsNotifyRoles {public static void NotifyRoles(bool OnlyMeName=false,PlayerControl SpecifySeer=null){}}
- public class LateTask {public static int Scheduled;public LateTask(Action a,float t,string n,bool log=false){Scheduled++;}}
+ public static class UtilsNotifyRoles {public static void NotifyRoles(bool OnlyMeName=false,PlayerControl SpecifySeer=null,bool NoCache=false){}}
+ public class LateTask {public static int Scheduled;public static Action Last;public LateTask(Action a,float t,string n,bool log=false){Scheduled++;Last=a;}}
  public static class Logger {public static void Info(string m,string t){}public static void Warn(string m,string t){}public static void Error(string m,string t){}}
  public class Achievement {public Achievement(SimpleRoleInfo i,params object[] args){}}
  public static class Achievements {public static void RpcCompleteAchievement(byte id,int a,Achievement b,int c){}}
@@ -152,7 +155,12 @@ namespace TownOfHost.Modules {
  }
  public class CustomNetObject {
   public static int Despawned;public PlayerControl PlayerControl=new();public Vector2 Position;
-  protected void CreateNetObject(Vector2 p)=>OnCreated();protected virtual void OnCreated(){}protected virtual void OnCreateFailed(){}protected void SetName(string n){}protected void SnapToPosition(Vector2 p){Position=p;}public void Despawn()=>Despawned++;
+  // クライアントモードの代わり: ClientMode が true の時に作った物は、絵として記録する
+  public static bool ClientMode;public static List<(CustomNetObject Item,ClientLook Look,Vector2 Pos)> Drawings=new();public static int EndDraws;
+  protected bool Drawn{get;private set;}protected virtual bool ClientDrawn=>false;protected virtual byte ClientViewer=>255;protected virtual void OnDrawn(){}
+  public bool DrawAt(ClientLook look,Vector2 pos){if(!Drawn)return false;Drawings.Add((this,look,pos));return true;}
+  protected void EndDraw(){EndDraws++;}
+  protected void CreateNetObject(Vector2 p){if(ClientMode&&ClientDrawn){Drawn=true;PlayerControl=null;OnDrawn();}else OnCreated();}protected virtual void OnCreated(){}protected virtual void OnCreateFailed(){}protected void SetName(string n){}protected void SetAppearance(int colorId,string skinId="",string hatId="",string petId="",string visorId="",string displayName=null){}protected void SnapToPosition(Vector2 p){Position=p;}public void Despawn()=>Despawned++;
  }
  public static class NameArtLift {public static int ArtLines(string s)=>1;public static string Wrap(string s)=>s;public static bool TryMeasureOffset(PlayerControl p,int lines,out Vector2 offset,out Vector2 size){offset=size=new();return false;}}
 }

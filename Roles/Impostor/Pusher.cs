@@ -161,6 +161,7 @@ public sealed class Pusher : RoleBase, IImpostor, IUsePhantomButton
     static bool TryGetPushSpot(MapNames map, PlayerControl target, out Vector2 pushPos)
     {
         pushPos = default;
+        if (Modules.Island.IslandStage.Active) return false; // 島に、スケルドの落とし場所はない
         if (!PushPositions.TryGetValue(map, out var spots)) return false;
         var pos = (Vector2)target.transform.position;
         foreach (var spot in spots)

@@ -116,6 +116,7 @@ public sealed class Gimlet : RoleBase, IImpostor, IUsePhantomButton
         dir = Time.time - lastMoveAt < 0.5f && lastMoveDir.sqrMagnitude > 0.5f
             ? lastMoveDir
             : (Player.cosmetics.FlipX ? Vector2.left : Vector2.right);
+        if (ClientAim.TryGet(Player, out var aim)) dir = aim;
         hitTargets.Clear();
         dashing = true;
         dashUntil = Time.time + dashTime;
@@ -144,6 +145,7 @@ public sealed class Gimlet : RoleBase, IImpostor, IUsePhantomButton
         }
         if (!dashing)
         {
+            if (GameStates.IsInTask) ClientAim.Want(Player, AimStyle.Guide);
             var pos = (Vector2)Player.transform.position;
             var delta = pos - lastPos;
             if (delta.magnitude > 0.02f)
@@ -181,7 +183,7 @@ public sealed class Gimlet : RoleBase, IImpostor, IUsePhantomButton
     {
         if (drill == null) return;
         var deg = Mathf.RoundToInt(Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
-        drill.Show($"<size=300%><rotate={deg}><#9AA0A6>▶</color></rotate></size>");
+        drill.Show($"<size=300%><rotate={deg}><#9AA0A6>▶</color></rotate></size>", new(ClientArt.Drill, 0.9f, deg));
         drill.MoveTo(dashPos + bodyOffset + dir * 0.7f + new Vector2(0f, 0.1f));
     }
 

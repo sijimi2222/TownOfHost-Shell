@@ -66,7 +66,7 @@ public static class ReactorSystemTypeUpdateSystemPatch
 
         }
 
-        if (Options.CurrentGameMode is CustomGameMode.SuddenDeath or CustomGameMode.MurderMystery) return false;
+        if (Options.CurrentGameMode is CustomGameMode.SuddenDeath or CustomGameMode.MurderMystery or CustomGameMode.KillBattle) return false;
 
         if (RoleAddAddons.GetRoleAddon(player.GetCustomRole(), out var data, player, subrole: CustomRoles.Slacker) && data.GiveSlacker.GetBool()) return false;
 
@@ -113,6 +113,7 @@ public static class ReactorSystemTypeUpdateSystemPatch
                 case CustomGameMode.Kedoro: __instance.Countdown = Options.KedoroSabotageTime.GetFloat(); return;
 
                 case CustomGameMode.MurderMystery: __instance.Countdown = 60; return;
+                case CustomGameMode.KillBattle: __instance.Countdown = KillBattle.AlarmCountdown; return;
 
             }
 

@@ -163,6 +163,9 @@ public static class CustomRoleManager
 
 
 
+        // キルバトルでは、確定死のほかは死なせずに復活させる
+        if (KillBattle.IsActive && !KillBattle.OnCheckMurder(attemptKiller, attemptTarget)) return false;
+
         if (force != true && TaskTurnFortune.TryHandleKill(attemptKiller, attemptTarget)) return false;
         var killerRole = attemptKiller.GetRoleClass();
 
@@ -2487,6 +2490,7 @@ public enum CustomRoles
     Gunblader = 413,
     CardSlasher = 414,
     AllGambler = 415,
+    KillBattler = 416, // キルバトルの参加者 (普通の配役には出ない)
     Notice = 1073,
     // Added without changing any existing Shell role/add-on IDs.
     MadKind = 377,

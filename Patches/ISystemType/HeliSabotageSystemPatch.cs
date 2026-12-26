@@ -62,7 +62,7 @@ public static class HeliSabotageSystemUpdateSystemPatch
 
         }
 
-        if (Options.CurrentGameMode is CustomGameMode.SuddenDeath or CustomGameMode.MurderMystery) return false;
+        if (Options.CurrentGameMode is CustomGameMode.SuddenDeath or CustomGameMode.MurderMystery or CustomGameMode.KillBattle) return false;
 
         if (RoleAddAddons.GetRoleAddon(player.GetCustomRole(), out var data, player, subrole: CustomRoles.Slacker) && data.GiveSlacker.GetBool()) return false;
 
@@ -110,7 +110,7 @@ public static class HeliSabotageSystemPatch
 
     {
 
-        if (!__instance.IsActive || (!Options.SabotageActivetimerControl.GetBool() && !(Options.CurrentGameMode is CustomGameMode.SuddenDeath or CustomGameMode.MurderMystery)))
+        if (!__instance.IsActive || (!Options.SabotageActivetimerControl.GetBool() && !(Options.CurrentGameMode is CustomGameMode.SuddenDeath or CustomGameMode.MurderMystery or CustomGameMode.KillBattle)))
 
             return;
 
@@ -130,6 +130,11 @@ public static class HeliSabotageSystemPatch
 
             }
 
+            if (KillBattle.IsActive)
+            {
+                __instance.Countdown = UnityEngine.Mathf.Min(__instance.Countdown, KillBattle.AlarmCountdown);
+                return;
+            }
             if (Options.CurrentGameMode is CustomGameMode.MurderMystery)
 
             {

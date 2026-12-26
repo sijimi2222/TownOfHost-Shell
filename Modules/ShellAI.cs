@@ -179,7 +179,7 @@ namespace TownOfHost.Modules
         private static string GetEnabledRolesReply()
         {
             // /n rと同じモード別候補・設定判定を使用。実配役やPlayerStateは参照しない。
-            var candidates = GameModeManager.IsStandardClass()
+            var candidates = GameModeManager.IsStandardClass() && !KillBattle.IsActive
                 ? CustomRolesHelper.AllStandardRoles.Concat(CustomRolesHelper.AllAddOns)
                 : Options.CurrentGameMode == CustomGameMode.HideAndSeek
                     ? CustomRolesHelper.AllHASRoles.AsEnumerable()

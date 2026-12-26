@@ -46,6 +46,8 @@ namespace TownOfHost
 
             }
 
+            colorCode = KillBattle.NameColor(target.PlayerId) ?? colorCode;
+
             if (Roles.Madmate.MadCleaner.KnowsAlly(seer, target))
                 colorCode = "FF0000";
 

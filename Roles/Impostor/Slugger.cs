@@ -248,7 +248,7 @@ public sealed class Slugger : RoleBase, IImpostor, IUsePhantomButton
     {
         fanForward = forward;
         if (fan == null) return;
-        fan.Show(FanArt(forward));
+        fan.Show(FanArt(forward), new(ClientArt.Fan, 0.95f, forward ? (Player.cosmetics.FlipX ? 180f : 0f) : 90f, Flag: forward));
         fan.MoveTo(FanPoint());
     }
 

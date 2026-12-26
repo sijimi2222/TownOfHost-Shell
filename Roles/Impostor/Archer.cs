@@ -215,6 +215,7 @@ public sealed class Archer : RoleBase, IImpostor, IUsePhantomButton
             IsUseing = true;
 
             SendRpc();
+            ShowArrow();
 
             if (IsMyArrow)
 
@@ -311,6 +312,7 @@ public sealed class Archer : RoleBase, IImpostor, IUsePhantomButton
                 IsUseing = true;
 
                 SendRpc();
+                ShowArrow();
 
                 if (IsMyArrow)
 
@@ -366,6 +368,14 @@ public sealed class Archer : RoleBase, IImpostor, IUsePhantomButton
 
         }
 
+    }
+
+    // クライアントモードの絵。矢が見えないのはホストモードと同じなので、撃った本人にだけ見せる
+    void ShowArrow()
+    {
+        float angle = Mathf.Atan2(ArrowPosition.y, ArrowPosition.x) * Mathf.Rad2Deg;
+        ClientEffect.Show(() => IsUseing && Player != null && Player.IsAlive()
+            ? (new ClientLook(ClientArt.Arrow, 0.9f, angle), ArrowLastPos) : null, Player.PlayerId);
     }
 
     bool IsShipRoom(int i = 0, bool IsTp = false)

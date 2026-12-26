@@ -92,6 +92,7 @@ namespace TownOfHost
 
                 if (Options.CurrentGameMode is CustomGameMode.SuddenDeath) { SendMessage(GetString("SuddenDeathInfo"), PlayerId); }
 
+                if (KillBattle.IsActive) { SendMessage(GetString("GameModeInfo_KillBattle"), PlayerId); }
                 if (Options.IsStandardHAS) { SendMessage(GetString("StandardHASInfo"), PlayerId); }
 
                 if (Options.EnableGM.GetBool()) { SendMessage(GetRoleName(CustomRoles.GM) + GetString("GMInfoLong"), PlayerId); }
@@ -210,6 +211,9 @@ namespace TownOfHost
 
                     break;
 
+                case CustomGameMode.KillBattle:
+                    sb.Append($"<size=30%>{GetString("GameModeInfo_KillBattle")}</size>\n");
+                    break;
                 case CustomGameMode.StandardHAS:
 
                     sb.Append($"<size=30%>{GetString("StandardHASInfo")}</size>\n");
@@ -688,9 +692,9 @@ namespace TownOfHost
 
             CustomRoles[] addons = null;
 
-            if (GameModeManager.IsStandardClass()) roles = CustomRolesHelper.AllStandardRoles;
+            if (GameModeManager.IsStandardClass() && !KillBattle.IsActive) roles = CustomRolesHelper.AllStandardRoles;
 
-            if (GameModeManager.IsStandardClass()) addons = CustomRolesHelper.AllAddOns;
+            if (GameModeManager.IsStandardClass() && !KillBattle.IsActive) addons = CustomRolesHelper.AllAddOns;
             if (Options.CurrentGameMode == CustomGameMode.HideAndSeek) roles = CustomRolesHelper.AllHASRoles;
             // 陣営ごとにまとめてから並べる(インポスター→マッド→クルー→ニュートラル。陣営の中は今まで通りの順)。
             // 役職の番号順のままだと、後から追加した役職が別の陣営の間に入り、「☆CrewMates」などの見出しが2回出ていた。

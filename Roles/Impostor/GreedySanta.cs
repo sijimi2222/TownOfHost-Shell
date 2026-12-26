@@ -459,6 +459,12 @@ public sealed class GreedySanta : RoleBase, IImpostor, IUsePhantomButton
         if (!force && Time.time < nextSendAt) return;
         nextSendAt = Time.time + SendInterval;
 
+        if (tiles[0].DrawHeld(new(ClientArt.Net, NetArt.Length(OptionNetSize.GetFloat()), q, full ? 0xffd24au : 0xd6213bu, Flag: full), Player, NetArt.Cell(OptionNetSize.GetFloat())))
+        {
+            shownKey = key;
+            shownAt = home;
+            return;
+        }
         var art = NetArt.Get(q, full, OptionNetSize.GetFloat());
         var dirUnit = (Vector2)(Quaternion.Euler(0f, 0f, q) * Vector3.right);
         var hand = home + new Vector2(0f, -0.1f);
@@ -490,6 +496,8 @@ public sealed class GreedySanta : RoleBase, IImpostor, IUsePhantomButton
         nextSendAt = Time.time + SendInterval;
         // 袋は背中側(歩いている向きと反対)に担ぐ
         var side = facing.x < -0.1f ? 0.45f : facing.x > 0.1f ? -0.45f : 0f;
+        var body = (Vector2)Player.transform.position - Player.GetTruePosition();
+        if (tiles[0].DrawOn(new(ClientArt.Sack, 0.75f), Player, new Vector2(side, 0.55f) - body)) return;
         tiles[0].ShowSack(Player.GetTruePosition() + new Vector2(side, 0.55f));
     }
 
@@ -557,6 +565,17 @@ public sealed class SantaTile : CustomNetObject
     public float CellWorld => cellWorld;
 
     public SantaTile() => CreateNetObject(ParkPosition);
+
+    protected override bool ClientDrawn => true;
+    protected override void OnDrawn() => Created = true;
+
+    /// <summary>クライアントモードの絵を who の手元に出す。cell は1マスの大きさ(当たる範囲をホストモードと合わせるため)</summary>
+    public bool DrawHeld(ClientLook look, PlayerControl who, float cell)
+    {
+        if (!Drawn) return false;
+        cellWorld = cell;
+        return DrawOn(look, who, new Vector2(0f, -0.1f));
+    }
 
     protected override void OnCreated()
     {
@@ -636,6 +655,7 @@ public sealed class SantaTile : CustomNetObject
 
     public void Hide()
     {
+        if (Drawn) { EndDraw(); return; }
         if (!Created || art == "") return;
         art = "";
         SetName("");
@@ -705,6 +725,10 @@ public static class NetArt
         if (Mathf.Abs(v) > half) return 'o';
         return 't';
     }
+
+    /// <summary>クライアントモードの大きさ: 1マスと、手元から輪の先までの長さ(ワールド)</summary>
+    public static float Cell(float size) => Mathf.RoundToInt(1450f * size / N) * NameArtLift.CellPerPercent;
+    public static float Length(float size) => N / Span * Cell(size);
 
     static Rendered Render(int angle, bool full, float size)
     {

@@ -329,13 +329,13 @@ namespace TownOfHost
                         switch (Main.NormalOptions.MapId)
                         {
                             case 0:
-                                if (Vector2.Distance(PlayerPos, DevicePos["SkeldAdmin"]) <= usableDistance)
+                                if (Vector2.Distance(PlayerPos, (Modules.Island.IslandStage.Active ? Modules.Island.IslandMap.Admin : DevicePos["SkeldAdmin"])) <= usableDistance)
                                 {
                                     doComms |= Options.DisableSkeldAdmin.GetBool();
                                     RoleDisable |= AdminUsecheck(pc);
                                     if (!pc.inVent && !doComms && !RoleDisable) AdminTimer(pc, PlayerPos);
                                 }
-                                if (Vector2.Distance(PlayerPos, DevicePos["SkeldCamera"]) <= usableDistance)
+                                if (Vector2.Distance(PlayerPos, (Modules.Island.IslandStage.Active ? Modules.Island.IslandMap.Camera : DevicePos["SkeldCamera"])) <= usableDistance)
                                 {
                                     doComms |= Options.DisableSkeldCamera.GetBool();
                                     RoleDisable |= LogAndCamUsecheck(pc);

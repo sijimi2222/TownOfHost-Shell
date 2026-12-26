@@ -2,6 +2,7 @@ using HarmonyLib;
 using UnityEngine;
 using AmongUs.GameOptions;
 
+using TownOfHost.Modules;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Core.Interfaces;
 
@@ -42,6 +43,10 @@ public static class AbilityButtonDoClickPatch
     public static bool Prefix(AbilityButton __instance)
     {
         var player = PlayerControl.LocalPlayer;
+        // クライアントモードで、狙いながら使う役 (スナイパーなど)
+        if (ClientAim.Press(__instance)) return false;
+        // クライアントモードのスナイパー。狙えない時 (試合の始まりなど) に押しても、ファントムとして消えない
+        if (TownOfHost.Roles.Impostor.Sniper.HoldsPhantom(player)) return false;
 
         // hamo beta Infect: host-local button uses the same authoritative action as Vanilla.
         if (AmongUsClient.Instance.AmHost && player.GetRoleClass() is TownOfHost.Roles.Impostor.Infect infect)

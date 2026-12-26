@@ -14,6 +14,10 @@ namespace TownOfHost.Modules;
 /// </summary>
 public static class NameArtLift
 {
+    /// <summary>文字の大きさ1%の時の、1マス(0.8em)の幅(ワールド)。実際のログの列車(90%、13マスで1.55・16マスで1.89)から。
+    /// クライアントモードでは文字を測れないので、当たる範囲をホストモードに合わせるために使う</summary>
+    public const float CellPerPercent = 0.0013f;
+
     const string Open = "<size=4800%>";
     const int Lines = 10;
     const string Tail = "<#0000>.";   // 最後の空行も行として数えさせるための透明な点(閉じタグは省いてバイトを節約)

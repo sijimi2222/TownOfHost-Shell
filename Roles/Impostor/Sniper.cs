@@ -17,7 +17,7 @@ public sealed class Sniper : RoleBase, IImpostor
             typeof(Sniper),
             player => new Sniper(player),
             CustomRoles.Sniper,
-            () => RoleTypes.Shapeshifter,
+            () => UsesPhantom ? RoleTypes.Phantom : RoleTypes.Shapeshifter,
             CustomRoleTypes.Impostor,
             7100,
             SetupOptionItem,
@@ -48,6 +48,7 @@ public sealed class Sniper : RoleBase, IImpostor
         CanNomalShape = OpCanShape.GetBool();
         ShapeCooldown = OpShapeCool.GetFloat();
         ShapeDuration = OpShapeDuration.GetFloat();
+        UseAim = ClientMode.Active;
 
         CustomRoleManager.SuffixOthers.Add(GetMarkOthers);
     }
@@ -96,6 +97,20 @@ public sealed class Sniper : RoleBase, IImpostor
     float ShapeCooldown;
     float ShapeDuration;
     bool MeetingReset;
+    // クライアントモード: 変身せずに、能力ボタンで構えて、もう一度押すと狙った方へ撃つ
+    float ScopeUntil, NextScopeAt, ShotUntil, ShotAngle;
+    int rifle;
+    // 参加者の画面では、ホストから状態が届いた時に true になる
+    bool UseAim;
+    // クライアントモードは変身しないので、対象を選ぶ画面が出ないファントムのボタンにする。
+    // 弾を使い切った後に変身できる設定の時だけは、変身が要るのでシェイプシフターのまま。
+    // 参加者はモードを知らないので、ホストから配られた自分の役で見分ける
+    static bool UsesPhantom => ClientMode.Active ? OpCanShape?.GetBool() == false
+        : AmongUsClient.Instance != null && !AmongUsClient.Instance.AmHost && HoldsPhantom(PlayerControl.LocalPlayer);
+    /// <summary>ファントムのボタンを持つスナイパーか (ホストモードではいつも false)。本当に消えないように止める時に使う</summary>
+    internal static bool HoldsPhantom(PlayerControl player)
+        => player != null && player.Data?.Role != null && player.Data.Role.Role == RoleTypes.Phantom
+            && (player.Is(CustomRoles.Sniper) || player.GetRoleClass()?.HaveAddRole() == CustomRoles.Sniper);
     public static void SetupOptionItem()
     {
         SniperBulletCount = IntegerOptionItem.Create(RoleInfo, 10, OptionName.SniperBulletCount, new(1, 99, 1), 2, false)
@@ -114,7 +129,10 @@ public sealed class Sniper : RoleBase, IImpostor
     {
         AURoleOptions.ShapeshifterDuration = ShapeDuration;
         AURoleOptions.ShapeshifterCooldown = ShapeCooldown;
+        if (UseAim) AURoleOptions.PhantomCooldown = ShapeCooldown;
     }
+    // ファントムのボタンは、弾が無くなったら使い道が無いので消す
+    public override bool CanUseAbilityButton() => BulletCount > 0 || !HoldsPhantom(Player);
     public override void Add()
     {
         Logger.Disable("Sniper");
@@ -127,6 +145,7 @@ public sealed class Sniper : RoleBase, IImpostor
         AimTime = 0f;
         MeetingReset = false;
         ShowArrowTime = 0f;
+        ScopeUntil = NextScopeAt = 0f;
 
         Snipers.Add(this);
     }
@@ -141,6 +160,18 @@ public sealed class Sniper : RoleBase, IImpostor
         {
             sender.Writer.Write(sn);
         }
+        // クライアントモードの時だけ足す (ホストモードの通信は今までと同じ形のまま)
+        if (!UseAim) return;
+        sender.Writer.Write(BulletCount);
+        sender.Writer.Write(IsAim);
+    }
+
+    bool TryAim(out Vector2 aim)
+    {
+        if (ClientAim.TryGet(Player, out aim)) return true;
+        if (Player != PlayerControl.LocalPlayer || !ClientAim.TryLocal(out var degrees)) return false;
+        aim = ClientAim.Direction(degrees);
+        return true;
     }
 
     public override void ReceiveRPC(MessageReader reader)
@@ -151,6 +182,13 @@ public sealed class Sniper : RoleBase, IImpostor
         {
             ShotNotify.Add(reader.ReadByte());
             count--;
+        }
+        if (reader.Position < reader.Length)
+        {
+            UseAim = true;
+            BulletCount = reader.ReadInt32();
+            IsAim = reader.ReadBoolean();
+            AimTime = 0f;
         }
         Logger.Info($"{Player.GetNameWithRole().RemoveHtmlTags()}:ReceiveRPC", "Sniper");
     }
@@ -163,6 +201,7 @@ public sealed class Sniper : RoleBase, IImpostor
     public override bool CheckShapeshift(PlayerControl target, ref bool animate)
     {
         if (!Player.IsAlive() || (BulletCount <= 0 && !CanNomalShape)) return false;
+        if (UseAim && BulletCount > 0) return false;
         return true;
     }
     /// <summary>
@@ -187,6 +226,11 @@ public sealed class Sniper : RoleBase, IImpostor
         var snipeBasePos = SnipeBasePosition;
         var snipePos = Player.transform.position;
         var dir = (snipePos - snipeBasePos).normalized;
+        if (UseAim)
+        {
+            if (!TryAim(out var aim)) return targets;
+            dir = aim;
+        }
 
         //至近距離で外す対策に一歩後ろから判定を開始する
         snipePos -= dir;
@@ -269,6 +313,62 @@ public sealed class Sniper : RoleBase, IImpostor
             return;
         }
 
+        Snipe();
+    }
+
+    //能力ボタン (クライアントモードだけ)
+    void OnAimPress()
+    {
+        if (BulletCount <= 0 || !Player.IsAlive()) return;
+        if (!IsAim)
+        {
+            if (Time.time < NextScopeAt) return;
+            IsAim = true;
+            AimTime = 0f;
+            LastPosition = Player.transform.position;
+            ShotUntil = 0f;
+            int mine = ++rifle; //前の銃が残っている間に構え直しても、出るのは1つだけ
+            ClientEffect.Follow(this, () => mine == rifle ? RiflePicture() : default);
+            ScopeUntil = ShapeDuration <= 0f ? float.MaxValue : Time.time + ShapeDuration;
+            SendRPC();
+            UtilsNotifyRoles.NotifyRoles(SpecifySeer: Player);
+            return;
+        }
+        EndScope();
+        //前に撃った時の矢印が残っていたら消してから、場所を入れ替える
+        foreach (var pc in PlayerCatch.AllPlayerControls) GetArrow.Remove(pc.PlayerId, SnipeBasePosition);
+        SnipeBasePosition = Player.transform.position;
+        ShotUntil = Time.time + 0.4f;
+        //撃った場所に銃の印を残す。矢印で全員に知らせる設定なら同じ時間だけ全員に、知らせない設定なら本人にだけ見せる
+        var arrowTime = OpShowArrowTime.GetFloat();
+        ClientEffect.Flash(new(ClientArt.GunMark, 0.62f, Color: 0xff1919), Player.GetTruePosition(), arrowTime > 0f ? arrowTime : 5f, arrowTime > 0f ? ClientDraw.Everyone : Player.PlayerId);
+        Snipe();
+        SendRPC();
+        UtilsNotifyRoles.NotifyRoles(SpecifySeer: Player);
+    }
+
+    //手に持つ銃。構えている間と、撃った直後だけ出す
+    ClientLook RiflePicture()
+    {
+        bool shot = Time.time < ShotUntil;
+        if (!IsAim && !shot) return default;
+        var degrees = ClientAim.TryGet(Player, out var aim) ? ClientAim.Degrees(aim) : Player.cosmetics.FlipX ? 180f : 0f;
+        return new(ClientArt.Rifle, 1.35f, Mathf.Repeat(shot ? ShotAngle : ShotAngle = degrees, 360f), Flag: shot);
+    }
+
+    //構えをやめる。弾は減らない
+    void EndScope()
+    {
+        if (!IsAim) return;
+        IsAim = false;
+        AimTime = 0f;
+        NextScopeAt = Time.time + Mathf.Max(0f, ShapeCooldown - 0.5f);
+        Player.RpcResetAbilityCooldown();
+    }
+
+    //今の位置から撃つ
+    void Snipe()
+    {
         //一発消費して
         BulletCount--;
 
@@ -297,7 +397,7 @@ public sealed class Sniper : RoleBase, IImpostor
 
             //あたった通知
             if (CanUseKillButton()) Player.SetKillCooldown();
-            else Player.RpcProtectedMurderPlayer(target);
+            else Player.RpcProtectedMurderPlayer(Player);
 
             //スナイプが起きたことを聞こえそうな対象に通知したい
             targets.Remove(snipedTarget);
@@ -351,7 +451,17 @@ public sealed class Sniper : RoleBase, IImpostor
             }
         }
 
-        if (!AimAssist) return;
+        if (UseAim && AmongUsClient.Instance.AmHost && BulletCount > 0 && GameStates.IsInTask && !GameStates.CalledMeeting)
+        {
+            if (IsAim && Time.time > ScopeUntil)
+            {
+                EndScope();
+                SendRPC();
+            }
+            ClientAim.Want(Player, IsAim ? AimStyle.Scope : AimStyle.None, OnAimPress);
+        }
+
+        if (!AimAssist && !(UseAim && GameStates.CalledMeeting)) return;
 
         if (!IsAim) return;
 
@@ -380,6 +490,7 @@ public sealed class Sniper : RoleBase, IImpostor
     public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
         MeetingReset = true;
+        if (UseAim) IsAim = false; //構えは会議でほどける
         foreach (var pc in PlayerCatch.AllPlayerControls)
             GetArrow.Remove(pc.PlayerId, SnipeBasePosition);
     }

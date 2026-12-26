@@ -203,6 +203,7 @@ public sealed class Sage : RoleBase
     {
 
         PetActionManager.Unregister(Player.PlayerId);
+        StepInPlace.Stop(Player.PlayerId);
 
 
 
@@ -275,6 +276,8 @@ public sealed class Sage : RoleBase
 
 
         SnapPlayerToSaved();
+        // 賢者ステップ。クライアントモードでは、バリア中にその場で足踏みする
+        if (ClientMode.Active) StepInPlace.Start(Player, savedPosition, BarrierDuration);
 
 
 
@@ -295,6 +298,7 @@ public sealed class Sage : RoleBase
         if (!isBarrierActive) return;
 
         isBarrierActive = false;
+        StepInPlace.Stop(Player.PlayerId);
 
         barrierTimer = 0f;
 
@@ -388,7 +392,8 @@ public sealed class Sage : RoleBase
 
         var currentPos = Player.transform.position;
 
-        if (Vector2.Distance(currentPos, savedPosition) > 0.02f)
+        // 足踏み中は各自の画面で位置を止めているので、戻す通信は送らない
+        if (!StepInPlace.Holds(Player.PlayerId) && Vector2.Distance(currentPos, savedPosition) > 0.02f)
 
             SnapPlayerToSaved();
 
@@ -564,7 +569,8 @@ public sealed class Sage : RoleBase
 
     {
 
-        using var sender = CreateSender();
+        // 足踏みの終わりが届かないと止まったままになるので、クライアントモードでは必ず届く送り方にする
+        using var sender = CreateSender(ClientMode.Active ? SendOption.Reliable : SendOption.None);
 
         sender.Writer.Write(isBarrierActive);
 
@@ -575,6 +581,8 @@ public sealed class Sage : RoleBase
         sender.Writer.Write(savedPosition.x);
 
         sender.Writer.Write(savedPosition.y);
+        // ホストモードの通信の形は変えない
+        if (ClientMode.Active) sender.Writer.Write(true);
 
     }
 
@@ -595,6 +603,9 @@ public sealed class Sage : RoleBase
         float y = reader.ReadSingle();
 
         savedPosition = new Vector2(x, y);
+        bool step = reader.Position < reader.Length && reader.ReadBoolean();
+        if (step && isBarrierActive) StepInPlace.Start(Player, savedPosition, BarrierDuration);
+        else StepInPlace.Stop(Player.PlayerId);
 
     }
 

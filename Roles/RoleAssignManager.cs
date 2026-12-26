@@ -333,7 +333,7 @@ namespace TownOfHost.Roles
             TownOfHost.Roles.Core.TaskTurnFortune.ApplyAll();
             AssignCount.Clear();
             AssignRoleList.Clear();
-            if (NaturalDisasters.IsThisMode) return;
+            if (NaturalDisasters.IsThisMode || KillBattle.IsActive) return;
 
             switch (AssignMode)
             {

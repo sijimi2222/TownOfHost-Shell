@@ -50,7 +50,7 @@ namespace TownOfHost
             //注:この時点では役職は設定されていません。
 
             GameStates.Intro = true;
-
+            ClientMode.OnGameStart();
             Main.NormalOptions.roleOptions.SetRoleRate(RoleTypes.GuardianAngel, 0, 0);
             TownOfHost.Roles.Vanilla.Influencer.ApplyOptions();
 
@@ -517,6 +517,11 @@ namespace TownOfHost
 
 
 
+            if (KillBattle.IsActive)
+            {
+                AssignKillBattle(senders);
+                return false;
+            }
             if (Options.CurrentGameMode != CustomGameMode.HideAndSeek)
 
             {
@@ -997,6 +1002,16 @@ namespace TownOfHost
                     ExtendedRpc.RpcSetCustomRole(pair.Key, pair.Value.MainRole);
                 GameEndChecker.SetPredicateToKedoro();
             }
+            else if (KillBattle.IsActive)
+            {
+                foreach (var pair in PlayerState.AllPlayerStates)
+                    ExtendedRpc.RpcSetCustomRole(pair.Key, pair.Value.MainRole);
+                CustomRoleManager.CreateInstance();
+                KillBattle.SyncAll();
+                HudManager.Instance.SetHudActive(true);
+                foreach (var pc in PlayerCatch.AllPlayerControls.Where(pc => !pc.IsTestBot())) pc.ResetKillCooldown();
+                GameEndChecker.SetPredicateToKillBattle();
+            }
             else if (NaturalDisasters.IsThisMode)
             {
                 foreach (var pc in PlayerCatch.AllPlayerControls.Where(pc => !pc.IsTestBot() && !pc.Is(CustomRoles.GM)))
@@ -1371,6 +1386,34 @@ namespace TownOfHost
 
             }
 
+        }
+
+        // キルバトル: 全員を、自分だけインポスターに見える役にする (AssignDesyncRole と同じやり方)
+        private static void AssignKillBattle(Dictionary<byte, CustomRpcSender> senders)
+        {
+            var members = new List<PlayerControl>();
+            foreach (var pc in PlayerCatch.AllPlayerControls.Where(pc => !pc.IsTestBot()))
+            {
+                if (pc.AmOwner && Options.EnableGM.GetBool())
+                {
+                    pc.RpcSetCustomRole(CustomRoles.GM);
+                    pc.RpcSetRole(RoleTypes.Crewmate, Main.SetRoleOverride);
+                    pc.Data.IsDead = true;
+                    continue;
+                }
+                if (pc.isDummy && !DebugModeManager.DummyAssignRole.GetBool())
+                {
+                    pc.RpcSetCustomRole(CustomRoles.Crewmate);
+                    pc.RpcSetRole(RoleTypes.Crewmate);
+                    continue;
+                }
+                members.Add(pc);
+                PlayerState.GetByPlayerId(pc.PlayerId).SetMainRole(CustomRoles.KillBattler);
+                RpcSetRoleReplacer.OverriddenSenderList.Add(senders[pc.PlayerId]);
+                pc.StartCoroutine(pc.CoSetRole(pc.AmOwner ? RoleTypes.Crewmate : RoleTypes.Scientist, Main.SetRoleOverride));
+                pc.Data.IsDead = true;
+            }
+            KillBattle.AssignTeams(members);
         }
 
         public static void MakeDesyncSender(Dictionary<byte, CustomRpcSender> senders, Dictionary<(byte, byte), RoleTypes> rolesMap)

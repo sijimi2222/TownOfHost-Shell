@@ -570,7 +570,7 @@ namespace TownOfHost
         {
             if (NaturalDisasters.IsThisMode) return false;
 
-            if (Options.CurrentGameMode is CustomGameMode.SuddenDeath or CustomGameMode.MurderMystery) return false;
+            if (Options.CurrentGameMode is CustomGameMode.SuddenDeath or CustomGameMode.MurderMystery or CustomGameMode.KillBattle) return false;
 
             if (pc.GetPlayerState() is null) return false;
 

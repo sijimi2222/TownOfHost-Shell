@@ -398,6 +398,18 @@ public sealed class TrapNetObject : CustomNetObject
         CreateNetObject(position);
     }
 
+    protected override bool ClientDrawn => true;
+
+    // 全員に見せるのは、作動した加速・減速だけ (今までと同じ)
+    protected override byte ClientViewer => _activated && _type != NiceTrapperTrapType.Notify ? ClientDraw.Everyone : _owner.PlayerId;
+
+    protected override void OnDrawn() => DrawAt(_type switch
+    {
+        NiceTrapperTrapType.Speed => new(ClientArt.TrapSpeed, 0.9f, Color: 0x4488ff, Flag: _activated),
+        NiceTrapperTrapType.Slow => new(ClientArt.TrapSlow, 0.9f, Color: 0xff4444, Flag: _activated),
+        _ => new(ClientArt.TrapNotify, 0.9f, Color: 0xffff00, Flag: _activated),
+    }, _pos);
+
     protected override void OnCreated()
     {
         if (PlayerControl == null) return;

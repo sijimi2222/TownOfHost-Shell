@@ -201,6 +201,7 @@ namespace TownOfHost.Roles.Impostor
         public override void OnReportDeadBody(PlayerControl repo, NetworkedPlayerInfo __)
         {
             meetingPassed = true;
+            RemoveBloodstains();
             if (AddOns.Common.Amnesia.CheckAbilityreturn(Player)) return;
             foreach (var targetId in BittenPlayers.Keys)
             {
@@ -208,6 +209,14 @@ namespace TownOfHost.Roles.Impostor
                 KillBitten(target, true);
             }
             BittenPlayers.Clear();
+        }
+        public override void OnStartMeeting() => RemoveBloodstains();
+        // 会議が始まる前に血痕を消す。血痕はダミーのプレイヤーなので、残したまま会議に入ると
+        // MOD を入れていない人の会議画面が開かなくなる (2026-12-25 のログで確認。ノヴァのタイルと同じ)
+        void RemoveBloodstains()
+        {
+            foreach (var stain in activeBloodstains) stain.Remove();
+            activeBloodstains.Clear();
         }
         public bool OverrideKillButtonText(out string text)
         {
@@ -261,8 +270,7 @@ namespace TownOfHost.Roles.Impostor
         {
             disposed = true;
             // 表示中の血痕を確実に片付ける(死亡・役職変化時のリーク防止)。
-            foreach (var stain in activeBloodstains) stain.Remove();
-            activeBloodstains.Clear();
+            RemoveBloodstains();
             pendingBloodstainPositions.Clear();
         }
         public static Dictionary<int, Achievement> achievements = new();

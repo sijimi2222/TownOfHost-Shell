@@ -137,6 +137,8 @@ public sealed class Samurai : RoleBase, IImpostor, IUsePhantomButton
 
         if (killCount > 0)
         {
+            // クライアントモードの絵。誰が斬ったか周りに分からないのはホストモードと同じなので、本人にだけ見せる
+            ClientEffect.Flash(new(ClientArt.Slash, SlashRange, forward.x < 0f ? 180f : 0f, 0xff4040), origin, 0.4f, Player.PlayerId);
             ForceResetKillCooldown();
             RestorePositionWithoutWarp(position);
         }

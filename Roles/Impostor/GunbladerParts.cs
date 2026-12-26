@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
+using TownOfHost.Modules;
 
 namespace TownOfHost.Roles.Impostor;
 
@@ -155,6 +156,15 @@ public static class GunbladeArt
     };
     const float GunHandX = 1.5f, GunHandY = 5f;  // 手で持つ所(GunRows のマス、左上から)
     const int GunPercent = 48;                   // 1マスの文字の大きさ(%)
+
+    // クライアントモードの大きさ(ワールド)。文字の絵と同じ長さにする
+    public static float SwordCell(float size) => Mathf.RoundToInt(SizeBase * size / N) * NameArtLift.CellPerPercent;
+    public static ClientLook Look(GunbladeWeapon weapon, bool powered, int angle, float size)
+        => weapon == GunbladeWeapon.Gun
+            ? new(ClientArt.Gun, GunRows[0].Length * Mathf.RoundToInt(GunPercent * size) * NameArtLift.CellPerPercent, angle, 0xffcc33, Flag: powered)
+            : new(ClientArt.Sword, N / Span * SwordCell(size), angle, 0xffcc33, Flag: powered);
+    public static ClientLook BulletLook(bool powered, float thickness, float angle)
+        => new(ClientArt.Bullet, 0.2f * Mathf.Clamp(thickness, 0.5f, 5f), angle, powered ? 0x66ddffu : 0xffcc33u, Flag: powered);
 
     static readonly Dictionary<string, Picture> Cache = new();
 

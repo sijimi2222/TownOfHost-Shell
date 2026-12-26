@@ -26,6 +26,8 @@ public static partial class NaturalDisasters
     {
         public bool IsMovingDisaster => Kind == DisasterKind.Tornado || Kind == DisasterKind.Tsunami;
         static readonly Vector2[] WaveDirections = { Vector2.right, Vector2.left, Vector2.down, Vector2.up };
+        static readonly float[] WaveAngles = { 0f, 180f, 270f, 90f }; // WaveDirections の向き (度)
+        const float TornadoRadius = .65f;
         Vector2 direction;
         Rect movementBounds;
         float movementTimer, pullTimer, nextTurn, nextBounce, nextDirectionLog;
@@ -116,7 +118,7 @@ public static partial class NaturalDisasters
 
         public bool TickMovement()
         {
-            if (cancelled || !Ready || !movementStarted || PlayerControl == null) return true;
+            if (cancelled || !Ready || !movementStarted || !Drawn && PlayerControl == null) return true;
             movementTimer += Time.fixedDeltaTime;
             pullTimer += Time.fixedDeltaTime;
             Vector2 previous = Position;
@@ -130,7 +132,8 @@ public static partial class NaturalDisasters
                 Vector2 next = Position + direction * (speed * dt);
                 bool outside = !movementBounds.Contains(next);
                 bool wall = Kind == DisasterKind.Tornado && !tornadoWalls.GetBool()
-                    && PhysicsHelpers.AnythingBetween(PlayerControl.Collider, Position, next + direction * 2f, Constants.ShipOnlyMask, false);
+                    && (Drawn ? PhysicsHelpers.AnyNonTriggersBetween(Position, direction, (next - Position).magnitude + 2f, Constants.ShipOnlyMask)
+                        : PhysicsHelpers.AnythingBetween(PlayerControl.Collider, Position, next + direction * 2f, Constants.ShipOnlyMask, false));
                 if (outside && Kind == DisasterKind.Tsunami) return true;
                 if (outside || wall)
                 {
@@ -139,7 +142,7 @@ public static partial class NaturalDisasters
                 else if ((next - Position).sqrMagnitude > .000001f)
                 {
                     Position = next;
-                    PlayerControl.RpcSnapToForced(next);
+                    if (!DrawAt(Picture(0), next)) PlayerControl.RpcSnapToForced(next);
                 }
             }
             bool pull = pullTimer >= .1f;
@@ -160,7 +163,7 @@ public static partial class NaturalDisasters
                     float t = travel.sqrMagnitude > .000001f ? Mathf.Clamp01(Vector2.Dot(pos - previous, travel) / travel.sqrMagnitude) : 1f;
                     Vector2 nearest = previous + travel * t;
                     bool lethal = Kind == DisasterKind.Tornado
-                        ? (pos - nearest).sqrMagnitude <= .65f * .65f
+                        ? (pos - nearest).sqrMagnitude <= TornadoRadius * TornadoRadius
                         : ((distanceSq <= 1.05f * 1.05f && Vector2.Dot(delta, direction) >= 0f)
                             || ((pos - nearest).sqrMagnitude <= 1.05f * 1.05f && Vector2.Dot(pos - previous, direction) >= 0f));
                     if (lethal)

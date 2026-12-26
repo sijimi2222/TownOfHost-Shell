@@ -133,7 +133,8 @@ public sealed class LighthouseKeeper : RoleBase
         litTime = 0f;
         sendTimer = 0f;
         center = Player.GetTruePosition();
-        tower.Show(LighthouseArt.Tower, center + new Vector2(0f, 0.3f));
+        if (!tower.DrawAt(LighthouseArt.TowerLook, center + new Vector2(0f, 0.5f)))
+            tower.Show(LighthouseArt.Tower, center + new Vector2(0f, 0.3f));
         Logger.Info($"{Player.GetNameWithRole().RemoveHtmlTags()} が灯台を建てた 残り{stock}", nameof(LighthouseKeeper));
         SendRPC();
         UtilsNotifyRoles.NotifyRoles(OnlyMeName: true, SpecifySeer: Player);
@@ -162,6 +163,8 @@ public sealed class LighthouseKeeper : RoleBase
         sendTimer = SendInterval;
         var dir = Dir(angle);
         var range = OptionRange.GetFloat();
+        // クライアントモードでは、点を並べずに光の帯1枚にする。幅は当たる範囲と同じ
+        if (dots[0].DrawAt(new(ClientArt.Light, range, angle, 0xfff3a0, Mathf.RoundToInt(OptionBeamWidth.GetFloat())), center)) return;
         for (var i = 0; i < dots.Count; i++)
             dots[i].Show(LighthouseArt.Beam, center + dir * (range * (i + 1) / dots.Count));
     }
@@ -293,4 +296,5 @@ public static class LighthouseArt
 {
     public const string Tower = "<size=80%><line-height=0.75em><#fff3a0>▲</color>\n<#eeeeee>█</color>\n<#e24b4a>█</color>\n<#eeeeee>█</color>\n<#e24b4a>█</color></line-height></size>";
     public const string Beam = "<size=170%><#fff3a0>●</color></size>";
+    public static readonly ClientLook TowerLook = new(ClientArt.Tower, 1.3f, Color: 0xfff3a0);
 }

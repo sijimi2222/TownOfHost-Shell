@@ -168,7 +168,7 @@ public static partial class NaturalDisasters
 
         public void TickPhase4()
         {
-            if (cancelled || !Ready || PlayerControl == null) return;
+            if (cancelled || !Ready || !Drawn && PlayerControl == null) return;
 // Thunderstorm temporarily disabled
 //             if (Kind == DisasterKind.Thunderstorm)
 //             {

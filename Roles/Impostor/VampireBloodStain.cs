@@ -33,6 +33,10 @@ public sealed class VampireBloodStain : CustomNetObject
         CreateNetObject(_spawnPos);
     }
 
+    protected override bool ClientDrawn => true;
+
+    protected override void OnDrawn() => DrawAt(new(ClientArt.Blood, 0.8f), _spawnPos + new Vector2(0f, -0.25f));
+
     protected override void OnCreated()
     {
         // 星召喚(800%)よりだいぶ小さいサイズで、血痕らしく足元にポツンと出す。

@@ -774,7 +774,11 @@ public sealed class BeginnerImpostor : RoleBase, IImpostor, IUsePhantomButton
 
 
 
-        if (DummySpawnPointsByMap.TryGetValue(map, out var configuredPoints))
+        if (Modules.Island.IslandStage.Active) foreach (var room in Modules.Island.IslandMap.Rooms) available.Add(room.Spots[0]);
+
+
+
+        else if (DummySpawnPointsByMap.TryGetValue(map, out var configuredPoints))
 
             available.AddRange(configuredPoints);
 

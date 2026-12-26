@@ -315,6 +315,7 @@ namespace TownOfHost
                         MurderMystery.OnFixedUpdate();
 
                         DummyHunter.OnFixedUpdate();
+                        KillBattle.OnFixedUpdate();
 
 
 
@@ -596,6 +597,7 @@ namespace TownOfHost
 
 
 
+                    lobbyText += KillBattle.LobbyStar(__instance);
                     var client = __instance.GetClient();
 
                     if (BanManager.CheckWhiteList(client?.FriendCode, client?.ProductUserId))

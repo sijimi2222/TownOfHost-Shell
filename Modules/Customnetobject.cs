@@ -47,6 +47,61 @@ public class CustomNetObject
     protected virtual bool BatchSpawnAssignments => false;
     protected virtual float SpawnInterval => 0.4f;
 
+    // ===== クライアントモード (全員が Shell を入れている部屋) =====
+    // 絵で出せる役は ClientDrawn を true にする。その時は体を作らず、OnCreated の代わりに OnDrawn が呼ばれる。
+    // ホストモードでは Drawn が必ず false なので、今までの処理と通信は変わらない。
+    protected virtual bool ClientDrawn => false;
+    protected virtual byte ClientViewer => ClientDraw.Everyone;
+    protected virtual void OnDrawn() { }
+    protected bool Drawn { get; private set; }
+    private ushort drawId;
+    private ClientLook drawnLook;
+    private Vector2 drawnAt;
+
+    /// <summary>絵を出す・変える・動かす。クライアントモードで出していなければ何もせず false</summary>
+    public bool DrawAt(ClientLook look, Vector2 position)
+    {
+        if (!Drawn) return false;
+        if (retired || !CanTransmit) return true;
+        if (look.Follow == ClientLook.Nobody) Position = position;
+        if (look != drawnLook) ClientDraw.Show(drawId, ClientViewer, look, position);
+        else if ((position - drawnAt).sqrMagnitude > 0.0001f) ClientDraw.Move(drawId, ClientViewer, position);
+        else return true;
+        drawnLook = look;
+        drawnAt = position;
+        return true;
+    }
+
+    /// <summary>who に付いて動く絵を出す。offset は体の位置からのずれ</summary>
+    public bool DrawOn(ClientLook look, PlayerControl who, Vector2 offset)
+        => Drawn && (who == null || DrawAt(look with { Follow = who.PlayerId }, offset));
+
+    /// <summary>絵を消す (もう一度 DrawAt すれば出せる)</summary>
+    protected void EndDraw()
+    {
+        if (drawnLook.Art == ClientArt.None) return;
+        drawnLook = default;
+        ClientDraw.Remove(drawId, ClientViewer);
+    }
+
+    private void StartDrawing(Vector2 position)
+    {
+        Drawn = true;
+        drawId = ClientDraw.NewId();
+        Position = position;
+        ++MaxId;
+        Id = MaxId;
+        if (MaxId == int.MaxValue) MaxId = -1;
+        AllObjects.Add(this);
+        if (!CanCreate) { Despawn(); return; }
+        try { OnDrawn(); }
+        catch (Exception e)
+        {
+            Logger.Error(e.ToString(), "CNO.OnDrawn");
+            FailCreation();
+        }
+    }
+
     public void Despawn()
     {
         // Retire first: callbacks, repeated cleanup and reentrant failure handlers cannot respawn it.
@@ -78,6 +133,11 @@ public class CustomNetObject
         catch (Exception e) { Logger.Error(e.GetType().Name, "CNO.Despawn"); }
         finally
         {
+            if (Drawn)
+            {
+                try { EndDraw(); }
+                catch (Exception e) { Logger.Error(e.GetType().Name, "CNO.Despawn.Draw"); }
+            }
             // Local ownership cleanup must not depend on a live connection/current host.
             if (capturedPC != null)
             {
@@ -346,6 +406,7 @@ public class CustomNetObject
         sessionClient = client; sessionGame = client.GameId;
         bound = true; spawnClient = client; spawnGame = client.GameId; objectGeneration = spawnGeneration;
         OwnedObjects.Add(this);
+        if (ClientDrawn && ClientMode.Active) { StartDrawing(position); return; }
         uint generation = spawnGeneration;
         int game = client.GameId;
         var queue = BatchSpawnAssignments ? VisualSpawnQueue : SpawnQueue;

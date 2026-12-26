@@ -425,10 +425,32 @@ public sealed class TrainTile : CustomNetObject
         Failed = true;
     }
 
+    protected override bool ClientDrawn => true;
+
+    // ホストモードで実際に測った大きさ (機関車・客車)。当たる範囲を同じにする
+    protected override void OnDrawn()
+    {
+        Size = IsEngine ? new Vector2(1.89f, 1.07f) : new Vector2(1.55f, 0.97f);
+        Created = true;
+    }
+
+    bool IsEngine => art == TrainArt.Engine;
+    bool placed;
+
+    void DrawTrain()
+    {
+        if (!placed) return;
+        // 文字の絵と同じく、線路の高さに絵の中心が来る
+        DrawAt(new(IsEngine ? ClientArt.Engine : ClientArt.Car, Size.x, Number: left ? -1 : 1, Flag: horn), pendingCenter);
+    }
+
     public void SetHorn(bool value)
     {
         if (horn == value || !Created) return;
+
         horn = value;
+
+        if (Drawn) { DrawTrain(); return; }
         SendArt(TrainArt.Render(art, left, horn ? TrainArt.Horn : null));
     }
 
@@ -444,7 +466,14 @@ public sealed class TrainTile : CustomNetObject
     {
         pendingCenter = center;
         Center = center;
+
         if (!Created) return;
+
+        if (Drawn)
+        {
+            if (send || !placed) { placed = true; DrawTrain(); }
+            return;
+        }
         Position = center - offset;
         if (send) SnapToPosition(Position);
     }

@@ -246,6 +246,8 @@ namespace TownOfHost
         public static ConfigEntry<bool> AutoRehost { get; private set; }
         /// <summary>ほかの窓を見ている時に軽くする (Modules/Lightweight.cs)</summary>
         public static ConfigEntry<bool> LightInBackground { get; private set; }
+        public static ConfigEntry<bool> ClientModeRoom { get; private set; }
+        public static ConfigEntry<bool> IslandStage { get; private set; }
         /// <summary>Unity の待機スレッドの本数 (0 で変えない)</summary>
         public static ConfigEntry<int> JobWorkerLimit { get; private set; }
 
@@ -503,6 +505,11 @@ namespace TownOfHost
 
             AutoRehost = Config.Bind("Client Options", "Auto Rehost", false);
             LightInBackground = Config.Bind("Client Options", "Light In Background", true);
+            // 切り忘れて MOD なしの人が入れない部屋を作らないように、起動するたびに OFF へ戻す
+            ClientModeRoom = Config.Bind("Client Options", "Client Mode Room", false, "Host/search rooms where everyone has TOH-Shell. Reset to false at launch.");
+            ClientModeRoom.Value = false;
+            IslandStage = Config.Bind("Client Options", "Island Stage", false, "Island stage is chosen in the map picker. Reset to false at launch.");
+            IslandStage.Value = false;
             JobWorkerLimit = Config.Bind("Client Options", "Job Worker Limit", 2, "Number of idle Unity job worker threads to keep (0 = do not change). Applied at launch.");
 
             AutoRestartOnCrash = Config.Bind("Client Options", "Auto Restart On Crash", false);
@@ -974,6 +981,7 @@ namespace TownOfHost
         Catalyst = CustomRoles.Catalyst,
         Parity = CustomRoles.Parity,
         NDPlayer = CustomRoles.NDPlayer,
+        KillBattler = CustomRoles.KillBattler,
 
         Jester = CustomRoles.Jester,
 

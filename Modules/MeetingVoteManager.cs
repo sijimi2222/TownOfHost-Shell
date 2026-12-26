@@ -376,6 +376,7 @@ public class MeetingVoteManager
     /// </summary>
     private void ApplySkipAndNoVoteMode()
     {
+        if (KillBattle.IsActive) return; // 組分けを見せるだけの会議
         var ignoreSkipModeDueToFirstMeeting = MeetingStates.FirstMeeting && Options.WhenSkipVoteIgnoreFirstMeeting.GetBool();
         var ignoreSkipModeDueToNoDeadBody = !MeetingStates.IsExistDeadBody && Options.WhenSkipVoteIgnoreNoDeadBody.GetBool();
         var ignoreSkipModeDueToEmergency = MeetingStates.IsEmergencyMeeting && Options.WhenSkipVoteIgnoreEmergency.GetBool();

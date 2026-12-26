@@ -52,6 +52,7 @@ namespace TownOfHost {
 }
 namespace TownOfHost.Roles.Madmate{public static class Madpsycho{public static bool IsReflectionAttempt(MurderInfo info)=>false;}}
 namespace Hazel {public partial class MessageReader {public float ReadSingle(){var data=new byte[4];for(int i=0;i<4;i++)data[i]=ReadByte();return BitConverter.ToSingle(data);}}}
+namespace TownOfHost.Modules.Island{public static class IslandStage{public static bool Active=>false;}}
 namespace TownOfHost.Modules {
  public static class NetworkSafety {public const int NameByteLimit=800;}
  // Game/network substitute only. Native rendering is deliberately not simulated visually.
@@ -59,7 +60,12 @@ namespace TownOfHost.Modules {
   public static List<CustomNetObject> AllObjects=new();static Queue<(CustomNetObject Item,Vector2 Pos)> pending=new();static bool spawning;
   public static bool ThrowAppearance,ThrowMove;public static int RawNameCalls;public static List<string> Names=new();public static List<Vector2> Moves=new();
   public PlayerControl PlayerControl;public Vector2 Position;protected virtual bool CanCreate=>true;protected virtual bool DelayPlayerIdReset=>false;
-  protected void CreateNetObject(Vector2 p){pending.Enqueue((this,p));Process();}
+  // クライアントモードの代わり: ClientMode が true の時に作った物は、絵として記録する
+  public static bool ClientMode;public static List<(CustomNetObject Item,ClientLook Look,Vector2 Pos)> Drawings=new();public static int EndDraws;
+  protected bool Drawn{get;private set;}protected virtual bool ClientDrawn=>false;protected virtual byte ClientViewer=>255;protected virtual void OnDrawn(){}
+  public bool DrawAt(ClientLook look,Vector2 pos){if(!Drawn)return false;Drawings.Add((this,look,pos));return true;}
+  protected void EndDraw(){EndDraws++;}
+  protected void CreateNetObject(Vector2 p){if(ClientMode&&ClientDrawn){Drawn=true;AllObjects.Add(this);OnDrawn();return;}pending.Enqueue((this,p));Process();}
   static void Process(){if(spawning||pending.Count==0)return;spawning=true;var(next,pos)=pending.Dequeue();_ =new LateTask(()=>{if(next.CanCreate){next.PlayerControl=new(){PlayerId=254};next.PlayerControl.transform.position=pos;next.PlayerControl.cosmetics.nameText.transform.position=pos;next.Position=pos;AllObjects.Add(next);next.OnCreated();}spawning=false;Process();},.4f);}
   protected void SetAppearance(int colorId,string skinId="",string hatId="",string petId="",string visorId="",string displayName=null){var o=global::PlayerControl.LocalPlayer.Data.DefaultOutfit;if(ThrowAppearance)throw new InvalidOperationException("synthetic serialize failure");Names.Add(displayName??o.PlayerName);}
   protected void SetName(string name){RawNameCalls++;throw new InvalidOperationException("Unsafe raw dummy name RPC");}
@@ -67,6 +73,6 @@ namespace TownOfHost.Modules {
   public void Despawn(){AllObjects.Remove(this);PlayerControl=null;}
   protected virtual void OnCreated(){}protected virtual void OnFixedUpdate(){}public virtual void OnMeeting(){}
   public static void Tick(){foreach(var o in AllObjects.ToArray())o.OnFixedUpdate();}
-  public static void Reset(){AllObjects.Clear();pending.Clear();spawning=false;ThrowAppearance=ThrowMove=false;RawNameCalls=0;Names.Clear();Moves.Clear();}
+  public static void Reset(){AllObjects.Clear();pending.Clear();spawning=false;ThrowAppearance=ThrowMove=false;RawNameCalls=0;Names.Clear();Moves.Clear();ClientMode=false;Drawings.Clear();EndDraws=0;}
  }
 }

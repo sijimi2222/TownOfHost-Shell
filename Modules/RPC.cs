@@ -70,6 +70,11 @@ namespace TownOfHost
 
         // 既存の連番(240〜255)を動かさない、非ホスト用のホスト直送コマンドRPC。
 
+// 最後の番号が255(1バイトの上限)なので、空いている番号を使う
+        ClientModeAim = 236,
+        ClientModeStage = 237,
+        ClientModeDraw = 238,
+
         RequestCommandProcessing = 239,
 
         ModUnload = 240,
@@ -268,7 +273,8 @@ namespace TownOfHost
 
                 && Enum.IsDefined(typeof(CustomRPC), (int)callId)
 
-                && !(callId is (byte)CustomRPC.VersionCheck or (byte)CustomRPC.RequestRetryVersionCheck or (byte)CustomRPC.ModUnload or (byte)CustomRPC.ClientSendHideMessage or (byte)CustomRPC.RequestCommandProcessing))
+                && !(callId is (byte)CustomRPC.VersionCheck or (byte)CustomRPC.RequestRetryVersionCheck or (byte)CustomRPC.ModUnload or (byte)CustomRPC.ClientSendHideMessage or (byte)CustomRPC.RequestCommandProcessing)
+                && !ClientAim.Accepts(callId))
 
             {
 
@@ -360,6 +366,7 @@ if (!((CustomRPC)callId is CustomRPC.VersionCheck or CustomRPC.RequestRetryVersi
 
                         string forkId = 3 <= version.Major ? reader.ReadString() : Main.OriginalForkId;
 
+                        ClientMode.ReadProtocol(__instance.PlayerId, reader);
                         Main.playerVersion[__instance.PlayerId] = new PlayerVersion(version, tag, forkId);
                         Logger.Info($"VERSION_CHECK_RECEIVED from={__instance.PlayerId} match={GameStartManagerPatch.GameStartManagerUpdatePatch.MatchVersions(__instance.PlayerId)}", "CommandRelay");
 
@@ -666,6 +673,18 @@ if (!((CustomRPC)callId is CustomRPC.VersionCheck or CustomRPC.RequestRetryVersi
 
                     break;
 
+                case CustomRPC.ClientModeDraw:
+
+                    ClientDraw.Receive(reader, __instance.GetClientId() == AmongUsClient.Instance.HostId);
+                    break;
+                case CustomRPC.ClientModeAim:
+                    ClientAim.Receive(__instance, reader, __instance.GetClientId() == AmongUsClient.Instance.HostId);
+                    break;
+                case CustomRPC.ClientModeStage:
+                    Modules.Island.IslandStage.Receive(reader, __instance.GetClientId() == AmongUsClient.Instance.HostId);
+
+                    break;
+
                 case CustomRPC.GetAchievement:
 
                     byte id = reader.ReadByte();
@@ -853,9 +872,9 @@ if (!((CustomRPC)callId is CustomRPC.VersionCheck or CustomRPC.RequestRetryVersi
             writer.Write(Main.VersionCheckTag);
 
             writer.Write(Main.ForkId);
-
+            // 前の版は、この後ろの1バイトを読まない
+            writer.Write(ClientMode.Protocol);
             AmongUsClient.Instance.FinishRpcImmediately(writer);
-
             Main.playerVersion[PlayerControl.LocalPlayer.PlayerId] = new PlayerVersion(Main.PluginVersion, Main.VersionCheckTag, Main.ForkId);
 
         }

@@ -61,7 +61,7 @@ public static class RoleWinStats
         try
         {
             if (!IsOn || AmongUsClient.Instance == null || !AmongUsClient.Instance.AmHost) return;
-            if (!GameModeManager.IsStandardClass()) return;
+            if (!GameModeManager.IsStandardClass() || KillBattle.IsActive) return;
             if (CustomWinnerHolder.WinnerTeam is CustomWinner.Draw) return; // 廃村は数えない
             var winners = new HashSet<byte>(Main.winnerList);
             var count = 0;

@@ -349,6 +349,13 @@ public sealed class LinkerDummy : CustomNetObject
         CreateNetObject(position);
     }
 
+    protected override bool ClientDrawn => true;
+
+    // 使えるようになるまでは、置いた本人にだけ見せる (今までと同じ)
+    protected override byte ClientViewer => Activated || _owner == null ? ClientDraw.Everyone : _owner.PlayerId;
+
+    protected override void OnDrawn() => DrawAt(new(ClientArt.Portal, 1.1f, Color: ClientLook.Player(_colorId), Flag: Activated), _pos);
+
     protected override void OnCreated()
     {
         if (PlayerControl == null) return;

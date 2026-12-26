@@ -25,7 +25,7 @@ namespace TownOfHost
         public override string GetString()//プリセット名決める適菜奴作りたいなぁ。
         {
             var ch = "";
-            if (GameModeManager.IsStandardClass())
+            if (GameModeManager.IsStandardClass() && !KillBattle.IsActive)
             {
                 var text = UtilsShowOption.GetRoleTypesCount();
                 if (text != "")

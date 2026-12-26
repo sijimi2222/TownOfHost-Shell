@@ -146,10 +146,16 @@ public sealed class HadouHo : RoleBase, IImpostor, IUsePhantomButton
         _prevCharging = true;
         _prevBeamMark = false;
         SendRpc();
+        ClientEffect.Follow(this, BeamPicture);
     }
+
+    // クライアントモードの絵。当たる幅は ApplyBeamHit の判定 (片側 1.3) と同じ
+    ClientLook BeamPicture() => IsCharging ? ClientEffect.Charge(Player, 2.6f, 0x00cfff, ChargeTime)
+        : ShowBeamMark ? ClientEffect.Beam(BeamFacingLeft, 2.6f, 0x00cfff) : default;
 
     void SetRoleTextHeight(bool beaming)
     {
+        if (beaming && ClientEffect.Covers(Player)) return; // 絵でビームを出す時は、役職名を消さない
         var nameText = Player != null ? Player.cosmetics?.nameText : null;
         if (nameText == null) return;
         var t = nameText.transform.Find("RoleText");
@@ -349,7 +355,7 @@ public sealed class HadouHo : RoleBase, IImpostor, IUsePhantomButton
     public override bool GetTemporaryName(ref string name, ref bool NoMarker, bool isForMeeting, PlayerControl seer, PlayerControl seen = null)
     {
         seen ??= seer;
-        if (!Player.IsAlive() || isForMeeting) return false;
+        if (!Player.IsAlive() || isForMeeting || ClientEffect.Covers(Player)) return false;
         string myColor = "#" + ColorUtility.ToHtmlStringRGB(Palette.PlayerColors[Player.Data.DefaultOutfit.ColorId]);
 
         if (IsCharging && seen.PlayerId == Player.PlayerId)

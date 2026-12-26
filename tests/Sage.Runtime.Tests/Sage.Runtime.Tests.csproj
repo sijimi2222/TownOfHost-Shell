@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net6.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>disable</Nullable><LangVersion>latest</LangVersion><CheckEolTargetFramework>false</CheckEolTargetFramework></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Roles/Crewmate/Sage.cs" Link="Sage.cs" />
+    <Compile Include="../../Modules/ClientMode/StepInPlace.cs" Link="StepInPlace.cs" />
+  </ItemGroup>
+</Project>

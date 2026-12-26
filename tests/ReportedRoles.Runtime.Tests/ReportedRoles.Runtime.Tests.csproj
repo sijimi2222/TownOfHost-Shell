@@ -7,6 +7,10 @@
     <Compile Include="$(ReportedSourceRoot)/Roles/Neutral/Obolus.cs" Link="Obolus.cs" />
     <Compile Include="$(ReportedSourceRoot)/Roles/Neutral/TrainDriver.cs" Link="TrainDriver.cs" />
     <Compile Include="$(ReportedSourceRoot)/Roles/Crewmate/NiceHermit.cs" Link="NiceHermit.cs" />
+    <Compile Include="$(ReportedSourceRoot)/Roles/Crewmate/Astel.cs" Link="Astel.cs" />
+    <Compile Include="$(ReportedSourceRoot)/Roles/Crewmate/AstelStar.cs" Link="AstelStar.cs" />
+    <Compile Include="$(ReportedSourceRoot)/Roles/Impostor/Destroyer.cs" Link="Destroyer.cs" />
+    <Compile Include="../../Modules/ClientMode/ClientLook.cs" Link="ClientLook.cs"/>
     <Compile Include="../../Modules/CustomWinnerHolder.cs" Link="CustomWinnerHolder.cs" />
   </ItemGroup>
   <UsingTask TaskName="GenerateReportedRoleEnums" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">

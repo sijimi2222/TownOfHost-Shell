@@ -103,7 +103,7 @@ namespace TownOfHost
 
                 //Standardの時のみ実行
 
-                if (GameModeManager.IsStandardClass())
+                if (GameModeManager.IsStandardClass() && !KillBattle.IsActive)
 
                 {
 

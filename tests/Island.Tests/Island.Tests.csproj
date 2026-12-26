@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net6.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>disable</Nullable><LangVersion>latest</LangVersion><CheckEolTargetFramework>false</CheckEolTargetFramework></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Modules/ClientMode/Island/IslandMap.cs" Link="IslandMap.cs" />
+    <Compile Include="../../Modules/ClientMode/Island/IslandMapData.cs" Link="IslandMapData.cs" />
+    <Compile Include="../../Modules/ClientMode/Island/IslandRules.cs" Link="IslandRules.cs" />
+    <Compile Include="../../Modules/ClientMode/Island/IslandTaskRules.cs" Link="IslandTaskRules.cs" />
+    <Compile Include="../../Modules/ClientMode/Island/IslandTaskRules2.cs" Link="IslandTaskRules2.cs" />
+    <Compile Include="../../Modules/ClientMode/Island/IslandTaskRules3.cs" Link="IslandTaskRules3.cs" />
+    <Compile Include="../../Modules/ClientMode/Island/IslandFloor.cs" Link="IslandFloor.cs" />
+    <Compile Include="../../Modules/ClientMode/Island/IslandFloorData.cs" Link="IslandFloorData.cs" />
+    <Compile Include="../../Modules/ClientMode/Island/IslandTaskArt.cs" Link="IslandTaskArt.cs" />
+    <Compile Include="../../Modules/ClientMode/Island/IslandMachines.cs" Link="IslandMachines.cs" />
+    <Compile Include="../../Modules/ClientMode/Island/IslandObjects.cs" Link="IslandObjects.cs" />
+  </ItemGroup>
+</Project>

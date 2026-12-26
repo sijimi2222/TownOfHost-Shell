@@ -243,6 +243,7 @@ public sealed class Rocket : RoleBase, IImpostor, IUsePhantomButton
             Vector2 spawnPos = launchPos + new Vector2(xOffset, 0f);
 
             PlayerState.GetByPlayerId(target.PlayerId).DeathReason = CustomDeathReason.Launch;
+            ClientEffect.Flash(new(ClientArt.Launch, 1f, Color: ClientLook.Player(target.CurrentOutfit.ColorId)), spawnPos, 1.5f);
             target.RpcExileV3();
             PlayerState.GetByPlayerId(target.PlayerId).SetDead();
 

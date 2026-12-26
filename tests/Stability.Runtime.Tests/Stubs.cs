@@ -8,7 +8,7 @@ namespace UnityEngine {
  public class Transform:Object {public Vector3 position;public GameObject gameObject=>new();public Transform FindChild(string n)=>new();}
  public struct Quaternion {public static Quaternion identity=>new();}
  public struct Vector3 {public float x,y,z;public Vector3(float x,float y,float z=0){this.x=x;this.y=y;this.z=z;}public static implicit operator Vector2(Vector3 p)=>new(p.x,p.y);}
- public struct Vector2 {public float x,y;public Vector2(float x,float y){this.x=x;this.y=y;}public static Vector2 zero=>new();public static float Distance(Vector2 a,Vector2 b)=>MathF.Sqrt((a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y));}
+ public struct Vector2 {public static Vector2 operator-(Vector2 a,Vector2 b)=>new(a.x-b.x,a.y-b.y);public float sqrMagnitude=>x*x+y*y;public float x,y;public Vector2(float x,float y){this.x=x;this.y=y;}public static Vector2 zero=>new();public static float Distance(Vector2 a,Vector2 b)=>MathF.Sqrt((a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y));}
  public struct Color {public static Color clear=>new();}
 }
 namespace InnerNet {public class InnerNetObject:UnityEngine.Object{public uint NetId=100;}}
@@ -24,7 +24,7 @@ public enum PlayerOutfitType {Default}
 public class Outfit {public bool ThrowNameRead;public int NameReads,NameWrites;public string RawName="original";public string PlayerName{get{NameReads++;if(ThrowNameRead)throw new OutOfMemoryException("synthetic invalid native string");return RawName;}set{NameWrites++;RawName=value;}}public string HatId="hat",SkinId="skin",PetId="pet",VisorId="visor";public int ColorId=7;}
 public class NetworkedPlayerInfo:InnerNet.InnerNetObject {public class PlayerOutfit:Outfit{public static bool ThrowDeserialize;public void Deserialize(Hazel.MessageReader r){if(ThrowDeserialize)throw new OutOfMemoryException("synthetic native deserialize");if(r.Trace.Count!=12||!r.Trace[1].StartsWith("packed:")||r.Trace.Skip(2).Take(5).Any(x=>!x.StartsWith("write:String:"))||r.Trace.Skip(7).Any(x=>x!="write:Byte:0"))throw new Exception("invalid native outfit layout");string S(int i)=>r.Trace[i].Substring("write:String:".Length);RawName=S(0);ColorId=int.Parse(r.Trace[1].Substring("packed:".Length));HatId=S(2);PetId=S(3);SkinId=S(4);VisorId=S(5);}}public Dictionary<PlayerOutfitType,PlayerOutfit> Outfits=new(){{PlayerOutfitType.Default,new()}};public byte PlayerId;public bool Disconnected;public PlayerControl Object;public int SerializeCalls,ThrowOnSerializeCall;public void Serialize(Hazel.MessageWriter w,bool initial){if(++SerializeCalls==ThrowOnSerializeCall)throw new InvalidOperationException("synthetic restore serialization");if(Hazel.MessageWriter.ThrowSerialize)throw new InvalidOperationException("synthetic serialization");w.Trace.Add("outfit:"+Outfits[PlayerOutfitType.Default].RawName);}}
 public class CosmeticText {public string text;public UnityEngine.Color color;}
-public class Cosmetics {public CosmeticText nameText=new(),colorBlindText=new();}
+public class Cosmetics {public bool FlipX;public CosmeticText nameText=new(),colorBlindText=new();}
 public class NetTransform:InnerNet.InnerNetObject {public ushort lastSequenceId;public void SnapTo(UnityEngine.Vector2 p){}}
 public class PlayerControl:InnerNet.InnerNetObject {public static PlayerControl LocalPlayer;public static List<PlayerControl> AllPlayerControls=new();public byte PlayerId;public bool isNew,notRealPlayer,AmOwner,Visible;public int OwnerId=1;public NetworkedPlayerInfo Data=new(),CachedPlayerData;public NetTransform NetTransform=new();public UnityEngine.GameObject gameObject=new();public UnityEngine.Transform transform=>gameObject.transform;public Cosmetics cosmetics=new();public UnityEngine.Vector2 GetTruePosition()=>new();public int Shapeshifts;public void Shapeshift(PlayerControl p,bool b){Shapeshifts++;} }
 public class GameData {public static GameData Instance=new();public List<NetworkedPlayerInfo> AllPlayers=new();}
@@ -35,7 +35,7 @@ namespace TMPro {public enum TextAlignmentOptions {Center}public class TextMeshP
 public class EndGameNavigation {public int Calls;public void NextGame(){Calls++;}}
 public class DestroyableSingleton<T> where T:new(){public static bool InstanceExists=true;public static int Gets;public static T Value=new();public static T Instance{get{Gets++;return Value;}}}
 namespace TownOfHost {
- public static class Logger {public static List<string> Errors=new();public static void Error(string s,string c,bool b=true)=>Errors.Add(c);public static void Warn(string s,string c){}public static void Info(string s,string c){}}
+ public static class Logger {public static void Exception(System.Exception e,string c)=>Errors.Add(c);public static List<string> Errors=new();public static void Error(string s,string c,bool b=true)=>Errors.Add(c);public static void Warn(string s,string c){}public static void Info(string s,string c){}}
  public static class Main {public static bool DebugVersion,SetRoleOverride;public static Toggle PreloadMapAssets=new();}
  public static class GameStates {public static bool IsLobby,IsEnded,IsMeeting,IsInTask;}
  public static class Translator {public static string GetString(string s)=>s=="AutoReturnRoomCountdown"?"back in {0}":s;}

@@ -269,6 +269,12 @@ public sealed class TimeWatcher : RoleBase
 
         protected override bool CanCreate => !removed && context.CanAct;
 
+        protected override bool ClientDrawn => true;
+
+        protected override byte ClientViewer => viewerId;
+
+        protected override void OnDrawn() => DrawAt(new(ClientArt.Figure, 1f, Color: ClientLook.Player(colorId), Flag: label != ""), target);
+
         protected override void OnCreated()
         {
             if (!CanCreate || PlayerControl == null) { Remove(); return; }

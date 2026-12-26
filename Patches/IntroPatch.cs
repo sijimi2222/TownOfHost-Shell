@@ -614,6 +614,14 @@ namespace TownOfHost
                 __instance.ImpostorText.text = GetString("SuddenDeathIntro");
 
             }
+            if (KillBattle.IsActive)
+            {
+                __instance.TeamTitle.text = GetString("KillBattle");
+                __instance.TeamTitle.color = StringHelper.CodeColor(KillBattle.ModeColor);
+                __instance.BackgroundBar.material.color = StringHelper.CodeColor(KillBattle.ModeColor);
+                __instance.ImpostorText.gameObject.SetActive(true);
+                __instance.ImpostorText.text = GetString("KillBattlerInfo");
+            }
 
 
 
@@ -824,23 +832,16 @@ namespace TownOfHost
     [HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
     class AndroidIntroEndWatcher
     {
-        static bool seenIntro;
+        static readonly TownOfHost.Modules.AndroidIntroEnd intro = new();
         public static void Postfix(HudManager __instance)
         {
-            if (!GameStates.IsInGame || GameStates.introDestroyed)
-            {
-                seenIntro = false;
-                return;
-            }
-            if (__instance.IsIntroDisplayed)
-            {
-                seenIntro = true;
-                return;
-            }
-            if (!seenIntro) return;
-            seenIntro = false;
+            var meetingStarted = GameStates.introDestroyed;
+            if (!intro.Update(GameStates.IsInGame, __instance.IsIntroDisplayed, meetingStarted, GameStates.IsInTask)) return;
+            var inTask = GameStates.task;
             Logger.Info("イントロの終了を検出", "AndroidIntroEnd");
             IntroCutsceneDestroyPatch.Postfix(null);
+            // イントロ中に会議が始まっていた時は、会議中をタスク中に戻さない
+            if (meetingStarted) GameStates.task = inTask;
             Utils.IntroCutsceneOnDestroyPatchForChat.Postfix();
             TownOfHost.Patches.AutoPetAssignPatch.Postfix();
             MvpAnnouncer.OnIntroEnd();

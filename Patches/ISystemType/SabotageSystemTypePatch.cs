@@ -44,6 +44,7 @@ public static class SabotageSystemTypeUpdateSystemPatch
 
 
         var nextSabotage = (SystemTypes)amount;
+        if (Modules.Island.IslandStage.Active && !Modules.Island.IslandStage.Allows(nextSabotage)) return false;
 
         logger.Info($"PlayerName: {player.GetNameWithRole().RemoveHtmlTags()}, SabotageType: {nextSabotage}");
 
@@ -55,7 +56,7 @@ public static class SabotageSystemTypeUpdateSystemPatch
 
 
 
-        if (Options.CurrentGameMode is CustomGameMode.SuddenDeath or CustomGameMode.MurderMystery) return false;
+        if (Options.CurrentGameMode is CustomGameMode.SuddenDeath or CustomGameMode.MurderMystery or CustomGameMode.KillBattle) return false;
 
         if (GameStates.CalledMeeting && !Utils.IsActive(nextSabotage)) return false;
 

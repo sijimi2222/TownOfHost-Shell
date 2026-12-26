@@ -1113,13 +1113,13 @@ public sealed class PrisonNetObject : CustomNetObject
 
 
 
+    protected override bool ClientDrawn => true;
+
+    protected override void OnDrawn() => DrawAt(new(ClientArt.Cage, 1.7f), _pos + new Vector2(0f, 0.1f));
+
     protected override void OnCreated()
-
     {
-
         if (PlayerControl == null) return;
-
-
 
         var hostPC = PlayerControl.LocalPlayer;
 

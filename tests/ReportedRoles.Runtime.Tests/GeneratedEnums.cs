@@ -776,6 +776,7 @@ public enum CustomRoles
     Gunblader = 413,
     CardSlasher = 414,
     AllGambler = 415,
+    KillBattler = 416, // キルバトルの参加者 (普通の配役には出ない)
     Notice = 1073,
     // Added without changing any existing Shell role/add-on IDs.
     MadKind = 377,
@@ -992,6 +993,7 @@ public enum CustomWinner
         Catalyst = CustomRoles.Catalyst,
         Parity = CustomRoles.Parity,
         NDPlayer = CustomRoles.NDPlayer,
+        KillBattler = CustomRoles.KillBattler,
 
         Jester = CustomRoles.Jester,
 
@@ -1151,5 +1153,5 @@ public enum CustomWinner
         SuddenDeathRed = 1000, SuddenDeathBlue = 1001, SuddenDeathYellow = 1002, SuddenDeathGreen = 1003, SuddenDeathPurple = 1004
 
     }
-internal static class EnumFixture {public const string Hash="4e1a57972478722af981cb18277ae5f53f571021bb95fffad9dbea178f844ba3";}
+internal static class EnumFixture {public const string Hash="fce497e8fd44ef5c5d8435cba0e41e2feb800c4e57301eb6f167a38c36d42d10";}
 }

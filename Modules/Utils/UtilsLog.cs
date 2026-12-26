@@ -521,6 +521,11 @@ namespace TownOfHost
 
                     break;
 
+                case CustomWinner.KillBattler:
+                    WinText = "Game Over";
+                    (CustomWinnerText, CustomWinnerColor) = KillBattle.WinnerText();
+                    winColor = barColor = StringHelper.CodeColor(CustomWinnerColor);
+                    break;
                 case CustomWinner.SuddenDeathRed:
 
                     WinText = "Game Over";
@@ -979,6 +984,9 @@ namespace TownOfHost
 
                         case CustomWinner.None: meg = GetString("EveryoneDied"); break;
 
+                        case CustomWinner.KillBattler:
+                            var (killBattleText, killBattleColor) = KillBattle.WinnerText();
+                            meg = killBattleText + GetString("Win"); winnerColor = StringHelper.CodeColor(killBattleColor); break;
                         case CustomWinner.SuddenDeathRed: meg = GetString("SuddenDeathRed"); winnerColor = ModColors.Red; break;
 
                         case CustomWinner.SuddenDeathBlue: meg = GetString("SuddenDeathBlue"); winnerColor = ModColors.Blue; break;
@@ -1177,7 +1185,7 @@ namespace TownOfHost
 
             StringBuilder sb;
 
-            if (GameModeManager.IsStandardClass())
+            if (GameModeManager.IsStandardClass() && !KillBattle.IsActive)
 
             {
 

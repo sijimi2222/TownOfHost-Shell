@@ -1088,6 +1088,12 @@ namespace TownOfHost
 
             if (GuessManager.GuesserMsg(PlayerControl.LocalPlayer, text)) canceled = true;
             if (args[0].StartsWith("/") is false) args[0] = $"/{args[0]}";
+            if (KillBattle.TryHandleCommand(PlayerControl.LocalPlayer, args))
+            {
+                canceled = true;
+                __instance.freeChatField.textArea.Clear();
+                return false;
+            }
             if (UserRoles2026.TryHandleCommand(PlayerControl.LocalPlayer, args))
             {
                 canceled = true;
@@ -4969,6 +4975,7 @@ namespace TownOfHost
 
             args = args.Skip(1).ToArray();
             if (args[0].StartsWith("/") is false) args[0] = $"/{args[0]}";
+            if (KillBattle.TryHandleCommand(player, args)) { canceled = true; return; }
             if (UserRoles2026.TryHandleCommand(player, args)) { canceled = true; return; }
             if (Moderator.TryHandleCommand(player, args, out var moderatorCanceled))
             {

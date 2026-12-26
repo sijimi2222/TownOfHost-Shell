@@ -86,7 +86,7 @@ public static class MvpAnnouncer
         {
             if (Enabled?.GetBool() != true || AmongUsClient.Instance == null || !AmongUsClient.Instance.AmHost) return;
             ClearLastMvp();
-            if (!GameModeManager.IsStandardClass() || CustomWinnerHolder.WinnerTeam is CustomWinner.Draw) return;
+            if (!GameModeManager.IsStandardClass() || KillBattle.IsActive || CustomWinnerHolder.WinnerTeam is CustomWinner.Draw) return;
 
             var winners = new HashSet<byte>(Main.winnerList);
             var entries = PlayerState.AllPlayerStates

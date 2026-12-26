@@ -1013,6 +1013,9 @@ namespace TownOfHost
 
                     break;
 
+                case CustomGameMode.KillBattle:
+                    SetPredicateToKillBattle();
+                    break;
                 default:
 
                     SetPredicateToNormal();
@@ -1029,6 +1032,7 @@ namespace TownOfHost
 
         public static void SetPredicateToHideAndSeek() => predicate = new HideAndSeekGameEndPredicate();
 
+        public static void SetPredicateToKillBattle() => predicate = new KillBattle.KillBattleGameEndPredicate();
         public static void SetPredicateToKedoro() => predicate = new Kedoro.KedoroGameEndPredicate();
 
         public static void SetPredicateToTaskBattle() => predicate = new TaskBattle.TaskBattleGameEndPredicate();

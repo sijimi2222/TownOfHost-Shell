@@ -17,7 +17,7 @@ namespace UnityEngine {
   public static float Lerp(float a,float b,float t)=>a+(b-a)*t;public static float DeltaAngle(float a,float b){float d=((b-a)%360+360)%360;return d>180?d-360:d;}
   public static float MoveTowardsAngle(float a,float b,float d){float delta=DeltaAngle(a,b);return a+Math.Clamp(delta,-d,d);}
  }
- public class Color {public static Color clear=new();}
+ public class Color {public static Color clear=new(),white=new();}
  public static class ColorUtility {public static string ToHtmlStringRGB(Color c)=>"ABCDEF";}
  public class SpriteRenderer {public bool enabled=true;}
  public class Material {public float OutlineWidth;public bool HasProperty(string name)=>name=="_OutlineWidth";public float GetFloat(string name)=>OutlineWidth;}

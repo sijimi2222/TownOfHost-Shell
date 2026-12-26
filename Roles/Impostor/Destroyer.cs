@@ -42,6 +42,7 @@ public sealed class Destroyer : RoleBase, IKiller
     private bool isCrushing;
     private int crushGeneration;
     private readonly List<GameObject> crushMarks = new();
+    private readonly List<DestroyerCrushMark> marks = new();
     private Vector2 crushPosition;
     
 
@@ -107,7 +108,8 @@ public sealed class Destroyer : RoleBase, IKiller
             // 押し潰された人の色でマークを置く
             var markPos = target.GetTruePosition();
             byte markColorId = (byte)target.Data.DefaultOutfit.ColorId;
-            _ = new DestroyerCrushMark(markPos, markColorId);
+            // キルと同時に通報された時は、会議に残ってしまうので置かない
+            if (GameStates.IsInTask && !GameStates.CalledMeeting) marks.Add(new DestroyerCrushMark(markPos, markColorId));
 
             // 全員にキルフラッシュ
             if (OptShowKillFlash.GetBool())
@@ -280,6 +282,11 @@ OptCrushTime.GetFloat(),
         crushMarks.Clear();
     }
 
+    // 会議が始まる前に跡を消す。跡はダミーのプレイヤーなので、残したまま会議に入ると
+    // MOD を入れていない人の会議画面が開かなくなる (ヴァンパイアの血痕と同じ)。
+    // クライアントモードの跡はただの絵なので、会議の後もそのまま残す
+    private void RemoveMarks() => marks.RemoveAll(mark => mark.RemoveBody());
+
     public override void OnMurderPlayerAsTarget(MurderInfo info)
     {
         if (isCrushing)
@@ -288,12 +295,14 @@ OptCrushTime.GetFloat(),
 
     public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target)
     {
+        RemoveMarks();
         // Release both players before the meeting settings and names are sent.
         UnlockPlayers();
     }
 
     public override void OnStartMeeting()
     {
+        RemoveMarks();
         ClearCrushMarks();
 
         if (isCrushing)
@@ -325,6 +334,7 @@ OptCrushTime.GetFloat(),
 
     public override void OnDestroy()
     {
+        RemoveMarks();
         CustomRoleManager.OnFixedUpdateOthers.Remove(CleanupInvalidCrush);
         UnlockPlayers();
         ClearCrushMarks();
@@ -409,6 +419,18 @@ OptCrushTime.GetFloat(),
             _colorId = colorId;
             CreateNetObject(position);
         }
+
+        /// <summary>ダミーの体で出している跡だけ消す。消したら true</summary>
+        public bool RemoveBody()
+        {
+            if (Drawn) return false;
+            Despawn();
+            return true;
+        }
+
+        protected override bool ClientDrawn => true;
+
+        protected override void OnDrawn() => DrawAt(new(ClientArt.Crush, 1.5f, Color: ClientLook.Player(_colorId)), _pos);
 
         protected override void OnCreated()
         {

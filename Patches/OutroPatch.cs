@@ -64,6 +64,9 @@ namespace TownOfHost
                 case CustomWinner.Ruler: meg = GetString("RulerWinText"); break;
                 case CustomWinner.Draw: meg = GetString("ForceEnd"); break;
                 case CustomWinner.None: meg = GetString("EveryoneDied"); break;
+                case CustomWinner.KillBattler:
+                    var (killBattleText, killBattleColor) = KillBattle.WinnerText();
+                    meg = killBattleText + GetString("Win"); winnerColor = StringHelper.CodeColor(killBattleColor); break;
                 case CustomWinner.SuddenDeathRed: meg = GetString("SuddenDeathRed"); winnerColor = ModColors.Red; break;
                 case CustomWinner.SuddenDeathBlue: meg = GetString("SuddenDeathBlue"); winnerColor = ModColors.Blue; break;
                 case CustomWinner.SuddenDeathYellow: meg = GetString("SuddenDeathYellow"); winnerColor = ModColors.Yellow; break;

@@ -293,6 +293,7 @@ public sealed class Snowballer : RoleBase, ILNKiller, IUsePhantomButton
     bool Throw()
     {
         if (shot == null || !shot.Ready) return false;
+        if (ClientAim.TryGet(Player, out var aim)) aimAngle = aimTarget = ClientAim.Degrees(aim);
         aiming = false;
         RestoreSpeed();
         snowballs--;
@@ -372,6 +373,9 @@ public sealed class Snowballer : RoleBase, ILNKiller, IUsePhantomButton
         if (aiming)
         {
             ReadAim();
+            // クライアントモード: 歩く代わりに、マウスや指の向きへすぐ向ける
+            ClientAim.Want(Player, AimStyle.Guide);
+            if (ClientAim.TryGet(Player, out var aim)) aimAngle = aimTarget = ClientAim.Degrees(aim);
             shot.Aim(Player.GetTruePosition(), AimDir);
             if (Time.time >= aimUntil && shot.Ready) Throw();
         }
@@ -578,6 +582,7 @@ public sealed class SnowballShot
     {
         this.dir = dir.normalized;
         Held = false;
+        tile.Fly();
         traveled = 0f;
         sendTimer = 0f;
     }
@@ -623,10 +628,16 @@ public sealed class FreezeLabel : CustomNetObject
         CreateNetObject(new Vector2(50f, 50f));
     }
 
+    protected override bool ClientDrawn => true;
+
+    // 氷は凍った人に重ね、文字はホストモードと同じ高さに出す
+    protected override void OnDrawn() => DrawAt(new(ClientArt.Ice, 1.25f), center - new Vector2(0f, Above));
+
     protected override void OnCreated()
     {
         try { PlayerControl.cosmetics.currentBodySprite.BodySprite.color = Color.clear; } catch { }
         try { PlayerControl.cosmetics.colorBlindText.color = Color.clear; } catch { }
+
         var label = $"<size=85%><#9fd8ff>{Translator.GetString("SnowballerFrozenText")}</color></size>";
         SetName(NameArtLift.Wrap(label));
         var offset = new Vector2(0f, 0.45f);
@@ -666,7 +677,13 @@ public sealed class SnowballTile : CustomNetObject
     Vector2 pendingCenter;
 
     public bool Created { get; private set; }
+
     public bool Failed { get; private set; }
+
+    bool flying;
+
+    /// <summary>投げた後か (クライアントモードで、転がって見えるようにする)</summary>
+    public void Fly() => flying = true;
 
     public SnowballTile(Vector2 center)
     {
@@ -691,10 +708,21 @@ public sealed class SnowballTile : CustomNetObject
         Failed = true;
     }
 
+    protected override bool ClientDrawn => true;
+
+    protected override void OnDrawn() => Created = true;
+
     public void Place(Vector2 center, bool send)
     {
         pendingCenter = center;
+
         if (!Created) return;
+
+        if (Drawn)
+        {
+            if (send) DrawAt(new(ClientArt.Snowball, Art.Length * 90f * NameArtLift.CellPerPercent, Flag: flying), center);
+            return;
+        }
         Position = center - offset;
         if (send) SnapToPosition(Position);
     }

@@ -78,6 +78,9 @@ namespace TownOfHost
 
         private static ClientActionItem DisableWaveAnimation;
         private static ClientActionItem LightInBackground;
+        private static ClientActionItem ClientModeRoom;
+        /// <summary>部屋を作る画面のボタンで切り替えた時に、こちらの色も合わせる</summary>
+        internal static void RefreshClientMode() => (ClientModeRoom as ClientOptionItem)?.UpdateToggle();
 
         public static OptionsMenuBehaviour Instance;
 
@@ -300,8 +303,12 @@ namespace TownOfHost
                 LightInBackground = ClientOptionItem.Create("LightInBackground", Main.LightInBackground, __instance, showTooltip: true, page: 1);
             }
 
+            // 全員が Shell を入れて遊ぶ部屋。次に作る部屋から効く (Modules/ClientMode)
+            if (ClientModeRoom == null || ClientModeRoom.ToggleButton == null)
+            {
+                ClientModeRoom = ClientOptionItem.Create("ClientMode", Main.ClientModeRoom, __instance, Modules.ClientMode.ApplyRegistration, showTooltip: true, page: 1);
+            }
 #if DEBUG
-
             if (ViewPingDetails == null || ViewPingDetails.ToggleButton == null)
 
             {

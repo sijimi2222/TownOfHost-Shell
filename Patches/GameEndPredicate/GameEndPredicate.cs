@@ -71,6 +71,8 @@ public abstract class GameEndPredicate
     {
 
         reason = GameOverReason.ImpostorsByKill;
+        // 温泉街ステージの源泉と落盤は、時間切れでも試合を終わらせない
+        if (Modules.Island.IslandStage.Active) return false;
 
         if (ShipStatus.Instance.Systems == null) return false;
 

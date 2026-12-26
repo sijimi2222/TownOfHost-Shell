@@ -279,6 +279,7 @@ namespace TownOfHost
                     case CustomGameMode.SuddenDeath: colorcode = "#ff9966"; break;
                     case CustomGameMode.TaskBattle: colorcode = "#8cb8ff"; break;
                     case CustomGameMode.MurderMystery: colorcode = "#1a389c"; break;
+                    case CustomGameMode.KillBattle: colorcode = KillBattle.ModeColor; break;
                 }
                 wincount += gamemodedata.Value.win;
                 modetext += $"\n<{colorcode}>{GetString(gamemodedata.Key.ToString())}</color> ： {gamemodedata.Value.win}/{gamemodedata.Value.count}<size=30%>({Getpercent(gamemodedata.Value.win, gamemodedata.Value.count)})</size>";

@@ -1604,6 +1604,7 @@ namespace TownOfHost
                     case CustomGameMode.SuddenDeath: sb.Append("\r\n").Append(ColorString(GetRoleColor(CustomRoles.Comebacker), GetString("SuddenDeathMode"))); break;
 
                     case CustomGameMode.MurderMystery: sb.Append("\r\n").Append($"<#1a389c>{GetString("MurderMystery")}"); break;
+                    case CustomGameMode.KillBattle: sb.Append("\r\n").Append($"<{KillBattle.ModeColor}>{GetString("KillBattle")}"); break;
 
                 }
 
@@ -1924,6 +1925,7 @@ namespace TownOfHost
             GameStates.CalledMeeting = false;
 
             if (DummyHunter.IsThisMode) DummyHunter.AfterMeeting();
+            if (KillBattle.IsActive) KillBattle.AfterMeeting();
 
             //天秤会議だと送らない
 
@@ -2527,7 +2529,7 @@ namespace TownOfHost
 
             Stolener.Killers.Clear();
 
-            Options.firstturnmeeting = Options.FirstTurnMeeting.GetBool() && Options.CurrentGameMode is CustomGameMode.Standard;
+            Options.firstturnmeeting = Options.FirstTurnMeeting.GetBool() && Options.CurrentGameMode is CustomGameMode.Standard || KillBattle.IsActive;
 
             CoEnterVentPatch.OldOnEnterVent = new();
 

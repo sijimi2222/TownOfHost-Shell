@@ -52,6 +52,7 @@ namespace TownOfHost
 
             if (Roles.Crewmate.Respawner.IsOldBody(target)) return false;
             if (target != null && (Roles.Madmate.MadCleaner.IsCleaned(target.PlayerId) || Modules.DeadBodyEraser.IsUnreportable(target.PlayerId))) return false;
+            if (KillBattle.IsActive) return false; // 会議は最初の1回だけ
             if (GameStates.IsMeeting || GameStates.IsLobby || Wait) return false;
 
             if (CustomWinnerHolder.WinnerTeam is not CustomWinner.Default) return false;

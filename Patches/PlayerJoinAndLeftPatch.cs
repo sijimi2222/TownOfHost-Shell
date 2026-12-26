@@ -122,7 +122,7 @@ namespace TownOfHost
             GameStates.Intro = false;
 
             Main.playerVersion = new Dictionary<byte, PlayerVersion>();
-
+            ClientMode.OnJoined(__instance);
             RPC.RpcVersionCheck();
             if (__instance.AmHost)
             {
@@ -516,6 +516,7 @@ namespace TownOfHost
             var isFailure = false;
 
             if (GameStates.IsLobby) SuddenDeathMode.TeamReset();
+            if (data != null) KillBattle.ForgetTeam(data.Id);
 
 
 

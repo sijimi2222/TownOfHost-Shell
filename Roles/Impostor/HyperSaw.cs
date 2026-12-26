@@ -343,7 +343,13 @@ public sealed class HyperSaw : RoleBase, IImpostor, IUsePhantomButton
         if (!force && key == shownKey && (Time.time < nextSendAt || Vector2.Distance(home, shownAt) < 0.05f)) return;
         if (!force && Time.time < nextSendAt) return;
         nextSendAt = Time.time + SendInterval;
-
+        if (tiles[0].DrawHeld(new(ClientArt.Saw, SawArt.Length(OptionSawSize.GetFloat()), angle), Player, SawArt.Cell(OptionSawSize.GetFloat())))
+        {
+            shownKey = key;
+            shownAngle = angle;
+            shownAt = home;
+            return;
+        }
         var art = SawArt.Get(angle, OptionSawSize.GetFloat());
         var dirUnit = (Vector2)(Quaternion.Euler(0f, 0f, angle) * Vector3.right);
         var hand = HandPosition();
@@ -478,6 +484,10 @@ public static class SawArt
         }
         return '.';
     }
+
+    /// <summary>クライアントモードの大きさ: 1マスと、手元から刃先までの長さ(ワールド)</summary>
+    public static float Cell(float size) => Mathf.RoundToInt(1450f * size / N) * NameArtLift.CellPerPercent;
+    public static float Length(float size) => N / Span * Cell(size);
 
     static Rendered Render(int angle, float size)
     {

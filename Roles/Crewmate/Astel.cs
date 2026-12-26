@@ -43,7 +43,7 @@ public sealed class Astel : RoleBase
 
     void OnPet()
     {
-        if (!Player.IsAlive()) return;
+        if (!Player.IsAlive() || !GameStates.IsInTask) return;
         if (!AmongUsClient.Instance.AmHost) return;
 
         var completed = Player.GetPlayerTaskState().CompletedTasksCount;
@@ -60,10 +60,21 @@ public sealed class Astel : RoleBase
         if (currentStar is { IsAlive: false }) currentStar = null;
     }
 
+    // 会議が始まる前に星を消す。星はダミーのプレイヤーなので、残したまま会議に入ると
+    // MOD を入れていない人の会議画面が開かなくなる (ヴァンパイアの血痕・ノヴァのタイルと同じ)
+    public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target) => RemoveStar();
+    public override void OnStartMeeting() => RemoveStar();
+
+    void RemoveStar()
+    {
+        currentStar?.Remove();
+        currentStar = null;
+    }
+
     public override void OnDestroy()
     {
         PetActionManager.Unregister(Player.PlayerId);
-        currentStar?.Remove();
+        RemoveStar();
     }
 
     public override string GetLowerText(PlayerControl seer, PlayerControl seen = null,

@@ -41,7 +41,7 @@ public static class SeasonPoints
         try
         {
             if (!IsOn || AmongUsClient.Instance == null || !AmongUsClient.Instance.AmHost) return;
-            if (!GameModeManager.IsStandardClass()) return;
+            if (!GameModeManager.IsStandardClass() || KillBattle.IsActive) return;
             var draw = CustomWinnerHolder.WinnerTeam is CustomWinner.Draw;
             var winners = new HashSet<byte>(Main.winnerList);
             var entries = new List<SeasonPointsStore.MatchEntry>();

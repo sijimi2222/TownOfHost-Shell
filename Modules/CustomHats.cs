@@ -121,6 +121,8 @@ public static class CustomHats
     }
     internal static string GetName(string id) => id != null && names.TryGetValue(id, out var n) ? n : null;
 
+    internal static bool IsCustom(ColorChip chip) => chip != null && (IsCustom(chip.ProductId) || chip.Tag?.TryCast<CosmeticData>() is { } item && IsCustom(item.ProductId));
+
     internal static IEnumerator Empty()
     {
         yield break;
@@ -130,6 +132,12 @@ public static class CustomHats
 // CustomHats.Apply から別の Harmony で当てる (クラスに [HarmonyPatch] を付けないので、main の PatchAll には拾われない)
 public static class CustomHatPatches
 {
+    [HarmonyPatch(typeof(HatsTab), nameof(HatsTab.OnEnable)), HarmonyPostfix]
+    static void HatsTabOpenPostfix(HatsTab __instance) => CosmeticSections.Build(__instance, "CosmeticHat", CustomHats.IsCustom);
+
+    [HarmonyPatch(typeof(HatsTab), nameof(HatsTab.Update)), HarmonyPostfix]
+    static void HatsTabUpdatePostfix(HatsTab __instance) => CosmeticSections.Tick(__instance);
+
     [HarmonyPatch(typeof(HatManager), nameof(HatManager.GetHatById)), HarmonyPrefix]
     static void GetHatByIdPrefix(HatManager __instance) => CustomHats.Register(__instance);
 

@@ -18,7 +18,19 @@ internal sealed class TextDummy : CustomNetObject
     string art = "", shown;
     Vector2 wanted = ParkPosition, point;
     float nextMove;
-    public bool IsReady => ready && !removed && !failed && PlayerControl != null;
+    public bool IsReady => ready && !removed && !failed && (Drawn || PlayerControl != null);
+
+    // クライアントモードでは、文字の代わりに look の絵を出す
+    ClientLook look;
+    protected override bool ClientDrawn => true;
+    protected override void OnDrawn() => ready = true;
+
+    public void Show(string text, ClientLook next)
+    {
+        if (!Drawn) { Show(text); return; }
+        look = next;
+        if (!parked) DrawAt(look, point);
+    }
     protected override bool CanCreate => !removed && !failed && context.CanAct;
     protected override bool DelayPlayerIdReset => true;
     public TextDummy(RoleAbilityContext current)
@@ -45,16 +57,22 @@ internal sealed class TextDummy : CustomNetObject
     public void MoveTo(Vector2 position)
     {
         if (removed || !float.IsFinite(position.x) || !float.IsFinite(position.y)) return;
+        if (Drawn) { parked = false; point = position; if (look.Art != ClientArt.None) DrawAt(look, point); return; }
         parked = false; point = position; wanted = point - MeasureOffset(); CommitPosition();
     }
     public void Park()
-    { if (removed) return; parked = true; art = ""; wanted = ParkPosition; Apply(); CommitPosition(); }
+    {
+        if (removed) return;
+        if (Drawn) { parked = true; look = default; EndDraw(); return; }
+        parked = true; art = ""; wanted = ParkPosition; Apply(); CommitPosition();
+    }
     public void Remove()
-    { if (removed) return; removed = true; if (PlayerControl != null) Despawn(); }
+    { if (removed) return; removed = true; if (Drawn || PlayerControl != null) Despawn(); }
     public override void OnMeeting() => Remove();
     protected override void OnFixedUpdate()
     {
         if (!CanCreate) { Remove(); return; }
+        if (Drawn) return;
         Apply(); CommitPosition();
     }
     Vector2 MeasureOffset()

@@ -299,7 +299,7 @@ class StandardIntro
                 if (GameModeManager.IsStandardClass())
                 {
                     //初手強制会議あるなら戻さない
-                    if (!SuddenDeathMode.NowSuddenDeathMode && Options.FirstTurnMeeting.GetBool()) return;
+                    if (!SuddenDeathMode.NowSuddenDeathMode && (Options.FirstTurnMeeting.GetBool() || KillBattle.IsActive)) return;
 
                     if (GameStates.InGame)
                         foreach (var pc in PlayerCatch.AllPlayerControls)

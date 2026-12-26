@@ -47,6 +47,7 @@ namespace TownOfHost{public static class ChatUpdatePatch{public static bool DoBl
 namespace TownOfHost.Modules{public static class MeetingVoteManager{public static byte Skip=253;}public static class RoomTaskAssign{public static List<int> AllRoomTasker=new();}public static class MeetingStates{public static bool FirstMeeting;}}
 namespace TownOfHost.Roles.Impostor{public static class Assassin{public static bool NowUse;}}
 namespace TownOfHost.Roles.Madmate{public static class MadAvenger{public static bool Skill;}}
+namespace TownOfHost{public static class KillBattle{public static bool IsActive=>false;}}
 namespace TownOfHost.Roles.Crewmate{public static class Chief{public static string MeetingMark(PlayerControl a,PlayerControl b)=>"";}}
 namespace TownOfHost.Roles.Core{
 public enum From{TownOfHost_Shell}

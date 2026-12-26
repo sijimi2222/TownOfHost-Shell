@@ -102,7 +102,7 @@ static partial class Program {
   Test("kill hook exception cancels attack and restores speed",()=>{var n=N();Start(n);P(2,x:2);Lock(n);CustomRoleManager.Throw=true;Fire(n);Check(!Get<bool>(n,"beaming"));Eq(1.25f,TownOfHost.Main.AllPlayerSpeed[1]);});
   Test("long-running angle is normalized before synchronization",()=>{var n=N();Start(n);Set(n,"angle",36045f);Tick(Time.time+.02f,n);Eq(45f,Get<float>(n,"angle"));});
   Test("disposed private hint is safe even if Player is cleared",()=>{var n=N();n.OnDestroy();n.Player=null;Eq("",n.GetLowerText(PlayerControl.LocalPlayer));});
-  WallPenetrationTests();RangeTests();OutfitFailureTests();LayoutTests();MapPoolTests();LegacyBeamTests();DistanceTests();AdaptivePoolTests();AirshipRangeTests();CleanupFailureTests();Console.WriteLine($"NOVA_RESULT {passed} passed, {failed} failed");Environment.ExitCode=failed==0?0:1;
+  WallPenetrationTests();RangeTests();OutfitFailureTests();LayoutTests();MapPoolTests();LegacyBeamTests();DistanceTests();AdaptivePoolTests();AirshipRangeTests();CleanupFailureTests();ClientModeTests();Console.WriteLine($"NOVA_RESULT {passed} passed, {failed} failed");Environment.ExitCode=failed==0?0:1;
  }
  sealed class Defense:RoleBase{PlayerControl reflected;public Defense(PlayerControl p,PlayerControl r=null):base(new(),p){reflected=r;}public override bool OnCheckMurderAsTarget(MurderInfo info){if(reflected!=null)reflected.Data.IsDead=true;return false;}}
 }

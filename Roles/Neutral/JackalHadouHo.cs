@@ -853,6 +853,7 @@ public sealed class JackalHadouHo : RoleBase, ILNKiller, IUsePhantomButton, ISel
         UtilsNotifyRoles.NotifyRoles(ForceLoop: true);
 
         SendRpc();
+        ClientEffect.Follow(this, BeamPicture);
 
     }
 
@@ -886,9 +887,16 @@ public sealed class JackalHadouHo : RoleBase, ILNKiller, IUsePhantomButton, ISel
 
 
 
+    // クライアントモードの絵。当たる幅は ApplyBeamHit (片側 1.3) と ApplySuperBeamHit (片側 4) の判定と同じ
+    ClientLook BeamPicture()
+        => IsSuperCharging ? ClientEffect.Charge(Player, 8f, 0xff3030, SuperChargeTime)
+        : IsCharging ? ClientEffect.Charge(Player, 2.6f, 0x00cfff, ChargeTime)
+        : ShowBeamMark ? ClientEffect.Beam(BeamFacingLeft, IsSuperBeam ? 8f : 2.6f, IsSuperBeam ? 0xff3030u : 0x00cfffu) : default;
+
     void SetRoleTextHeight(bool beaming)
 
     {
+        if (beaming && ClientEffect.Covers(Player)) return; // 絵でビームを出す時は、役職名を消さない
 
         var rt = Player.cosmetics.nameText.transform.Find("RoleText");
 
@@ -1632,7 +1640,7 @@ public sealed class JackalHadouHo : RoleBase, ILNKiller, IUsePhantomButton, ISel
 
         seen ??= seer;
 
-        if (!Player.IsAlive() || isForMeeting) return false;
+        if (!Player.IsAlive() || isForMeeting || ClientEffect.Covers(Player)) return false;
 
         string myColor = "#" + ColorUtility.ToHtmlStringRGB(Palette.PlayerColors[Player.Data.DefaultOutfit.ColorId]);
 

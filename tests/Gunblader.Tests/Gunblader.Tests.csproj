@@ -2,5 +2,6 @@
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net6.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>disable</Nullable><LangVersion>latest</LangVersion><CheckEolTargetFramework>false</CheckEolTargetFramework></PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Roles/Impostor/GunbladerParts.cs" Link="GunbladerParts.cs" />
+    <Compile Include="../../Modules/ClientMode/ClientLook.cs" Link="ClientLook.cs"/>
   </ItemGroup>
 </Project>

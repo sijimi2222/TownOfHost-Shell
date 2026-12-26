@@ -247,6 +247,7 @@ public sealed class BombPasser : RoleBase, IKiller
         if (label is not { Created: true }) return;
         var sec = Mathf.CeilToInt(timeLeft);
         labelSendTimer -= Time.fixedDeltaTime;
+        if (label.DrawOn(BombArt.Look(sec), pc, BombArt.Above)) return;
         if (sec == shownSeconds && labelSendTimer > 0f) return;
         labelSendTimer = LabelSendInterval;
         var point = (Vector2)pc.transform.position + new Vector2(0f, 1.1f);
@@ -311,6 +312,10 @@ public sealed class BombPasser : RoleBase, IKiller
 /// <summary>爆弾の残り秒数の絵(名前欄に出す文字)</summary>
 public static class BombArt
 {
+    // クライアントモードの絵。持っている人の上に、付いて動く
+    public static readonly Vector2 Above = new(0f, 1.15f);
+    public static ClientLook Look(int seconds)
+        => new(ClientArt.Bomb, 0.75f, Color: seconds <= 5 ? 0xff3b3bu : seconds <= 10 ? 0xffb347u : 0xffe08au, Number: seconds);
     public static string Label(int seconds)
     {
         var color = seconds <= 5 ? "#ff3b3b" : seconds <= 10 ? "#ffb347" : "#ffe08a";

@@ -510,6 +510,7 @@ namespace TownOfHost
         public static bool CheckCustomSpawn()
 
         {
+            if (Modules.Island.IslandStage.Planned) return false;
 
             if (!Options.EnableRandomSpawn.GetBool() || !Options.EnableCustomSpawn.GetBool()) return false;
 
@@ -530,6 +531,7 @@ namespace TownOfHost
         public static bool IsRandomSpawn(bool checkCustomSpawn = true)
 
         {
+            if (Modules.Island.IslandStage.Planned) return false; // 温泉街ステージは宴会場から始まる
 
             if (!Options.EnableRandomSpawn.GetBool()) return false;
 
@@ -1101,6 +1103,21 @@ namespace TownOfHost
         public class SkeldSpawnMap : SpawnMap
 
         {
+            public SkeldSpawnMap()
+            {
+                // 温泉街ステージでは、同じ番号の部屋の場所を使う (Modules/ClientMode/Island)
+                if (!Modules.Island.IslandStage.Planned) return;
+                foreach (var (option, room) in new[]
+                {
+                    (Options.RandomSpawnSkeldCafeteria, SystemTypes.Cafeteria), (Options.RandomSpawnSkeldWeapons, SystemTypes.Weapons),
+                    (Options.RandomSpawnSkeldLifeSupp, SystemTypes.LifeSupp), (Options.RandomSpawnSkeldNav, SystemTypes.Nav),
+                    (Options.RandomSpawnSkeldShields, SystemTypes.Shields), (Options.RandomSpawnSkeldComms, SystemTypes.Comms),
+                    (Options.RandomSpawnSkeldStorage, SystemTypes.Storage), (Options.RandomSpawnSkeldAdmin, SystemTypes.Admin),
+                    (Options.RandomSpawnSkeldElectrical, SystemTypes.Electrical), (Options.RandomSpawnSkeldLowerEngine, SystemTypes.LowerEngine),
+                    (Options.RandomSpawnSkeldUpperEngine, SystemTypes.UpperEngine), (Options.RandomSpawnSkeldSecurity, SystemTypes.Security),
+                    (Options.RandomSpawnSkeldReactor, SystemTypes.Reactor), (Options.RandomSpawnSkeldMedBay, SystemTypes.MedBay),
+                }) Positions[option] = Modules.Island.IslandMap.RoomOf(room).Spots[0];
+            }
 
             public override Dictionary<OptionItem, Vector2> Positions { get; } = new()
 

@@ -19,6 +19,10 @@ public sealed class AstelStar : CustomNetObject
         CreateNetObject(_spawnPos);
     }
 
+    protected override bool ClientDrawn => true;
+
+    protected override void OnDrawn() => DrawAt(new(ClientArt.Star, 1.3f, Color: 0xffe066), _spawnPos + new Vector2(0f, 0.5f));
+
     protected override void OnCreated()
     {
         // 波動砲の星と同じ 800% サイズで表示する。

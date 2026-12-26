@@ -216,7 +216,12 @@ public sealed class Kayakushi : RoleBase, IImpostor, IUsePhantomButton
             if (pattern == 4) for (var i = 0; i < delays.Length; i++) delays[i] = i * WillowStep;
             burst = new bool[points.Count];
             sparkColor = pattern switch { 1 => "#ff5c8a", 2 => "#ffd84d", 3 => "#7fd4ff", _ => "#ffb347" };
-            owner.rocket.Show(FireworkArt.Rocket, origin);
+            ShowRocket(origin);
+        }
+
+        void ShowRocket(Vector2 point)
+        {
+            if (!owner.rocket.DrawAt(FireworkArt.RocketLook, point)) owner.rocket.Show(FireworkArt.Rocket, point);
         }
 
         public bool Tick(float dt)
@@ -231,18 +236,22 @@ public sealed class Kayakushi : RoleBase, IImpostor, IUsePhantomButton
                     if (sendTimer <= 0f)
                     {
                         sendTimer = SendInterval;
-                        owner.rocket.MoveTo(origin + new Vector2(0f, RiseHeight * Mathf.Clamp01(time / RiseTime)));
+                        var up = origin + new Vector2(0f, RiseHeight * Mathf.Clamp01(time / RiseTime));
+                        if (!owner.rocket.DrawAt(FireworkArt.RocketLook, up)) owner.rocket.MoveTo(up);
                     }
                     if (time < RiseTime) return true;
                     stage = 1;
                     time = 0f;
-                    for (var i = 0; i < points.Count; i++) owner.sparks[i].Show(FireworkArt.Mark, points[i]);
+                    for (var i = 0; i < points.Count; i++)
+                        if (!owner.sparks[i].DrawAt(FireworkArt.MarkLook, points[i])) owner.sparks[i].Show(FireworkArt.Mark, points[i]);
                     return true;
                 case 1:
                     if (time < warning) return true;
                     stage = 2;
                     time = 0f;
-                    owner.rocket.Show(FireworkArt.Bloom(sparkColor), origin + new Vector2(0f, RiseHeight));
+                    var sky = origin + new Vector2(0f, RiseHeight);
+                    if (!owner.rocket.DrawAt(new(ClientArt.Bloom, 2.6f, Color: ClientLook.Hex(sparkColor)), sky))
+                        owner.rocket.Show(FireworkArt.Bloom(sparkColor), sky);
                     return true;
                 case 2:
                     var done = true;
@@ -251,7 +260,8 @@ public sealed class Kayakushi : RoleBase, IImpostor, IUsePhantomButton
                         if (burst[i]) continue;
                         if (time < delays[i]) { done = false; continue; }
                         burst[i] = true;
-                        owner.sparks[i].Show(FireworkArt.Spark(sparkColor), points[i]);
+                        if (!owner.sparks[i].DrawAt(new(ClientArt.Spark, 1.6f, Color: ClientLook.Hex(sparkColor)), points[i]))
+                            owner.sparks[i].Show(FireworkArt.Spark(sparkColor), points[i]);
                         owner.Burst(points[i], hit);
                         if (!owner.CanAct) return false;
                     }
@@ -313,6 +323,9 @@ public sealed class FireworkTile : CustomNetObject
 
     public FireworkTile() => CreateNetObject(ParkPosition);
 
+    protected override bool ClientDrawn => true;
+    protected override void OnDrawn() => Created = true;
+
     protected override void OnCreated()
     {
         // SetAppearance は呼ばない(ホストの服を書き換えて戻す処理を避ける)
@@ -340,7 +353,7 @@ public sealed class FireworkTile : CustomNetObject
 
     public void MoveTo(Vector2 point)
     {
-        if (!Created) return;
+        if (!Created || Drawn) return;
         SnapToPosition(point - offset);
     }
 
@@ -348,6 +361,7 @@ public sealed class FireworkTile : CustomNetObject
     public void Hide()
     {
         if (!Created) return;
+        if (Drawn) { EndDraw(); return; }
         if (art != "") { art = ""; SetName(""); }
         SnapToPosition(ParkPosition);
     }
@@ -368,6 +382,8 @@ public static class FireworkArt
 {
     public const string Rocket = "<size=160%><#ffe08a>●</color></size>\n<size=90%><#ff9a3d>|</color></size>";
     public const string Mark = "<size=130%><#fff3a0>◎</color></size>";
+    // クライアントモードの絵
+    public static readonly ClientLook RocketLook = new(ClientArt.Rocket, 0.75f), MarkLook = new(ClientArt.Mark, 0.8f, Color: 0xfff3a0);
     public static string Spark(string color) => $"<size=260%><{color}>✸</color></size>";
     public static string Bloom(string color)
         => $"<size=70%><#ffd84d>たーまやー！</color></size>\n<size=320%><{color}>✺</color></size>";

@@ -194,6 +194,7 @@ public sealed class Gunblader : RoleBase, IImpostor, IUsePhantomButton
         if (AmongUsClient.Instance?.AmHost != true || !CanAct) return;
         if (weapon == GunbladeWeapon.Stowed || swinging || shotFlying || !PoolCreated) return;
         if (Time.time < readyAt || Time.time < attackAt || Player.inVent || OnLadder()) return;
+        if (ClientAim.TryGet(Player, out var aim)) facing = aim;
         if (weapon == GunbladeWeapon.Sword) StartSwing();
         else if (!Shoot()) return;
 
@@ -272,6 +273,8 @@ public sealed class Gunblader : RoleBase, IImpostor, IUsePhantomButton
         }
         else if (Player.cosmetics.FlipX) facing = Vector2.left;
         lastPos = pos;
+        if (weapon != GunbladeWeapon.Stowed) ClientAim.Want(Player, AimStyle.Weapon);
+        if (ClientAim.TryGet(Player, out var aim)) facing = aim;
     }
 
     void TickSwing()
@@ -351,6 +354,7 @@ public sealed class Gunblader : RoleBase, IImpostor, IUsePhantomButton
         shotSendAt = Time.time + ShotSendInterval;
         // 絵は体の高さに出す
         var body = (Vector2)Player.transform.position - Player.GetTruePosition();
+        if (bulletTile != null && bulletTile.DrawAt(GunbladeArt.BulletLook(shotPowered, ShotWidth, Mathf.Atan2(shotDir.y, shotDir.x) * Mathf.Rad2Deg), shotPos + body)) return;
         bulletTile?.ShowCell(GunbladeArt.Bullet(shotPowered, ShotWidth), shotPos + body, Vector2.zero, Vector2.zero, GunbladeArt.BulletCells);
     }
 
@@ -425,6 +429,12 @@ public sealed class Gunblader : RoleBase, IImpostor, IUsePhantomButton
             if (key == shownKey && Vector2.Distance(home, shownAt) < 0.05f) return;
         }
         nextSendAt = Time.time + SendInterval;
+        if (weaponTile.DrawHeld(GunbladeArt.Look(weapon, powered, angle, ArtSize(powered)), Player, GunbladeArt.SwordCell(ArtSize(powered))))
+        {
+            shownKey = key;
+            shownAt = home;
+            return;
+        }
         var art = GunbladeArt.Weapon(weapon, powered, angle, ArtSize(powered));
         weaponTile.ShowCell(art.Text, home + new Vector2(0f, -0.1f), art.CenterCells, Vector2.zero, art.WidthCells);
         shownKey = key;

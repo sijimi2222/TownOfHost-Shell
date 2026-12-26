@@ -50,6 +50,7 @@ public sealed class Nova : RoleBase, IImpostor, IUsePhantomButton
         ownerClient = AmongUsClient.Instance;
         gameId = ownerClient?.GameId ?? 0;
         render = new NovaBeamTile.RenderProfile(beamSize);
+        clientDraw = ClientMode.Active;
     }
 
     readonly byte ownerId;
@@ -60,6 +61,10 @@ public sealed class Nova : RoleBase, IImpostor, IUsePhantomButton
     readonly NovaBeamTile.RenderProfile render;
     readonly HashSet<uint> attempted = new();
     bool disposed, beamVisible;
+    // クライアントモード: ダミーを出さず、各自の画面に絵を出す。参加者側では、ホストから位置が届いた時に true になる
+    float nextShownAt;
+    bool clientDraw;
+    NovaBeamVisual visual;
     float readyAt, visualDeadline, nextAngleRpc;
     float forcedSpeed = -1f;
     byte remoteVisualStatus;
@@ -74,7 +79,7 @@ public sealed class Nova : RoleBase, IImpostor, IUsePhantomButton
         && GameStates.IsInTask && !GameStates.Intro && GameStates.AfterIntro
         && !GameStates.IsMeeting && !GameStates.CalledMeeting && MeetingHud.Instance == null;
     // 毎フレーム呼ばれるので、LINQ やラムダを使わずにループで調べる(ゴミを出さない)
-    bool TilesReady => tilesSpawned && restSpawnAt < 0f && !poolPlanFailed && plannedTileCount >= 2 && tiles.Count >= plannedTileCount
+    bool TilesReady => clientDraw || tilesSpawned && restSpawnAt < 0f && !poolPlanFailed && plannedTileCount >= 2 && tiles.Count >= plannedTileCount
         && AllTilesReady();
     bool RenderingCommitted
     {
@@ -242,6 +247,7 @@ public sealed class Nova : RoleBase, IImpostor, IUsePhantomButton
             // 2回目: チャージが終わっていれば、向きを決めて発射の待ちに入る
             if (Time.time < chargeUntil) return;
             ResetCooldown = true;
+            if (ClientAim.TryGet(Player, out var aim)) angle = Mathf.DeltaAngle(0f, Snap(ClientAim.Degrees(aim)));
             StartWait();
             return;
         }
@@ -361,7 +367,7 @@ public sealed class Nova : RoleBase, IImpostor, IUsePhantomButton
         // A failed visual retires this owner's queued pool once, not every tick.
         if (!poolPlanFailed && AnyTileFailed())
             AbortVisualPool();
-        if (!tilesSpawned && !VisualStartupReady())
+        if (!clientDraw && !tilesSpawned && !VisualStartupReady())
         {
             tileSpawnAt = -1f;
             if (!startupWaitLogged)
@@ -372,7 +378,7 @@ public sealed class Nova : RoleBase, IImpostor, IUsePhantomButton
             return;
         }
         // Start the four-second cosmetic delay only AFTER actual spawn readiness.
-        if (!tilesSpawned && GameStates.IsInTask)
+        if (!clientDraw && !tilesSpawned && GameStates.IsInTask)
         {
             if (tileSpawnAt < 0f) tileSpawnAt = Time.time + TileSpawnDelay;
             if (Time.time < tileSpawnAt) return;
@@ -430,6 +436,9 @@ public sealed class Nova : RoleBase, IImpostor, IUsePhantomButton
         {
             ReadAim();
             if (!charging) return;
+            // クライアントモード: 歩く代わりに、マウスや指の向きへすぐ向ける
+            ClientAim.Want(Player, AimStyle.Hidden);
+            if (ClientAim.TryGet(Player, out var aim)) angle = Mathf.DeltaAngle(0f, Snap(ClientAim.Degrees(aim)));
             var turned = !(Mathf.Abs(Mathf.DeltaAngle(guideAngle, angle)) < GuideAngleStep);
             var bodyMoved = Vector2.Distance(guideBody, Player.transform.position) > 0.06f;
             if (Time.time >= nextGuideAt && (turned || bodyMoved))
@@ -441,10 +450,11 @@ public sealed class Nova : RoleBase, IImpostor, IUsePhantomButton
             if (Time.time >= chargeUntil + MaxHoldTime) { Player.RpcResetAbilityCooldown(); StartWait(); return; }
             var sec = Mathf.CeilToInt(Mathf.Max(0f, chargeUntil - Time.time));
             var shownAngle = ShownAngle();
-            if (sec != lastShownSec || (shownAngle != lastShownAngle && Time.time >= nextGuideAt - GuideInterval * 0.5f))
+            if (sec != lastShownSec || (shownAngle != lastShownAngle && Time.time >= nextGuideAt - GuideInterval * 0.5f && (!clientDraw || Time.time >= nextShownAt)))
             {
                 lastShownSec = sec;
                 lastShownAngle = shownAngle;
+                nextShownAt = Time.time + 0.5f; // 向きは自分の画面の絵で分かるので、文字はゆっくりでよい (スマホで重くしない)
                 UtilsNotifyRoles.NotifyRoles(SpecifySeer: Player);
             }
         }
@@ -545,7 +555,7 @@ public sealed class Nova : RoleBase, IImpostor, IUsePhantomButton
         attempted.Clear(); visualDeadline = Time.time + 2f;
         SetSpeed(Main.MinSpeed);
         bool drawable = false; drawFailure = null;
-        try { reach = BeamRange; drawable = reach > BeamStart && DrawBeam(); }
+        try { reach = BeamRange; drawable = reach > BeamStart && (clientDraw || DrawBeam()); }
         catch (Exception e) { drawFailure = "exception_" + e.GetType().Name; Logger.Warn("NOVA_DRAW_FAILED " + e.GetType().Name, "NovaTraffic"); }
         if (!drawable || (!TilesReady && pendingBeamNames == null))
         {
@@ -707,13 +717,13 @@ public sealed class Nova : RoleBase, IImpostor, IUsePhantomButton
         {
             var left = Mathf.Max(0f, chargeUntil - Time.time);
             return Utils.ColorString(Palette.ImpostorRed, left > 0f
-                ? string.Format(GetString("NovaCharging"), left, ShownAngle())
+                ? string.Format(GetString(clientDraw ? "NovaChargingAim" : "NovaCharging"), left, ShownAngle())
                 : string.Format(GetString("NovaCharged"), ShownAngle()));
         }
         if (waiting) return Utils.ColorString(Palette.ImpostorRed, string.Format(GetString("NovaWaiting"), Mathf.Max(0f, fireAt - Time.time)));
         if (beaming) return Utils.ColorString(Palette.ImpostorRed, GetString("NovaBeaming"));
         byte status = AmongUsClient.Instance?.AmHost == true ? VisualStatus : remoteVisualStatus;
-        return Utils.ColorString(RoleInfo.RoleColor, GetString(status == 2 ? "NovaVisualUnavailable" : status == 1 ? "NovaControls" : "NovaPreparing"));
+        return Utils.ColorString(RoleInfo.RoleColor, GetString(status == 2 ? "NovaVisualUnavailable" : status == 1 ? clientDraw ? "NovaControlsAim" : "NovaControls" : "NovaPreparing"));
     }
 
     public override string GetAbilityButtonText() => GetString("NovaFire");
@@ -729,6 +739,40 @@ public sealed class Nova : RoleBase, IImpostor, IUsePhantomButton
         // Optional extension after the upstream seven-byte state. Legacy state
         // readers can ignore it; this build also accepts a legacy seven-byte state.
         sender.Writer.Write(VisualStatus);
+        // クライアントモードの時だけ、絵を出す場所を足す (ホストモードの通信は今までと同じ形のまま)
+        if (!clientDraw) return;
+        sender.Writer.Write(ClientDrawMarker);
+        sender.Writer.Write(anchor.x);
+        sender.Writer.Write(anchor.y);
+        ShowVisual();
+    }
+
+    private const byte ClientDrawMarker = 1;
+
+    private void ShowVisual()
+    {
+        if (CurrentVisualPhase == VisualPhase.None || visual != null && !visual.Gone) return;
+        ClientVisuals.Add(visual = new NovaBeamVisual(this));
+    }
+
+    // ここから下は NovaBeamVisual が毎フレーム見る値
+    internal enum VisualPhase { None, Charge, Locked, Beam }
+    internal VisualPhase CurrentVisualPhase => !clientDraw || disposed || Player == null || !Player.IsAlive() ? VisualPhase.None
+        : beaming ? VisualPhase.Beam : waiting ? VisualPhase.Locked : charging ? VisualPhase.Charge : VisualPhase.None;
+    internal const float VisualBeamStart = BeamStart;
+    internal Vector2 VisualAnchor => anchor;
+    // 狙っている本人の画面では、ホストからの返事を待たずに動かす
+    internal float VisualAngle => charging && Player == PlayerControl.LocalPlayer && ClientAim.TryLocal(out float local) ? Snap(local) : angle;
+    internal float VisualWidth => beamSize;
+    internal float VisualReach => BeamRange;
+    internal float VisualChargeTime => chargeTime;
+    internal Color VisualColor
+    {
+        get
+        {
+            int color = Player?.Data?.DefaultOutfit?.ColorId ?? -1;
+            return color >= 0 && color < Palette.PlayerColors.Length ? Palette.PlayerColors[color] : Color.white;
+        }
     }
 
     public override void ReceiveRPC(MessageReader reader)
@@ -740,6 +784,12 @@ public sealed class Nova : RoleBase, IImpostor, IUsePhantomButton
         if (!NovaBeamRules.ValidState(c, w, b, a) || status > 2) return;
         charging = c; waiting = w; beaming = b; angle = a;
         remoteVisualStatus = status;
+        if (reader.Length - reader.Position < 9 || reader.ReadByte() != ClientDrawMarker) return;
+        float x = reader.ReadSingle(), y = reader.ReadSingle();
+        if (!NovaBeamRules.Finite(x) || !NovaBeamRules.Finite(y)) return;
+        anchor = new Vector2(x, y);
+        clientDraw = true;
+        ShowVisual();
     }
 }
 

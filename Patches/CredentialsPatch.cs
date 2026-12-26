@@ -336,6 +336,7 @@ namespace TownOfHost
                             case CustomGameMode.SuddenDeath: sb.Append("\r\n").Append(Utils.ColorString(UtilsRoleText.GetRoleColor(CustomRoles.Comebacker), GetString("SuddenDeathMode"))); break;
 
                             case CustomGameMode.MurderMystery: sb.Append("\r\n").Append($"<#1a389c>{GetString("MurderMystery")}"); break;
+                            case CustomGameMode.KillBattle: sb.Append("\r\n").Append($"<{KillBattle.ModeColor}>{GetString("KillBattle")}"); break;
 
                         }
 

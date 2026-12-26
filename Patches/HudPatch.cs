@@ -235,13 +235,19 @@ namespace TownOfHost
 
                      (GameSettingMenuStartPatch.sideTabButtons?.Any(sb => sb != null && sb.selected) ?? false));
 
-                // 出ている時だけ触る (前の GameObject.Find も、出ている物しか見つけない)
+                // このパネルはロビーで隠れていて、ゲーム本体の設定画面は出し直さない。
+                // 役職の「？」の説明はここに出るので、設定画面の間は隠れていても出す (チャットを開いている間は出し直さない)
                 var display = FindTaskDisplay(__instance);
-                if (display != null && display.activeInHierarchy)
+                if (settaskPanel)
                 {
-                    display.SetActive(settaskPanel);
-                    if (settaskPanel) display.transform.SetLocalZ(-500);
+                    if (!(__instance.Chat?.IsOpenOrOpening ?? false))
+                    {
+                        if (display != null && !display.activeSelf) display.SetActive(true);
+                        if (!__instance.TaskPanel.gameObject.activeSelf) __instance.TaskPanel.gameObject.SetActive(true);
+                    }
+                    if (display != null) display.transform.SetLocalZ(-500);
                 }
+                else if (display != null && display.activeInHierarchy) display.SetActive(false);
 
 
 

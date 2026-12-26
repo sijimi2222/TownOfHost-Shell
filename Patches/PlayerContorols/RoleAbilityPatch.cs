@@ -482,6 +482,8 @@ namespace TownOfHost
 
 
 
+            // クライアントモードのスナイパーは、狙いの通信で撃つ。ファントムとしては消えない
+            if (TownOfHost.Roles.Impostor.Sniper.HoldsPhantom(__instance)) return false;
             // Vanilla and modded non-host Infect use the standard Phantom RPC.
             if (__instance.GetRoleClass() is Infect infect)
             {

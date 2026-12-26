@@ -74,6 +74,11 @@ namespace TownOfHost.Modules
 
         {
 
+            if (KillBattle.IsActive)
+            {
+                (DiscussionTime, VotingTime) = KillBattle.MeetingTime;
+                return;
+            }
             // ★ ニムロッド会議
 
             if (Roles.Crewmate.Nimrod.IsExecutionMeeting())

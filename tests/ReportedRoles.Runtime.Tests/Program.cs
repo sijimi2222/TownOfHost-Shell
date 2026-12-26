@@ -8,6 +8,7 @@ using TownOfHost.Patches;
 using TownOfHost.Roles.Core;
 using TownOfHost.Roles.Core.Interfaces;
 using TownOfHost.Roles.Crewmate;
+using TownOfHost.Roles.Impostor;
 using TownOfHost.Roles.Neutral;
 using UnityEngine;
 
@@ -114,6 +115,19 @@ internal static class Program
             var(r,p)=Train();Check(Start(r),"start");for(int i=0;i<60;i++)r.OnFixedUpdate(p);
             Check(p.Snaps.Any(v=>v.x>0),"no riding");Check(p.Snaps.All(HermitWarp.Floor),"off-map snap");Check(CustomNetObject.Despawned==3,"train not removed");
         });
+        Test("client mode train draws pictures, keeps riding and is removed",()=>{
+            CustomNetObject.ClientMode=true;CustomNetObject.Drawings.Clear();
+            try{
+                var(r,p)=Train();Check(Start(r),"start");
+                var first=CustomNetObject.Drawings.Take(3).ToArray();
+                Check(first.Select(d=>d.Look.Art).SequenceEqual(new[]{ClientArt.Engine,ClientArt.Car,ClientArt.Car}),"3 cars");
+                Check(first.Select(d=>d.Pos.x).Distinct().Count()==3,"cars overlap");
+                for(int i=0;i<60;i++)r.OnFixedUpdate(p);
+                Check(p.Snaps.Any(v=>v.x>0),"no riding");Check(p.Snaps.All(HermitWarp.Floor),"off-map snap");Check(CustomNetObject.Despawned==3,"train not removed");
+                var engine=CustomNetObject.Drawings.Where(d=>d.Look.Art==ClientArt.Engine).ToArray();
+                Check(engine.Length>3&&engine[^1].Pos.x>engine[0].Pos.x&&!engine[^1].Look.Flag,"engine did not move");
+            }finally{CustomNetObject.ClientMode=false;}
+        });
         Test("train riding rejects walls even within room bounds",()=>{
             var(r,p)=Train();HermitWarp.Reachable=v=>v.x<=1;Check(Start(r),"start");for(int i=0;i<8;i++)r.OnFixedUpdate(p);
             Check(p.Snaps.Count>0&&p.Snaps.All(v=>v.x<=1),"wall snap");
@@ -131,6 +145,45 @@ internal static class Program
         });
         Test("train stops and despawns once on owner death or role disposal",()=>{
             var(r,p)=Train();Check(Start(r),"start");p.Alive=false;r.OnDead(p);r.OnFixedUpdate(p);r.OnDestroy();Check(CustomNetObject.Despawned==3&&p.Snaps.Count==0,"death cleanup");
+        });
+        // 見た目用のダミーを残したまま会議に入ると、MODなしの人の会議画面が開かない (2026-12-25)
+        Test("astel star is removed before the meeting starts",()=>{
+            Astel.RoleInfo.Setup();var p=Player();PlayerCatch.AllPlayerControls.Add(p);var r=new Astel(p);
+            var pet=TownOfHost.Patches.PetActionManager.Handlers[p.PlayerId];
+            pet();r.OnFixedUpdate(p);Check(CustomNetObject.Despawned==0&&Get<AstelStar>(r,"currentStar")!=null,"star missing");
+            r.OnReportDeadBody(p,null);Check(CustomNetObject.Despawned==1&&Get<AstelStar>(r,"currentStar")==null,"star survives report");
+            r.OnStartMeeting();Check(CustomNetObject.Despawned==1,"removed twice");
+            GameStates.IsInTask=false;pet();Check(Get<AstelStar>(r,"currentStar")==null,"star created while a meeting is opening");
+        });
+        (Destroyer,PlayerControl,Action) Crush(){
+            Destroyer.RoleInfo.Setup();
+            var p=Player();var t=Player(2);PlayerCatch.AllPlayerControls.Add(p);PlayerCatch.AllPlayerControls.Add(t);var r=new Destroyer(p);
+            r.OnCheckMurderAsKiller(new MurderInfo(p,t));return(r,p,LateTask.Last);
+        }
+        int Marks(Destroyer r)=>((System.Collections.ICollection)typeof(Destroyer).GetField("marks",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(r)).Count;
+        Test("destroyer marks are removed before the meeting starts",()=>{
+            var(r,p,crush)=Crush();crush();Check(Marks(r)==1&&CustomNetObject.Despawned==0,"mark missing");
+            r.OnReportDeadBody(p,null);Check(Marks(r)==0&&CustomNetObject.Despawned==1,"mark survives report");
+            r.OnStartMeeting();r.OnDestroy();Check(CustomNetObject.Despawned==1,"removed twice");
+        });
+        Test("destroyer places no mark when the kill itself is reported",()=>{
+            var(r,_,crush)=Crush();DestroyerExt.OnMurder=()=>GameStates.CalledMeeting=true;
+            try{crush();}finally{DestroyerExt.OnMurder=null;GameStates.CalledMeeting=false;}
+            Check(Marks(r)==0,"mark placed while a meeting is opening");
+        });
+        Test("destroyer picture stays through the meeting in client mode",()=>{
+            CustomNetObject.ClientMode=true;CustomNetObject.Drawings.Clear();
+            try{var(r,p,crush)=Crush();crush();r.OnReportDeadBody(p,null);r.OnStartMeeting();
+                Check(Marks(r)==1&&CustomNetObject.Despawned==0&&CustomNetObject.Drawings.Count==1,"picture removed");}
+            finally{CustomNetObject.ClientMode=false;}
+        });
+        Test("vampire bloodstains are removed before the meeting starts",()=>{
+            var root=new DirectoryInfo(AppContext.BaseDirectory);
+            while(root!=null&&!File.Exists(Path.Combine(root.FullName,"TownOfHost.csproj")))root=root.Parent;
+            var s=File.ReadAllText(Path.Combine(root.FullName,"Roles/Impostor/Vampire.cs"));
+            int report=s.IndexOf("override void OnReportDeadBody"),clear=s.IndexOf("RemoveBloodstains();",report),early=s.IndexOf("return;",report);
+            Check(report>0&&clear>report&&clear<early,"not removed before the early return");
+            Check(s.Contains("override void OnStartMeeting() => RemoveBloodstains();"),"no fallback at meeting start");
         });
         Console.WriteLine($"RESULT {passed} passed, {failed} failed");
         Environment.ExitCode=failed==0?0:1;

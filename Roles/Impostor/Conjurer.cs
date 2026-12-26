@@ -353,6 +353,12 @@ public sealed class BeaconDummy : CustomNetObject
         CreateNetObject(position);
     }
 
+    protected override bool ClientDrawn => true;
+
+    protected override byte ClientViewer => _owner.PlayerId;
+
+    protected override void OnDrawn() => DrawAt(new(ClientArt.Beacon, 0.9f, Color: ClientLook.Player(_colorId)), _pos);
+
     protected override void OnCreated()
     {
         if (PlayerControl == null) return;

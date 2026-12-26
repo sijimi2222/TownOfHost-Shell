@@ -49,5 +49,7 @@ var code = string.Concat(new[] { "Modules", "Patches", "Roles", "Helpers" }.Sele
 Check(!code.Contains("\"#U") && !code.Contains("タイトルなし.png") && !code.Contains("ShowOption.jpg"), "外した画像を使っていない");
 // 毎フレームの名前探しが戻っていないこと
 Check(!Read("Patches/HudPatch.cs").Contains("GameObject.Find(\"Main Camera/Hud/TaskDisplay\")?"), "HUDの部品探し");
+// 役職の「？」の説明が出るパネルは、設定画面の間は隠れていても出す
+Check(Read("Patches/HudPatch.cs").Contains("if (!__instance.TaskPanel.gameObject.activeSelf) __instance.TaskPanel.gameObject.SetActive(true);"), "「？」の説明のパネル");
 Check(Read("Patches/PlayerContorols/FixedUpatePatch.cs").Contains("ShowLobbyName(__instance, lobbyText"), "ロビーの名前は1回だけ書く");
 Console.WriteLine($"Lightweight.Tests: {passed} passed");

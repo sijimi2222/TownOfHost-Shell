@@ -291,6 +291,32 @@ public static partial class NaturalDisasters
             CreateNetObject(position);
         }
 
+        // クライアントモード: ダミーの代わりに、各自の画面に絵を出す
+        protected override bool ClientDrawn => true;
+        protected override void OnDrawn()
+        {
+            ShowWarning(warning);
+            Ready = true;
+            DebugLog($"{Kind} WarningDrawn position={Position}");
+        }
+
+        ClientLook Picture(int seconds)
+        {
+            bool active = Impacted;
+            float size = HazardRadius * 2f;
+            return Kind switch
+            {
+                DisasterKind.Earthquake => new(ClientArt.Quake, size, Number: seconds, Flag: active),
+                DisasterKind.SandStorm => new(ClientArt.Sand, size, Number: seconds, Flag: active),
+                DisasterKind.VolcanoEruption => new(ClientArt.Lava, GetHazardRadius(this) * 2f, Number: seconds, Flag: active),
+                DisasterKind.Sinkhole => new(ClientArt.Hole, size, Number: seconds, Flag: active),
+                DisasterKind.Tornado => new(ClientArt.Tornado, TornadoRadius * 2f, Number: seconds, Flag: active),
+                DisasterKind.Tsunami => new(ClientArt.Tsunami, size, WaveAngles[waveDirection], Number: seconds, Flag: active),
+                DisasterKind.BuildingCollapse => new(ClientArt.Collapse, 2.4f, Color: collapseRoom == null ? 0u : (uint)collapseRoom.RoomId, Number: seconds, Flag: active),
+                _ => new(ClientArt.Meteor, size, Number: seconds, Flag: active),
+            };
+        }
+
         protected override void OnCreated()
         {
             if (!CanCreate) { Cancel("OnCreated rejected"); return; }
@@ -303,9 +329,15 @@ public static partial class NaturalDisasters
             DebugLog($"{Kind} WarningCreated NetId={PlayerControl.NetId}, position={Position}");
         }
 
-        public void ShowWarning(int seconds) => Show(Kind == DisasterKind.Thunderstorm ? "" : $"<size=250%>{seconds}</size>\n{Translator.GetString(Kind == DisasterKind.Meteor ? "DeathReason.Meteor" : "ND" + Kind)}{CollapseRoomLabel()}");
+        public void ShowWarning(int seconds)
+        {
+            if (!DrawAt(Picture(seconds), Position)) Show(Kind == DisasterKind.Thunderstorm ? "" : $"<size=250%>{seconds}</size>\n{Translator.GetString(Kind == DisasterKind.Meteor ? "DeathReason.Meteor" : "ND" + Kind)}{CollapseRoomLabel()}");
+        }
         // Meteor rich-text sprite from the EHR commit cited at the top of this file.
-        public void ShowImpact() => Show(IsPhase4Disaster ? Phase4Sprite() : IsMovingDisaster ? MovingSprite() : Kind != DisasterKind.Meteor ? GetDisasterSprite(Kind, LavaPhase) : "<size=120%><line-height=97%><cspace=0.16em><#0000>WWW</color><mark=#fff700>WW</mark><#0000>WWW\nWW</color><mark=#fff700>W</mark><mark=#ffae00>WW</mark><mark=#fff700>W</mark><#0000>WW\nW</color><mark=#fff700>W</mark><mark=#ffae00>W</mark><mark=#ff6f00>WW</mark><mark=#ffae00>W</mark><mark=#fff700>W</mark><#0000>W</color>\n<mark=#fff700>W</mark><mark=#ffae00>W</mark><mark=#ff6f00>W</mark><mark=#ff1100>WW</mark><mark=#ff6f00>W</mark><mark=#ffae00>W</mark><mark=#fff700>W</mark>\n<mark=#fff700>W</mark><mark=#ffae00>W</mark><mark=#ff6f00>W</mark><mark=#ff1100>WW</mark><mark=#ff6f00>W</mark><mark=#ffae00>W</mark><mark=#fff700>W</mark>\n<#0000>W</color><mark=#fff700>W</mark><mark=#ffae00>W</mark><mark=#ff6f00>WW</mark><mark=#ffae00>W</mark><mark=#fff700>W</mark><#0000>W\nWW</color><mark=#fff700>W</mark><mark=#ffae00>WW</mark><mark=#fff700>W</mark><#0000>WW\nWWW</color><mark=#fff700>WW</mark><#0000>WWW");
+        public void ShowImpact()
+        {
+            if (!DrawAt(Picture(0), Position)) Show(IsPhase4Disaster ? Phase4Sprite() : IsMovingDisaster ? MovingSprite() : Kind != DisasterKind.Meteor ? GetDisasterSprite(Kind, LavaPhase) : "<size=120%><line-height=97%><cspace=0.16em><#0000>WWW</color><mark=#fff700>WW</mark><#0000>WWW\nWW</color><mark=#fff700>W</mark><mark=#ffae00>WW</mark><mark=#fff700>W</mark><#0000>WW\nW</color><mark=#fff700>W</mark><mark=#ffae00>W</mark><mark=#ff6f00>WW</mark><mark=#ffae00>W</mark><mark=#fff700>W</mark><#0000>W</color>\n<mark=#fff700>W</mark><mark=#ffae00>W</mark><mark=#ff6f00>W</mark><mark=#ff1100>WW</mark><mark=#ff6f00>W</mark><mark=#ffae00>W</mark><mark=#fff700>W</mark>\n<mark=#fff700>W</mark><mark=#ffae00>W</mark><mark=#ff6f00>W</mark><mark=#ff1100>WW</mark><mark=#ff6f00>W</mark><mark=#ffae00>W</mark><mark=#fff700>W</mark>\n<#0000>W</color><mark=#fff700>W</mark><mark=#ffae00>W</mark><mark=#ff6f00>WW</mark><mark=#ffae00>W</mark><mark=#fff700>W</mark><#0000>W\nWW</color><mark=#fff700>W</mark><mark=#ffae00>WW</mark><mark=#fff700>W</mark><#0000>WW\nWWW</color><mark=#fff700>WW</mark><#0000>WWW");
+        }
 
         void Show(string text)
         {

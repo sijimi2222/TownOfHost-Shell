@@ -39,6 +39,11 @@ class GameModeManager
                 result.Add(CustomOptionTags.GameOption);
                 result.Add(CustomOptionTags.OtherOption);
                 break;
+            case CustomGameMode.KillBattle:
+                result.Add(CustomOptionTags.KillBattle);
+                result.Add(CustomOptionTags.GameOption);
+                result.Add(CustomOptionTags.OtherOption);
+                break;
             case CustomGameMode.SuddenDeath:
                 result.Add(CustomOptionTags.Standard);
                 result.Add(CustomOptionTags.SuddenDeath);
@@ -70,5 +75,6 @@ class GameModeManager
     }
 
     public static bool IsStandardClass()
-        => Options.CurrentGameMode is CustomGameMode.Standard or CustomGameMode.StandardHAS or CustomGameMode.SuddenDeath or CustomGameMode.MurderMystery;
+        => Options.CurrentGameMode is CustomGameMode.Standard or CustomGameMode.StandardHAS or CustomGameMode.SuddenDeath or CustomGameMode.MurderMystery
+            or CustomGameMode.KillBattle;
 }

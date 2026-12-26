@@ -135,7 +135,7 @@ public static class MeetingHudPatch
 
             if (AmongUsClient.Instance.AmHost is false) return true;
 
-            if (Options.firstturnmeeting && Options.FirstTurnMeetingCantability.GetBool() && MeetingStates.FirstMeeting)
+            if (KillBattle.IsActive || Options.firstturnmeeting && Options.FirstTurnMeetingCantability.GetBool() && MeetingStates.FirstMeeting)
 
             {
 
@@ -656,6 +656,11 @@ public static class MeetingHudPatch
             if (!Options.firstturnmeeting || !MeetingStates.FirstMeeting) Title += string.Format(GetString("Message.Day"), UtilsGameLog.day).Color(Palette.Orange);
 
             else Title += GetString("Message.first").Color(Palette.Orange);
+            if (KillBattle.IsActive)
+            {
+                KillBattle.SyncAll(); // MOD 入りの人の画面でも、名前の色でチームが分かるように
+                Send += KillBattle.MeetingText();
+            }
 
 
 

@@ -119,6 +119,7 @@ public sealed class BubbleBomber : RoleBase, IImpostor, IUsePhantomButton
         if (!GameStates.IsInTask || GameStates.IsMeeting || GameStates.CalledMeeting) return;
         // 泡は一度に1つまで。見た目の準備ができていない時も撃たない
         if (state != State.None || tile is not { Created: true } || Player.inVent) return;
+        if (ClientAim.TryGet(Player, out var aim)) facing = aim;
         var dir = facing.sqrMagnitude > 0.0001f ? facing.normalized : Vector2.right;
         state = State.Flying;
         bubblePos = Player.GetTruePosition() + dir * 0.6f;
@@ -140,6 +141,8 @@ public sealed class BubbleBomber : RoleBase, IImpostor, IUsePhantomButton
         }
         else if (Player.cosmetics.FlipX) facing = Vector2.left;
         lastPos = pos;
+        if (state == State.None && tile is { Created: true }) ClientAim.Want(Player, AimStyle.Guide);
+        if (ClientAim.TryGet(Player, out var aim)) facing = aim;
     }
 
     // ===== 毎フレーム =====
@@ -379,6 +382,9 @@ public sealed class BubbleTile : CustomNetObject
 
     public BubbleTile() => CreateNetObject(ParkPosition);
 
+    protected override bool ClientDrawn => true;
+    protected override void OnDrawn() => Created = true;
+
     protected override void OnCreated()
     {
         try { PlayerControl.cosmetics.currentBodySprite.BodySprite.color = Color.clear; } catch { }
@@ -412,6 +418,7 @@ public sealed class BubbleTile : CustomNetObject
     public void Show(Vector2 center, int count)
     {
         if (!Created) return;
+        if (DrawAt(new(ClientArt.Bubble, TargetWidth, Number: count), center + new Vector2(0f, 0.35f))) return;
         var text = Render(count, sizePercent);
         if (text != art)
         {
@@ -442,6 +449,7 @@ public sealed class BubbleTile : CustomNetObject
     public void Hide()
     {
         if (!Created) return;
+        if (Drawn) { EndDraw(); return; }
         if (art != "") { art = ""; SetName(""); }
         lastSentPos = ParkPosition;
         SnapToPosition(ParkPosition);
