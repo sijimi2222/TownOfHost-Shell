@@ -8,6 +8,8 @@
 この Mod は非公式のものであり、この Mod の開発に関して Among Us の開発元である"Innersloth"は一切関与していません。<br>
 この Mod の問題などに関して公式に問い合わせないでください。<br>
 
+This mod is not affiliated with Among Us or Innersloth LLC, and the content contained therein is not endorsed or otherwise sponsored by Innersloth LLC. Portions of the materials contained herein are property of Innersloth LLC. © Innersloth LLC.<br>
+
 この Mod は旧TOH-hamo（旧hamo）をベースに、役職や機能などを追加・変更したModです。<br>
 
 **現在のフォーク元：旧TOH-hamo（旧hamo）**<br>
@@ -24,10 +26,10 @@ TOH-Shellで起きたバグは本家や他MODには報告しないでまずはTO
 
 
 
-**現在のバージョン v2.4.5**<br>
-製品バージョン: `2.4.5`<br>
-[v2.4.5 リリースノート](docs/releases/v2.4.5.md) / [配布ページ](https://github.com/sijimi2222/TownOfHost-Shell/releases/tag/v2.4.5)<br>
-新役職「オールギャンブラー」「カードスラッシャー」「ガンブレイダー」の追加、設定に出ていなかった項目（属性のガーディングなど）の修正と、動作の軽量化を含みます。<br>
+**現在のバージョン v2.4.6**<br>
+製品バージョン: `2.4.6`<br>
+[v2.4.6 リリースノート](docs/releases/v2.4.6.md) / [配布ページ](https://github.com/sijimi2222/TownOfHost-Shell/releases/tag/v2.4.6)<br>
+新モード「キルバトル」、MODを入れた人だけで遊ぶ「クライアントモード」の追加と、会議画面が開かない不具合などの修正を含みます。<br>
 過去の変更記録は既存のリリースノートを参照してください。<br>
 マッチメイキング機能は現在メンテナンス中です。<re><br>
 過去バージョンは[こちら](https://github.com/sijimi2222/TownOfHost-Shell/releases)<re>
