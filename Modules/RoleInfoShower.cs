@@ -587,6 +587,7 @@ class RoleInfoShower
                                         case CountTypes.Jackal: overrideRoleText = CustomRoles.Jackal; break;
                                         case CountTypes.Hunter: overrideRoleText = CustomRoles.Hunter; break;
                                         case CountTypes.AllGambler: overrideRoleText = CustomRoles.AllGambler; break;
+                                        case CountTypes.Satan: overrideRoleText = CustomRoles.Satan; break;
 
                                         case CountTypes.Fox: overrideRoleText = CustomRoles.Fox; break;
 

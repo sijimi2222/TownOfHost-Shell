@@ -90,6 +90,12 @@ var modes = Regex.Matches(Body("enum CustomGameMode"), @"^\s+(\w+)\s*(?:=[^,\n]*
 var names = Regex.Matches(Body("string[] gameModes"), "\"(\\w+)\"").Select(m => m.Groups[1].Value).ToArray();
 Check(modes.SequenceEqual(names) && names[^1] == "KillBattle", $"モードの並び {string.Join(",", modes)} / {string.Join(",", names)}");
 
+// 中身の無い2つは選べない。それ以外は、名前も説明もある
+Check(holder.Contains("is not (CustomGameMode.DummyBattleRoyale or CustomGameMode.ShuffleRole)"), "中身の無いモードを飛ばす");
+foreach (var key in names.Where(n => n is not ("DummyBattleRoyale" or "ShuffleRole")).SelectMany(n => new[] { n, "GameModeInfo_" + n })
+    .Concat(Regex.Matches(holder, "\"(Kedoro\\w+)\"").Select(m => m.Groups[1].Value)))
+    Check(csv.Contains($"\n\"{key}\","), $"モードの文字 {key}");
+
 // 設定の番号は、ほかの設定と重ならない
 var ids = Regex.Matches(mode, @"[Ii]tem\.Create\((\d[\d_]*),").Select(m => m.Groups[1].Value).ToArray();
 Check(ids.Length == 20 && ids.Distinct().Count() == 20, "設定の数");
@@ -121,5 +127,5 @@ foreach (var file in new[] { "Reactor", "HeliSabotage", "LifeSupp", "Sabotage" }
 string Order(string from, string pattern) { var i = mode.IndexOf(from); return string.Join(",", Regex.Matches(mode[i..mode.IndexOf("\n    }", i)], pattern).Select(m => m.Groups[1].Value)); }
 Check(Order("static void Write(", @"writer\.Write\((?:\(byte\))?(?:data\.)?(\w+)") == "Team,Kills,RoundKills,Deaths,Shields,Waiting,Out,WaitEnd,ShieldEnd,Now,endAt", "書く順");
 Check(Order("static void Read(", @"(?:data\.)?(\w+) = [^;\n]*reader\.") == "Team,Kills,RoundKills,Deaths,Shields,Waiting,Out,WaitEnd,ShieldEnd,phase,endAt", "読む順");
-Check(Read("Modules/ClientMode/ClientMode.cs").Contains("Protocol = 8;"), "通信の版");
+Check(Read("Modules/ClientMode/ClientMode.cs").Contains("Protocol = 9;"), "通信の版");
 Console.WriteLine($"KillBattle.Tests: {passed} passed");

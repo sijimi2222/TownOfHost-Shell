@@ -151,6 +151,8 @@ public sealed class JackalAlien : RoleBase, IMeetingTimeAlterable, ILNKiller, IS
         NameAddmin.Clear();
 
         Aliens.Add(this);
+        bloodstains = new(OptionLeaveBloodstain, OptionBloodstainLifeTime);
+
 
         IsDead = false;
 
@@ -167,9 +169,8 @@ public sealed class JackalAlien : RoleBase, IMeetingTimeAlterable, ILNKiller, IS
         Aliens.Clear();
 
         Puppets.Clear();
-
         AbductVictim = null;
-
+        bloodstains?.Dispose();
     }
 
     enum RPC_type
@@ -195,10 +196,9 @@ public sealed class JackalAlien : RoleBase, IMeetingTimeAlterable, ILNKiller, IS
     #region Meeting
 
     public override void OnReportDeadBody(PlayerControl repo, NetworkedPlayerInfo __)
-
     {
-
         if (!AmongUsClient.Instance.AmHost) return;
+        bloodstains?.MeetingStart();
 
         if (AddOns.Common.Amnesia.CheckAbilityreturn(Player)) return;
 
@@ -319,8 +319,9 @@ public sealed class JackalAlien : RoleBase, IMeetingTimeAlterable, ILNKiller, IS
     }
 
     public override void OnStartMeeting()
-
     {
+        bloodstains?.MeetingStart();
+
 
         if (AmongUsClient.Instance.AmHost)
 
@@ -525,8 +526,8 @@ public sealed class JackalAlien : RoleBase, IMeetingTimeAlterable, ILNKiller, IS
                 {
 
                     killer.SetKillCooldown();
-
                     BittenPlayers.Add(target.PlayerId, 0f);
+                    bloodstains?.Bitten(target);
 
                 }
 
@@ -793,10 +794,9 @@ public sealed class JackalAlien : RoleBase, IMeetingTimeAlterable, ILNKiller, IS
     static int state = 0;
 
     public override void OnFixedUpdate(PlayerControl player)
-
     {
-
         if (!AmongUsClient.Instance.AmHost) return;
+        bloodstains?.Tick();
 
         if (mode == AlienMode.Vampire)
 
@@ -1634,7 +1634,7 @@ public sealed class JackalAlien : RoleBase, IMeetingTimeAlterable, ILNKiller, IS
 
     public ISchrodingerCatOwner.TeamType SchrodingerCatChangeTo => ISchrodingerCatOwner.TeamType.Jackal;
 
-    public float CalculateKillCooldown() => OptionKillCooldown.GetFloat();
+    public float CalculateKillCooldown() => KillCooldowns.Get(mode, OptionKillCooldown.GetFloat());
 
     public bool CanUseSabotageButton() => OptionCanUseSabotage.GetBool();
 
@@ -2137,6 +2137,7 @@ public sealed class JackalAlien : RoleBase, IMeetingTimeAlterable, ILNKiller, IS
         }
 
         RpcSyncAlienMode();
+        TownOfHost.Roles.Impostor.AlienKillCooldowns.Apply(this);
 
     }
 
@@ -2233,6 +2234,11 @@ public sealed class JackalAlien : RoleBase, IMeetingTimeAlterable, ILNKiller, IS
     static OptionItem OptionModeVampire;
 
     static OptionItem OptionVampireKillDelay;
+    internal static OptionItem OptionLeaveBloodstain;
+    internal static OptionItem OptionBloodstainLifeTime;
+    TownOfHost.Roles.Impostor.AlienBloodstains bloodstains;
+    //能力ごとのキルクールダウン
+    internal static readonly TownOfHost.Roles.Impostor.AlienKillCooldowns KillCooldowns = new();
 
     static OptionItem SpeedDown;
 
@@ -2484,7 +2490,7 @@ public sealed class JackalAlien : RoleBase, IMeetingTimeAlterable, ILNKiller, IS
 
         AlienHideAbility, AlienFirstAbility,
 
-        AlienCVampire, VampireKillDelay, VampireSpeedDownCount, VampireSpeedDown,
+        AlienCVampire, VampireKillDelay, VampireSpeedDownCount, VampireSpeedDown, VampireLeaveBloodstain, VampireBloodstainLifeTime,
 
         AlienCEvilHacker,
 
@@ -2520,7 +2526,7 @@ public sealed class JackalAlien : RoleBase, IMeetingTimeAlterable, ILNKiller, IS
 
     }
 
-    static void SetupOptionItem()//NowMax : 52
+    static void SetupOptionItem()//NowMax : 95
 
     {
 
@@ -2560,7 +2566,7 @@ public sealed class JackalAlien : RoleBase, IMeetingTimeAlterable, ILNKiller, IS
 
         FirstAbility = BooleanOptionItem.Create(RoleInfo, 4, OptionName.AlienFirstAbility, false, false);
 
-        OptionAlienHideAbility = BooleanOptionItem.Create(RoleInfo, 18, OptionName.AlienHideAbility, false, false);
+        OptionAlienHideAbility = BooleanOptionItem.Create(RoleInfo, 18, OptionName.AlienHideAbility, true, false);
 
         OptionModeVampire = FloatOptionItem.Create(RoleInfo, 19, OptionName.AlienCVampire, new(0, 100, 5), 100, false).SetValueFormat(OptionFormat.Percent);
 
@@ -2570,50 +2576,64 @@ public sealed class JackalAlien : RoleBase, IMeetingTimeAlterable, ILNKiller, IS
 
         OptionVampireKillDelay = FloatOptionItem.Create(RoleInfo, 22, OptionName.VampireKillDelay, new(0, 100, 0.2f), 10, false, OptionModeVampire).SetValueFormat(OptionFormat.Seconds);
 
+        OptionLeaveBloodstain = BooleanOptionItem.Create(RoleInfo, 60, OptionName.VampireLeaveBloodstain, false, false, OptionModeVampire);
+        OptionBloodstainLifeTime = FloatOptionItem.Create(RoleInfo, 61, OptionName.VampireBloodstainLifeTime, new(1f, 300f, 1f), 15f, false, OptionLeaveBloodstain).SetValueFormat(OptionFormat.Seconds);
+        KillCooldowns.Add(RoleInfo, 62, AlienMode.Vampire, OptionModeVampire);
         OptionModeEvilHacker = FloatOptionItem.Create(RoleInfo, 23, OptionName.AlienCEvilHacker, new(0, 100, 5), 100, false).SetValueFormat(OptionFormat.Percent);
 
+        KillCooldowns.Add(RoleInfo, 64, AlienMode.EvilHacker, OptionModeEvilHacker);
         OptionModeLimiter = FloatOptionItem.Create(RoleInfo, 24, OptionName.AlienCLimiter, new(0, 100, 5), 100, false).SetValueFormat(OptionFormat.Percent);
 
         Optionblastrange = FloatOptionItem.Create(RoleInfo, 25, OptionName.blastrange, new(0.5f, 20f, 0.5f), 5f, false, OptionModeLimiter);
 
+        KillCooldowns.Add(RoleInfo, 66, AlienMode.Limiter, OptionModeLimiter);
         OptionModePuppeteer = FloatOptionItem.Create(RoleInfo, 26, OptionName.AlienCPuppeteer, new(0, 100, 5), 100, false).SetValueFormat(OptionFormat.Percent);
 
         PuppetCool = FloatOptionItem.Create(RoleInfo, 27, OptionName.PuppeteerPuppetCool, new(0, 100, 0.5f), 5f, false, OptionModePuppeteer).SetValueFormat(OptionFormat.Seconds);
 
+        KillCooldowns.Add(RoleInfo, 68, AlienMode.Puppeteer, OptionModePuppeteer);
         OptionModeStealth = FloatOptionItem.Create(RoleInfo, 28, OptionName.AlienCStealth, new(0, 100, 5), 100, false).SetValueFormat(OptionFormat.Percent);
 
         OptionStealthDarkenDuration = FloatOptionItem.Create(RoleInfo, 29, OptionName.StealthDarkenDuration, new(0.5f, 5f, 0.5f), 1f, false, OptionModeStealth).SetValueFormat(OptionFormat.Seconds);
 
+        KillCooldowns.Add(RoleInfo, 70, AlienMode.Stealth, OptionModeStealth);
         OptionModeRemotekiller = FloatOptionItem.Create(RoleInfo, 30, OptionName.AlienCRemoteKiller, new(0, 100, 5), 100, false).SetValueFormat(OptionFormat.Percent);
 
         OptionKillAnimation = BooleanOptionItem.Create(RoleInfo, 55, OptionName.KillAnimation, false, false, OptionModeRemotekiller);
 
+        KillCooldowns.Add(RoleInfo, 72, AlienMode.RemoteKiller, OptionModeRemotekiller);
         OptionModeNotifier = FloatOptionItem.Create(RoleInfo, 31, OptionName.AlienCNotifier, new(0, 100, 5), 100, false).SetValueFormat(OptionFormat.Percent);
 
         OptionNotifierProbability = FloatOptionItem.Create(RoleInfo, 32, OptionName.NotifierProbability, new(0, 100, 5), 50, false, OptionModeNotifier).SetValueFormat(OptionFormat.Percent);
 
+        KillCooldowns.Add(RoleInfo, 74, AlienMode.Notifier, OptionModeNotifier);
         OptionModeTimeThief = FloatOptionItem.Create(RoleInfo, 33, OptionName.AlienCTimeThief, new(0, 100, 5), 100, false).SetValueFormat(OptionFormat.Percent);
 
         OptionTimeThiefDecreaseMeetingTime = FloatOptionItem.Create(RoleInfo, 34, OptionName.TimeThiefDecreaseMeetingTime, new(0, 100, 5), 50, false, OptionModeTimeThief).SetValueFormat(OptionFormat.Seconds);
 
         OptionTimeThiefReturnStolenTimeUponDeath = BooleanOptionItem.Create(RoleInfo, 35, OptionName.TimeThiefReturnStolenTimeUponDeath, false, false, OptionModeTimeThief);
 
+        KillCooldowns.Add(RoleInfo, 76, AlienMode.TimeThief, OptionModeTimeThief);
         OptionModeTairo = FloatOptionItem.Create(RoleInfo, 36, OptionName.AlienCTairo, new(0, 100, 5), 100, false).SetValueFormat(OptionFormat.Percent);
 
         OptionTairoDeathReason = BooleanOptionItem.Create(RoleInfo, 37, OptionName.TairoDeathReason, false, false, OptionModeTairo);
 
+        KillCooldowns.Add(RoleInfo, 78, AlienMode.Tairo, OptionModeTairo);
         OptionModeMayor = FloatOptionItem.Create(RoleInfo, 38, OptionName.AlienCMayor, new(0, 100, 5), 100, false).SetValueFormat(OptionFormat.Percent);
 
         OptionAdditionalVote = IntegerOptionItem.Create(RoleInfo, 39, OptionName.MayorAdditionalVote, new(1, 99, 1), 1, false, OptionModeMayor).SetValueFormat(OptionFormat.Votes);
 
+        KillCooldowns.Add(RoleInfo, 80, AlienMode.Mayor, OptionModeMayor);
         OptionModeMole = FloatOptionItem.Create(RoleInfo, 40, OptionName.AlienCMole, new(0, 100, 5), 100, false).SetValueFormat(OptionFormat.Percent);
 
+        KillCooldowns.Add(RoleInfo, 82, AlienMode.Mole, OptionModeMole);
         OptionModeProgresskiller = FloatOptionItem.Create(RoleInfo, 41, OptionName.AlienCProgressKiller, new(0, 100, 5), 100, false).SetValueFormat(OptionFormat.Percent);
 
         OptionProgressKillerMadseen = BooleanOptionItem.Create(RoleInfo, 42, OptionName.ProgressKillerMadseen, false, false, OptionModeProgresskiller);
 
         OptionProgressWorkhorseseen = BooleanOptionItem.Create(RoleInfo, 43, OptionName.ProgressWorkhorseseen, false, false, OptionModeProgresskiller);
 
+        KillCooldowns.Add(RoleInfo, 84, AlienMode.ProgressKiller, OptionModeProgresskiller);
         OptionModeNekokabocha = FloatOptionItem.Create(RoleInfo, 44, OptionName.AlienCNekokabocha, new(0, 100, 5), 100, false).SetValueFormat(OptionFormat.Percent);
 
         optionImpostorsGetRevenged = BooleanOptionItem.Create(RoleInfo, 45, OptionName.NekoKabochaImpostorsGetRevenged, false, false, OptionModeNekokabocha);
@@ -2624,17 +2644,22 @@ public sealed class JackalAlien : RoleBase, IMeetingTimeAlterable, ILNKiller, IS
 
         optionRevengeOnExile = BooleanOptionItem.Create(RoleInfo, 48, OptionName.NekoKabochaRevengeOnExile, false, false, OptionModeNekokabocha);
 
+        KillCooldowns.Add(RoleInfo, 86, AlienMode.NekoKabocha, OptionModeNekokabocha);
         OptionModeInsider = FloatOptionItem.Create(RoleInfo, 49, OptionName.AlienCInsider, new(0, 100, 5), 100, false).SetValueFormat(OptionFormat.Percent);
 
+        KillCooldowns.Add(RoleInfo, 88, AlienMode.Insider, OptionModeInsider);
         OptionModePenguin = FloatOptionItem.Create(RoleInfo, 50, OptionName.AlienCPenguin, new(0, 100, 5), 100, false).SetValueFormat(OptionFormat.Percent);
 
         OptionAbductTimerLimit = FloatOptionItem.Create(RoleInfo, 51, OptionName.PenguinAbductTimerLimit, new(5f, 100f, 1f), 10f, false, OptionModePenguin).SetValueFormat(OptionFormat.Seconds);
 
         OptionMeetingKill = BooleanOptionItem.Create(RoleInfo, 52, OptionName.PenguinMeetingKill, false, false, OptionModePenguin);
 
+        KillCooldowns.Add(RoleInfo, 90, AlienMode.Penguin, OptionModePenguin);
         OptionModeComebaker = FloatOptionItem.Create(RoleInfo, 54, OptionName.AlienCComebacker, new(0, 100, 5), 100, false).SetValueFormat(OptionFormat.Percent);
 
+        KillCooldowns.Add(RoleInfo, 92, AlienMode.Comebacker, OptionModeComebaker);
         OptionModeNomal = FloatOptionItem.Create(RoleInfo, 8, OptionName.AlienCNomal, new(0, 100, 5), 100, false).SetValueFormat(OptionFormat.Percent);
+        KillCooldowns.Add(RoleInfo, 94, AlienMode.Normal, OptionModeNomal);
 
         RoleAddAddons.Create(RoleInfo, 100, NeutralKiller: true);
 

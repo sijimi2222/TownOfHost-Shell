@@ -20,6 +20,7 @@ class PresetMenu
         CustomRoles.Stand,
         CustomRoles.Pursuer,
         CustomRoles.Gang,
+        CustomRoles.Satan,
     };
 
     // 派生役職を0にするヘルパー
@@ -146,7 +147,8 @@ class PresetMenu
                         CustomRoles.Shikigami or
                         CustomRoles.Stand or
                         CustomRoles.Pursuer or
-                        CustomRoles.Gang;
+                        CustomRoles.Gang or
+                        CustomRoles.Satan;
                     if (isDerived && roleopt.Value.GetValue() != 0)
                         roleopt.Value.SetValue(0, false, false);
                 }

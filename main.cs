@@ -757,6 +757,7 @@ namespace TownOfHost
                 Harmony.PatchAll(typeof(ShellTextBoxPatch));
             }
             TownOfHost.Modules.CustomHats.Apply();
+            TownOfHost.Modules.CustomVisors.Apply();
 
             Application.quitting += new Action(UtilsOutputLog.SaveNowLog);
 
@@ -1136,6 +1137,7 @@ namespace TownOfHost
         TrainDriver = CustomRoles.TrainDriver,
         Snowballer = CustomRoles.Snowballer,
         AllGambler = CustomRoles.AllGambler,
+        Satan = CustomRoles.Satan,
         BombPasser = CustomRoles.BombPasser,
 
         SuddenDeathRed = 1000, SuddenDeathBlue = 1001, SuddenDeathYellow = 1002, SuddenDeathGreen = 1003, SuddenDeathPurple = 1004

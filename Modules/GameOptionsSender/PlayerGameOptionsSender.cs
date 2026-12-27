@@ -614,6 +614,8 @@ namespace TownOfHost.Modules
 
                 }
 
+                TownOfHost.Roles.Neutral.Satan.ApplyButtonCooldown(opt);
+
                 if (SyncButtonMode.GetBool() && SyncedButtonCount.GetValue() <= UsedButtonCount
                     && !(Options.firstturnmeeting && MeetingStates.FirstMeeting))
 
@@ -777,6 +779,7 @@ namespace TownOfHost.Modules
 
                 if (player.GetRoleClass() is TownOfHost.Roles.Neutral.Tiger tiger) speed *= tiger.SpeedMultiplier;
                 TownOfHost.Roles.Neutral.AllGambler.ApplySpeed(player, ref speed);
+                TownOfHost.Roles.Neutral.Satan.ApplySpeed(player, ref speed);
                 speed = TownOfHost.Roles.Crewmate.Idol.ApplyMovement(player, speed);
                 if (state.CanMove is false) speed = Main.MinSpeed;
                 if (player.GetRoleClass() is TownOfHost.Roles.Impostor.Butcher { IsMovementLocked: true })

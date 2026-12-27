@@ -89,7 +89,11 @@ class VanillaOptionHolder
                 case VanillaOptionName.GameShortTasks: Main.NormalOptions.SetInt(Int32OptionNames.NumShortTasks, data.Value.GetInt()); break;
                 case VanillaOptionName.NumEmergencyMeetings: Main.NormalOptions.SetInt(Int32OptionNames.NumEmergencyMeetings, data.Value.GetInt()); break;
                 case VanillaOptionName.GameAnonymousVotes: Main.NormalOptions.SetBool(BoolOptionNames.AnonymousVotes, data.Value.GetBool()); break;
-                case VanillaOptionName.MapId: Main.NormalOptions.SetByte(ByteOptionNames.MapId, (byte)data.Value.GetInt()); break;
+                case VanillaOptionName.MapId:
+                    // 温泉街は通信の上ではスケルド。プリセットのマップで上書きすると、選んだのに別のマップで始まってしまう
+                    var island = Main.ClientModeRoom.Value && Main.IslandStage.Value;
+                    Main.NormalOptions.SetByte(ByteOptionNames.MapId, island ? (byte)0 : (byte)data.Value.GetInt());
+                    break;
             }
         }
         StringOptionStartPatch.all.Do(x =>

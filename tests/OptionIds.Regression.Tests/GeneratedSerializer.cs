@@ -7,8 +7,8 @@ public static string GenerateModOptionsString()
         foreach (var option in options)
         {
             var value = option.GetValue();
-            // Recovered IDs must be explicit even at zero, so absence means an old preset.
-            if (value == 0 && !ShellOptionIds.IsRecoveredOption(option.Id))
+            // 初期値が0番でない項目は、0番でも書く。書いていない項目は、読み込む時に初期値になる
+            if (!OptionDefaults.MustWrite(option, value))
             {
                 continue;
             }
@@ -16,6 +16,7 @@ public static string GenerateModOptionsString()
             builder.Append(idDelta == 1 ? "" : Base62.ToBase62(idDelta)).Append(',').Append(value == 1 ? "" : Base62.ToBase62(value)).Append('!');
             lastId = option.Id;
         }
+        builder.Append(Base62.ToBase62(OptionDefaults.MarkerId - lastId)).Append(',').Append('!');
         return builder.ToString();
     }
 public static void LoadModOptionsString(string source)
@@ -31,6 +32,8 @@ public static void LoadModOptionsString(string source)
             var value = split[1] == "" ? 1 : Base62.ToInt(split[1]);
             parsedModOptions[lastId] = value;
         }
+        var marked = parsedModOptions.ContainsKey(OptionDefaults.MarkerId);
+        var written = OptionDefaults.RolesIn(parsedModOptions);
         foreach (var option in OptionItem.AllOptions)
         {
             if (option is PresetOptionItem)
@@ -38,10 +41,11 @@ public static void LoadModOptionsString(string source)
                 continue;
             }
             var optionvalue = parsedModOptions.TryGetValue(option.Id, out var value) ? value
-                : ShellOptionIds.IsRecoveredOption(option.Id) ? option.DefaultValue : 0;
+                : OptionDefaults.MissingValue(option, marked, written);
             if (option.GetValue() == optionvalue) continue;
             option.SetValue(optionvalue, false);
         }
+        Options.ResetEmptyGameModes();
         OptionItem.SyncAllOptions();
     }
 }}

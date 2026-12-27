@@ -614,7 +614,19 @@ public sealed class Null : RoleBase, IAdditionalWinner
 
 
 
-    // フェーズ3(達成)に到達していれば勝利
+    /// <summary>条件を達成した瞬間の単独勝利。ラバーズなど、別の勝ち方をする人は今までどおり試合の終わりに判定する</summary>
+    public bool TryWinNow()
+    {
+        if (Phase != 3 || Player?.IsAlive() != true) return false;
+        if (Player.IsLovers() || Player.Is(CustomRoles.Amanojaku)) return false;
+        if (!CustomWinnerHolder.ResetAndSetAndChWinner(CustomWinner.Null, Player.PlayerId)) return false;
+        CustomWinnerHolder.WinnerIds.Add(Player.PlayerId);
+        CustomWinnerHolder.NeutralWinnerIds.Add(Player.PlayerId);
+        return true;
+    }
+
+    // ほかの理由で試合が終わった時に、フェーズ3(達成)に到達していれば勝利
+
 
     public bool CheckWin(ref CustomRoles winnerRole)
 

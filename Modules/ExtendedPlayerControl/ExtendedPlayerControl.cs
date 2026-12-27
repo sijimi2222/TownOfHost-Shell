@@ -920,6 +920,7 @@ namespace TownOfHost
                 CustomRoles.LessThan or
                 CustomRoles.Snowballer or
                 CustomRoles.AllGambler or
+                CustomRoles.Satan or
                 CustomRoles.Eliminator;
 
         }

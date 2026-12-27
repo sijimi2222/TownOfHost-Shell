@@ -22,11 +22,38 @@ namespace TownOfHost.Patches
         /// <summary>前のフレームの残り秒数 (お知らせの秒数をまたいだかを見る)</summary>
         private static float previousRemaining = float.MaxValue;
 
+        /// <summary>最後に知らせた、足りない人数。出入りのたびに何度も出さないよう、間も空ける</summary>
+        private static int toldMissing;
+        private static float toldMissingAt = float.MinValue;
+        private const float MissingNoticeInterval = 30f;
+
+        /// <summary>GMがOFFで止まっていることを、もう知らせた部屋</summary>
+        private static int gmToldGameId;
+        private static float gmOffSeconds;
+
+        /// <summary>「GMがONの時だけ」の設定で止まっていることを、部屋ごとに1回、ホストだけに知らせる</summary>
+        private static void TellGmOff()
+        {
+            if (!GameStates.IsLobby || !Options.OptionAutoStartSetting.GetBool() || !Options.OptionAutoStartGM.GetBool()
+                || Options.EnableGM.GetBool() || PlayerControl.LocalPlayer == null)
+            {
+                gmOffSeconds = 0f;
+                return;
+            }
+            var gameId = AmongUsClient.Instance.GameId;
+            if (gameId == gmToldGameId || (gmOffSeconds += Time.deltaTime) < 10f) return;
+            gmToldGameId = gameId;
+            Utils.SendMessage("GMがOFFなので、自動スタートは止まっています。GMをONにすると動きます。", PlayerControl.LocalPlayer.PlayerId, "<#00c1ff>【自動スタート】</color>");
+        }
+
         public static void Postfix()
+
         {
             if (!AmongUsClient.Instance.AmHost) return;
 
+            TellGmOff();
             if (!Options.OptionAutoStartSetting.GetBool()
+
                 || (Options.OptionAutoStartGM.GetBool() && !Options.EnableGM.GetBool())
                 || !GameStates.IsLobby)
             {
@@ -48,8 +75,8 @@ namespace TownOfHost.Patches
                 lastPlayerCount = 0;
                 lastCountChangedAt = Time.time;
                 previousRemaining = float.MaxValue;
+                toldMissing = 0;
             }
-
             int playerCount = PlayerControl.AllPlayerControls.Count;
 
             if (Options.OptionAutoStartLimitAnotherSetting.GetBool() && lastPlayerCount != 15 && playerCount == 15)
@@ -67,7 +94,7 @@ namespace TownOfHost.Patches
                 ? Options.OptionAutoStartLimitAnother.GetFloat()
                 : Options.OptionAutoStartLimit.GetFloat();
 
-            AnnounceRemaining(limit - timer);
+            AnnounceRemaining(limit - timer, MinPlayers - playerCount);
 
             if (timer < limit) return;
             // 時間になっても、全員の準備ができるまでは待つ(タイマーはそのままなので、準備ができたらすぐ始まる)
@@ -93,7 +120,7 @@ namespace TownOfHost.Patches
         /// 残りが60秒・30秒・10秒になった時に、全員のチャットに「自動スタートまで残り○秒」を1回ずつ出す。
         /// 15人になって残りが一気に縮んだ時など、一度に複数またいだ時は1回だけ、本当の残り秒数で出す
         /// </summary>
-        private static void AnnounceRemaining(float remaining)
+        private static void AnnounceRemaining(float remaining, int missing)
         {
             try
             {
@@ -101,6 +128,16 @@ namespace TownOfHost.Patches
                 foreach (var mark in NoticeMarks)
                     if (previousRemaining > mark && remaining <= mark && remaining > 0f) crossed = mark;
                 previousRemaining = remaining;
+                if (missing > 0)
+                {
+                    // 人数が足りない間は時間になっても始まらないので、残り時間ではなく理由を知らせる
+                    if (remaining > NoticeMarks[0] || missing == toldMissing || Time.time - toldMissingAt < MissingNoticeInterval) return;
+                    toldMissing = missing;
+                    toldMissingAt = Time.time;
+                    Utils.SendMessage($"あと{missing}人そろったら自動スタートします。（{MinPlayers}人から始められます）", byte.MaxValue, "<#00c1ff>【自動スタート】</color>");
+                    return;
+                }
+                toldMissing = 0;
                 if (crossed >= 0)
                     Utils.SendMessage($"自動スタートまで残り{System.Math.Min(crossed, Mathf.CeilToInt(remaining))}秒です。", byte.MaxValue, "<#00c1ff>【自動スタート】</color>");
             }

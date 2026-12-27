@@ -4,7 +4,7 @@ class Program {
  static Stream Resource()=>Assembly.GetExecutingAssembly().GetManifestResourceStream("TownOfHost.Resources.string.csv");
  static int Main(){
   Test("real translator initialization",()=>{Translator.Init();Check(Translator.translateMaps.Count>4000);Check(Translator.achievementMaps.Count>0);});
-  string[] keys={"Nova","NovaInfo","NovaInfoLong","NovaFireMode","NovaFireModeFree","NovaFireModeLeftRight","NovaFireModeFourWay","NovaFireCooldown","NovaBeamSize","NovaChargeTime","NovaFireDelay","NovaCharging","NovaCharged","NovaWaiting","NovaBeaming","NovaControls","NovaPreparing","NovaVisualUnavailable","NovaFire"};
+  string[] keys={"Nova","NovaInfo","NovaInfoLong","NovaFireMode","NovaFireModeFree","NovaFireModeLeftRight","NovaFireModeFourWay","NovaFireCooldown","NovaBeamSize","NovaChargeTime","NovaFireDelay","NovaChargeWarning","NovaWarningCharging","NovaWarningCharged","NovaCharging","NovaCharged","NovaWaiting","NovaBeaming","NovaControls","NovaPreparing","NovaVisualUnavailable","NovaFire"};
   foreach(string key in keys){
    foreach(var lang in new[]{SupportedLangs.English,SupportedLangs.Japanese})Test(key+" "+lang,()=>{var text=Translator.GetString(key,lang);Check(text.Length>0&&!text.Contains("INVALID")&&!text.StartsWith("*"));});
    Test(key+" other language fallback",()=>{foreach(var lang in Enum.GetValues<SupportedLangs>())if(lang is not SupportedLangs.English and not SupportedLangs.Japanese)Check(Translator.GetString(key,lang)=="*"+Translator.GetString(key,SupportedLangs.English));});

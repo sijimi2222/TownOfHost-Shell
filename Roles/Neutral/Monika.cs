@@ -280,6 +280,8 @@ public sealed class Monika : RoleBase, ILNKiller
             CountTypes.StandMaster => true,
             CountTypes.Villain => true,
             CountTypes.AllGambler => true,
+            CountTypes.Satan => true,
+            CountTypes.Hunter => true,
             _ => false,
         };
     }

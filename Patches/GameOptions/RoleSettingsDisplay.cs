@@ -164,6 +164,8 @@ internal static class RoleSettingsDisplay
     private static int RecentRank(CustomRoles role) => role.ToString() switch
     {
         "Butcher" => -3,
+        "ChainShifter" => -25,
+        "Lucifer" => -24, "Satan" => -24,
         "AllGambler" => -23,
         "CardSlasher" => -22,
         "Gunblader" => -21,

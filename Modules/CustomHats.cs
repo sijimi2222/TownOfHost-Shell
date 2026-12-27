@@ -17,13 +17,28 @@ namespace TownOfHost.Modules;
 // 失敗したときに MOD 全体の PatchAll を止めないよう、別の Harmony で当て、1つでも失敗したら全部外して無効にする。
 public static class CustomHats
 {
-    // Climb: はしごを登るとき (後ろから見たとき) の絵。Adaptive: 赤・青で塗った所がプレイヤーの色になる (SNR の「ボディカラー反映」)
-    sealed record HatDef(string Id, string Name, string Author, string Resource, string Climb = null, bool Adaptive = false);
+    // Climb: はしごを登るとき (後ろから見たとき) の絵。ClimbShift: はしごの絵を体の位置に合わせてずらす (前と同じ台紙で描いた絵用)。
+    // Left: 左を向いたときの絵 (反転して表示されるので、文字だけ先に裏返しておく)。
+    // Adaptive: 赤・青で塗った所がプレイヤーの色になる (SNR の「ボディカラー反映」)
+    sealed record HatDef(string Id, string Name, string Author, string Resource, string Climb = null, bool Adaptive = false, bool ClimbShift = false, string Left = null);
 
     static readonly HatDef[] Defs =
     {
         new("tohs_hat_ookamituki", "狼憑き", "あいぬあ", "ookamituki.png", Climb: "ookamituki_climb.png", Adaptive: true),
         new("tohs_hat_alice", "アリス", "花鳥風月", "alice.png"),
+        new("tohs_hat_kitsune", "狐", "花鳥風月", "kitsune.png", Climb: "kitsune_climb.png", Adaptive: true),
+        new("tohs_hat_wiener", "ウインナー", "花鳥風月", "wiener.png", Climb: "wiener_climb.png", Adaptive: true),
+        // 正月 (2026-12-27)。絵は AI (Claude) が描いたもの
+        new("tohs_hat_kagamimochi", "鏡もち", "AI", "kagamimochi.png", Climb: "kagamimochi.png", ClimbShift: true),
+        new("tohs_hat_hitsuji", "ひつじ", "AI", "hitsuji.png", Climb: "hitsuji.png", ClimbShift: true),
+        new("tohs_hat_kadomatsu", "門松", "AI", "kadomatsu.png", Climb: "kadomatsu.png", ClimbShift: true),
+        new("tohs_hat_shishimai", "獅子舞", "AI", "shishimai.png", Climb: "shishimai_climb.png", ClimbShift: true),
+        new("tohs_hat_hatsuhinode", "初日の出", "AI", "hatsuhinode.png", Climb: "hatsuhinode.png", ClimbShift: true),
+        // 頭の飾りと服が1枚になったもの (アリスと同じ形)
+        new("tohs_hat_omochi", "おもち", "AI", "omochi.png", Climb: "omochi.png", ClimbShift: true),
+        new("tohs_hat_miko", "巫女さん", "AI", "miko.png", Climb: "miko_climb.png", ClimbShift: true),
+        new("tohs_hat_furisode", "振袖", "AI", "furisode.png", Climb: "furisode_climb.png", ClimbShift: true),
+        new("tohs_hat_fukubukuro", "福袋", "AI", "fukubukuro.png", Climb: "fukubukuro_climb.png", ClimbShift: true, Left: "fukubukuro_left.png"),
     };
 
     const string ResourcePrefix = "TownOfHost.Resources.Cosmetics.Hats.";
@@ -58,14 +73,15 @@ public static class CustomHats
             foreach (var def in Defs)
             {
                 if (list.Any(h => h != null && h.ProductId == def.Id)) continue;
-                var sprite = LoadHatSprite(def.Resource);
+                var sprite = LoadSprite(ResourcePrefix + def.Resource);
                 if (sprite == null) continue;
                 var view = ScriptableObject.CreateInstance<HatViewData>();
                 view.MainImage = sprite;
                 view.FloorImage = sprite;
+                if (def.Left != null) view.LeftMainImage = LoadSprite(ResourcePrefix + def.Left);
                 if (def.Climb != null)
                 {
-                    view.ClimbImage = LoadHatSprite(def.Climb);
+                    view.ClimbImage = LoadSprite(ResourcePrefix + def.Climb, def.ClimbShift);
                     view.LeftClimbImage = view.ClimbImage;
                 }
                 view.MatchPlayerColor = def.Adaptive;
@@ -93,11 +109,12 @@ public static class CustomHats
         }
     }
 
-    static Sprite LoadHatSprite(string file)
+    // 台紙は 300x375。登っている体は、立っている体より左へ16・上へ45ずれた所にある
+    internal static Sprite LoadSprite(string path, bool climbShift = false)
     {
-        var texture = UtilsSprite.GetOrLoadTexture(ResourcePrefix + file);
+        var texture = UtilsSprite.GetOrLoadTexture(path);
         if (texture == null || texture.width <= 1) return null;
-        var sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.53f, 0.575f), texture.width * 0.375f);
+        var sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), climbShift ? new Vector2(0.53f + 16f / 300f, 0.575f - 45f / 375f) : new Vector2(0.53f, 0.575f), texture.width * 0.375f);
         texture.hideFlags |= HideFlags.HideAndDontSave | HideFlags.DontUnloadUnusedAsset;
         sprite.hideFlags |= HideFlags.HideAndDontSave | HideFlags.DontUnloadUnusedAsset;
         return sprite;

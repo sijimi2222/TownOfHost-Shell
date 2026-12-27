@@ -2087,7 +2087,7 @@ namespace TownOfHost
 
                 {
 
-                    OptionItem.AllOptions.ToArray().Where(x => x.Id > 0 && x.Id is not 2 and not 3 && 1_000_000 > x.Id && x.CurrentValue != x.DefaultValue).Do(x => x.SetValue(x.DefaultValue, false, false));
+                    OptionItem.AllOptions.ToArray().Where(x => TownOfHost.Modules.OptionDefaults.IsResettable(x) && x.CurrentValue != x.DefaultValue).Do(x => x.SetValue(x.DefaultValue, false, false));
 
                     var pr = OptionItem.AllOptions.Where(op => op.Id == 0).FirstOrDefault();
 

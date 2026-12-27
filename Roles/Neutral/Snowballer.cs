@@ -15,7 +15,7 @@ namespace TownOfHost.Roles.Neutral;
 // スノーボーラー(Shellオリジナル): タスクをするたびに雪玉を1個もらい、ばれないように他の人へ当てていく。
 // 同じ人への1回目は足止め、2回目でキル。ジャッカルと同じく、生き残って人数で上回れば単独勝利。
 // タスクとボタンは同時に持てないため、ペットボタンで「タスクモード」と「雪玉モード」を切り替える。
-// 当て方は設定で選ぶ: キルボタンで近くの人に当てる / ファントムボタンで雪玉を投げる。
+// 雪玉はファントムボタンで投げる(1回押して構え、もう1回で投げる)。
 public sealed class Snowballer : RoleBase, ILNKiller, IUsePhantomButton
 {
     public static readonly SimpleRoleInfo RoleInfo =
@@ -43,18 +43,15 @@ public sealed class Snowballer : RoleBase, ILNKiller, IUsePhantomButton
         facing = 1f;
     }
 
-    static OptionItem OptionStyle, OptionCooldown, OptionMaxSnowballs, OptionFreezeTime, OptionMeetingMark, OptionThrowSpeed;
+    static OptionItem OptionCooldown, OptionMaxSnowballs, OptionFreezeTime, OptionMeetingMark, OptionThrowSpeed;
     enum OptionName
     {
-        SnowballerStyle, SnowballerCooldown, SnowballerMaxSnowballs, SnowballerFreezeTime,
+        SnowballerCooldown, SnowballerMaxSnowballs, SnowballerFreezeTime,
         SnowballerMeetingMark, SnowballerThrowSpeed
     }
-    // 設定の選択肢(翻訳キー)。並び順は保存値なので変えない
-    enum ThrowStyle { SnowballerStyleTouch, SnowballerStyleThrow }
-
     static void SetupOptionItem()
     {
-        OptionStyle = StringOptionItem.Create(RoleInfo, 10, OptionName.SnowballerStyle, EnumHelper.GetAllNames<ThrowStyle>(), 0, false);
+        // +10 は、なくした設定「当て方」が使っていた番号。古い保存値が残っているので使わない
         OptionCooldown = FloatOptionItem.Create(RoleInfo, 11, OptionName.SnowballerCooldown, new(0f, 60f, 2.5f), 15f, false)
             .SetValueFormat(OptionFormat.Seconds);
         OptionMaxSnowballs = IntegerOptionItem.Create(RoleInfo, 12, OptionName.SnowballerMaxSnowballs, new(1, 5, 1), 3, false)
@@ -106,7 +103,6 @@ public sealed class Snowballer : RoleBase, ILNKiller, IUsePhantomButton
     // Novaのビームと同じ射程(マップの端から端まで、壁は抜ける)
     static float ThrowRange => Main.NormalOptions?.MapId == (byte)MapNames.Airship ? 70f : 50f;
 
-    static bool ThrowsByButton => OptionStyle.GetValue() == (int)ThrowStyle.SnowballerStyleThrow;
     static int MaxSnowballs => OptionMaxSnowballs.GetInt();
 
     public override void Add()
@@ -145,7 +141,6 @@ public sealed class Snowballer : RoleBase, ILNKiller, IUsePhantomButton
         var clientId = Player.GetClientId();
         if (Player.IsAlive() && clientId != -1)
         {
-            var throwRole = ThrowsByButton ? RoleTypes.Phantom : RoleTypes.Impostor;
             foreach (var pc in PlayerCatch.AllAlivePlayerControls)
             {
                 var role = pc.GetCustomRole();
@@ -153,18 +148,16 @@ public sealed class Snowballer : RoleBase, ILNKiller, IUsePhantomButton
                 if (role.IsImpostor())
                     SetRoleForSelf(pc, toTask ? role.GetRoleTypes() : RoleTypes.Scientist, clientId);
                 if (Is(pc))
-                    SetRoleForSelf(pc, toTask ? RoleTypes.Crewmate : throwRole, clientId);
+                    SetRoleForSelf(pc, toTask ? RoleTypes.Crewmate : RoleTypes.Phantom, clientId);
             }
         }
         Player.MarkDirtySettings();
         if (!toTask)
         {
-            if (ThrowsByButton)
-                _ = new LateTask(() =>
-                {
-                    if (Player.IsAlive() && !taskMode) Player.RpcResetAbilityCooldown(Sync: true);
-                }, 0.1f, "Snowballer.ThrowModeReset", true);
-            else Player.SetKillCooldown(OptionCooldown.GetFloat(), delay: true);
+            _ = new LateTask(() =>
+            {
+                if (Player.IsAlive() && !taskMode) Player.RpcResetAbilityCooldown(Sync: true);
+            }, 0.1f, "Snowballer.ThrowModeReset", true);
         }
         UpdateLocalHud();
         SendRPC();
@@ -212,33 +205,16 @@ public sealed class Snowballer : RoleBase, ILNKiller, IUsePhantomButton
         AURoleOptions.PhantomCooldown = OptionCooldown.GetFloat();
     }
 
-    // ===== 当て方A: キルボタンで近くの人に当てる =====
-
+    // ===== キルボタンは使わない =====
     public float CalculateKillCooldown() => OptionCooldown.GetFloat();
-    public bool CanUseKillButton() => Player.IsAlive() && !taskMode && !ThrowsByButton && snowballs > 0;
+    public bool CanUseKillButton() => false;
     public bool CanUseSabotageButton() => false;
     public bool CanUseImpostorVentButton() => false;
 
     public void OnCheckMurderAsKiller(MurderInfo info)
     {
-        if (info.IsSuicide) return;
-        var (killer, target) = info.AttemptTuple;
-        if (taskMode || ThrowsByButton || snowballs <= 0)
-        {
-            info.DoKill = false;
-            return;
-        }
-        snowballs--;
-        if (HitOnce.Contains(target.PlayerId))
-        {
-            // 2回目: そのままキルする(死因は OnMurderPlayerAsKiller で雪玉にする)
-            Logger.Info($"{target.GetNameWithRole().RemoveHtmlTags()} に2回目の雪玉", nameof(Snowballer));
-            SendRPC();
-            return;
-        }
-        info.DoKill = false;
-        FirstHit(target);
-        killer.SetKillCooldown();
+        // 雪玉のキル(ThrowHit)は強制キルなので、ここは通らない
+        if (!info.IsSuicide) info.DoKill = false;
     }
 
     public void OnMurderPlayerAsKiller(MurderInfo info)
@@ -251,17 +227,17 @@ public sealed class Snowballer : RoleBase, ILNKiller, IUsePhantomButton
         SendRPC();
     }
 
-    // ===== 当て方B: ファントムボタンで雪玉を投げる =====
+    // ===== ファントムボタンで雪玉を投げる =====
 
-    public override bool CanUseAbilityButton() => Player.IsAlive() && !taskMode && ThrowsByButton && snowballs > 0;
-    bool IUsePhantomButton.IsPhantomRole => !taskMode && ThrowsByButton;
+    public override bool CanUseAbilityButton() => Player.IsAlive() && !taskMode && snowballs > 0;
+    bool IUsePhantomButton.IsPhantomRole => !taskMode;
 
     void IUsePhantomButton.OnClick(ref bool AdjustKillCooldown, ref bool? ResetCooldown)
     {
         AdjustKillCooldown = true;
         // 構えている間にもう一度押せるように、構えた時はクールダウンを入れない
         ResetCooldown = false;
-        if (!AmongUsClient.Instance.AmHost || !Player.IsAlive() || taskMode || !ThrowsByButton || snowballs <= 0) return;
+        if (!AmongUsClient.Instance.AmHost || !Player.IsAlive() || taskMode || snowballs <= 0) return;
         if (aiming)
         {
             if (Throw()) ResetCooldown = true;
@@ -506,12 +482,6 @@ public sealed class Snowballer : RoleBase, ILNKiller, IUsePhantomButton
         if (!Is(seer) || seer.PlayerId != seen.PlayerId || !Player.IsAlive() || isForMeeting) return "";
         var size = isForHud ? "" : "<size=60%>";
         return $"{size}{Utils.ColorString(RoleInfo.RoleColor, GetString(taskMode ? "SnowballerHintTask" : "SnowballerHintThrow"))}";
-    }
-
-    public bool OverrideKillButtonText(out string text)
-    {
-        text = GetString("SnowballerKillButton");
-        return true;
     }
 
     public override string GetAbilityButtonText() => GetString("SnowballerAbilityButton");

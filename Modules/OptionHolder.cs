@@ -251,7 +251,34 @@ namespace TownOfHost
 
 
 
+        // 名前だけあって、中身がまだ無いモード。番号は保存した設定に使われているので、詰めずに飛ばす
+        static bool IsPlayableGameMode(int mode)
+            => mode >= 0 && mode < gameModes.Length && (CustomGameMode)mode is not (CustomGameMode.DummyBattleRoyale or CustomGameMode.ShuffleRole);
+
+        /// <summary>設定画面の ＋ / － で選ぶ、次のゲームモード</summary>
+        internal static int NextGameMode(int mode, int step)
+        {
+            do mode = (mode + step + gameModes.Length) % gameModes.Length;
+            while (!IsPlayableGameMode(mode));
+            return mode;
+        }
+
+        /// <summary>遊べないモードが保存されているプリセットを、スタンダードに戻す</summary>
+        internal static bool ResetEmptyGameModes()
+        {
+            var reset = false;
+            for (var preset = 0; preset < GameMode.AllValues.Length; preset++)
+            {
+                if (IsPlayableGameMode(GameMode.AllValues[preset])) continue;
+                Logger.Warn($"プリセット{preset + 1}に遊べないゲームモードが入っていたので、スタンダードへ戻しました", "Options");
+                GameMode.AllValues[preset] = (int)CustomGameMode.Standard;
+                reset = true;
+            }
+            return reset;
+        }
+
         // MapActive
+
 
         public static bool IsActiveSkeld => AddedTheSkeld.GetBool() || Main.NormalOptions?.MapId is 0 or null;
 
@@ -2672,47 +2699,11 @@ namespace TownOfHost
 
             OptionAllImpostorKillCool = FloatOptionItem.Create(113001, "OptionAllImpostorKillCool", new(0, 180, 0.5f), 29.5f, TabGroup.Game, false)
 
-                .SetParent(OptionBatchSetting)
-
-                .RegisterUpdateValueEvent((object obj, OptionItem.UpdateValueEventArgs args) =>
-
-                {
-
-                    foreach (var option in OptionItem.KillCoolOption.Where(opt => opt.ParentRole.IsImpostor()))
-
-                    {
-
-                        option.SetValue(args.CurrentValue, false, false);
-
-                    }
-
-                    OptionItem.SyncAllOptions();
-
-                    OptionSaver.Save();
-
-                });
+                .SetParent(OptionBatchSetting);
 
             OptionAllNeutralKillCool = FloatOptionItem.Create(113002, "OptionAllNeutralKillCool", new(0, 180, 0.5f), 29.5f, TabGroup.Game, false)
 
-                .SetParent(OptionBatchSetting)
-
-                .RegisterUpdateValueEvent((object obj, OptionItem.UpdateValueEventArgs args) =>
-
-                {
-
-                    foreach (var option in OptionItem.KillCoolOption.Where(opt => opt.ParentRole.IsNeutral()))
-
-                    {
-
-                        option.SetValue(args.CurrentValue, false, false);
-
-                    }
-
-                    OptionItem.SyncAllOptions();
-
-                    OptionSaver.Save();
-
-                });
+                .SetParent(OptionBatchSetting);
 
             RandomPreset = BooleanOptionItem.Create(113500, "RandomPreset", false, TabGroup.Game, true)
 
@@ -3717,11 +3708,7 @@ namespace TownOfHost
 
             // 旧版の氷鬼モード値(削除前の選択肢)が保存されていた場合は、
             // 現在のゲームモード選択肢の範囲外になるため標準モードへ戻す。
-            if (GameMode.GetInt() < 0 || GameMode.GetInt() >= gameModes.Length)
-            {
-                Logger.Warn("削除済みゲームモードの保存値を検出したため、スタンダードへ戻しました。", "Options");
-                GameMode.SetValue((int)CustomGameMode.Standard, false);
-            }
+            if (ResetEmptyGameModes()) GameMode.SetValue(GameMode.CurrentValue, false);
 
             Combinations = null; //使わないから消す
 

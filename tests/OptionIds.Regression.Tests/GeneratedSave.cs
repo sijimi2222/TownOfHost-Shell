@@ -1,4 +1,4 @@
-using System;using System.Linq;using System.Collections.Generic;using TownOfHost.Roles.Core;namespace TownOfHost {public static class OptionSaver {static LogHandler logger=new();public const int Version=4;public static int SaveCalls;public static void Save(){SaveCalls++;}public static SerializableOptionsData Export()=>GenerateOptionsData();public static void Import(SerializableOptionsData d)=>LoadOptionsData(d);
+using System;using System.Linq;using System.Collections.Generic;using TownOfHost.Roles.Core;using TownOfHost.Modules;namespace TownOfHost {public static class OptionSaver {static LogHandler logger=new();public const int Version=4;public static int SaveCalls,Backups;static void BackupBeforeRepair(){Backups++;}public static void Save(){SaveCalls++;}public static SerializableOptionsData Export()=>GenerateOptionsData();public static void Import(SerializableOptionsData d)=>LoadOptionsData(d);
 private static SerializableOptionsData GenerateOptionsData()
     {
         Dictionary<int, int> singleOptions = new();
@@ -49,6 +49,7 @@ private static SerializableOptionsData GenerateOptionsData()
         return new SerializableOptionsData
         {
             Version = Version,
+            ZeroRepaired = true,
             SingleOptions = singleOptions,
             PresetOptions = presetOptions,
             AssignOptions = assignOptions,
@@ -106,6 +107,16 @@ private static void LoadOptionsData(SerializableOptionsData serializableOptionsD
                 optionItem.SetAllValues(values);
             }
         }
+        if (!serializableOptionsData.ZeroRepaired)
+        {
+            var repaired = OptionDefaults.RepairZeroed();
+            if (repaired.Count > 0)
+            {
+                logger.Info($"全部0番になっていた役の設定を初期値に戻しました: {string.Join(", ", repaired)}");
+                BackupBeforeRepair();
+                Save();
+            }
+        }
         foreach (var assignoption in assignOptions)
         {
             var id = assignoption.Key;
@@ -153,6 +164,8 @@ private static void LoadOptionsData(SerializableOptionsData serializableOptionsD
 public class SerializableOptionsData
     {
         public int Version { get; init; }
+        /// <summary>全部0番になった役の設定を直した後の保存か(<see cref="OptionDefaults.RepairZeroed"/>)</summary>
+        public bool ZeroRepaired { get; init; }
         /// <summary>プリセット外のオプション</summary>
         public Dictionary<int, int> SingleOptions { get; init; }
         /// <summary>プリセット内のオプション</summary>

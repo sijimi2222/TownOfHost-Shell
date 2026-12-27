@@ -204,7 +204,8 @@ public abstract class RoleBase : IDisposable
 
         {
 
-            if (!PlayerCatch.AnyModClient())
+            // ホストだけが送る通信。役の Add() などは参加者のMODでも動くので、ここで止めないと、ホストに不正な通信としてキックされる
+            if (!AmongUsClient.Instance.AmHost || !PlayerCatch.AnyModClient())
 
             {
 

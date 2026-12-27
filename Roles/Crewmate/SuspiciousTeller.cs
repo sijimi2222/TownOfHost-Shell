@@ -181,7 +181,7 @@ public sealed class SuspiciousTeller : RoleBase, IKiller, ISelfVoter
         SendRPC();
     }
 
-    private static void CleanupBeforeRoleChange(PlayerControl target, CustomRoles beforeRole, CustomRoles afterRole)
+    internal static void CleanupBeforeRoleChange(PlayerControl target, CustomRoles beforeRole, CustomRoles afterRole)
     {
         if (beforeRole == CustomRoles.Express && afterRole != CustomRoles.Express)
             Main.AllPlayerSpeed[target.PlayerId] = Main.NormalOptions.PlayerSpeedMod;

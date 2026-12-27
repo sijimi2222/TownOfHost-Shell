@@ -37,6 +37,22 @@ Check(Flat("Patches/GameStartManagerPatch.cs").Contains("Prefix(GameStartManager
 Check(Flat("Patches/onGameStartedPatch.cs").Contains("ClientMode.OnGameStart();"), "試合の始まりにモードを決める");
 Check(Flat("Modules/RPC.cs").Contains("writer.Write(ClientMode.Protocol); AmongUsClient.Instance.FinishRpcImmediately(writer); Main.playerVersion[PlayerControl"), "版はバージョン確認の最後に足す");
 
+// MODを入れた参加者が、試合の始まりに「不正な通信」でキックされていた (2026-12-27)。両方のモードの話
+foreach (var (file, type) in new[] { ("Roles/Core/RoleBase.cs", "class RoleRPCSender"), ("Roles/Core/CustomRoleManager.cs", "class SubRoleRPCSender") })
+{
+    var sender = Regex.Replace(Flat(file), @"// [^/]*?(?=if \()", "");
+    sender = sender[sender.IndexOf(type)..];
+    Check(sender[sender.IndexOf("public void Dispose()")..].StartsWith("public void Dispose() { if (!AmongUsClient.Instance.AmHost || !PlayerCatch.AnyModClient()) { Writer.Recycle(); return; }"), type + " は参加者からは送らない");
+}
+var handler = Flat("Modules/RPC.cs");
+Check(handler.Contains("static bool IsRoleSync(byte callId) => callId is (byte)CustomRPC.CustomRoleSync or (byte)CustomRPC.CustomSubRoleSync;"), "役のデータの通信は2種類だけ");
+Check(handler.Contains("if (AmongUsClient.Instance.AmHost && !IsRoleSync(callId)) { AmongUsClient.Instance.KickPlayer("), "古い版の参加者が役のデータを送ってきてもキックしない。ほかの不正な通信は今までどおり");
+int drop = handler.IndexOf("if (__instance.PlayerId != 0 && IsRoleSync(callId)) return;"), dispatch = handler.IndexOf("CustomRoleManager.DispatchRpc(reader");
+Check(drop > 0 && drop < handler.IndexOf("SubRoleRPCSender.DispatchRpc(reader)") && drop < dispatch, "キックしない代わりに、参加者から来た役のデータは使わない");
+foreach (var file in Directory.GetFiles(Path.Combine(root.FullName, "Roles"), "*.cs", SearchOption.AllDirectories))
+    foreach (Match m in Regex.Matches(File.ReadAllText(file), @"CustomRPC\.Custom(Sub)?RoleSync\b"))
+        Check(Path.GetFileName(file) is "RoleBase.cs" or "CustomRoleManager.cs" or "LessThan.cs", "役のデータは決まった送り方だけを使う: " + Path.GetFileName(file));
+
 var csv = File.ReadAllLines(Path.Combine(root.FullName, "Resources/string.csv"));
 Check(Flat("Patches/GameStartManagerPatch.cs").Contains("StartButton.gameObject.SetActive(false); ClientMode.OnStartHidden();"), "確認待ちで隠したことを覚える");
 Check(Flat("Patches/GameStartManagerPatch.cs").Contains("else ClientMode.RestoreStart(__instance);"), "そろったら開始ボタンを戻す");
@@ -117,7 +133,7 @@ Check(ClientAimRules.ShouldSend(true, 0, 0, 0) && !ClientAimRules.ShouldSend(fal
 }
 Check(ClientAimRules.Holds(1f, true) && !ClientAimRules.Holds(2f, true) && ClientAimRules.Holds(99f, false), "指を離した後");
 var rpc = Flat("Modules/RPC.cs"); var aimCode = Flat("Modules/ClientMode/ClientAim.cs");
-Check(rpc.Contains("&& !ClientAim.Accepts(callId))") && aimCode.Contains("callId == (byte)CustomRPC.ClientModeAim && ClientMode.RoomActive") && aimCode.Contains("if (!ClientMode.Active || player == null || !player.IsAlive()) return;") && mode.Contains("Protocol = 8;"), "狙いの通信はクライアントモードだけ");
+Check(rpc.Contains("&& !ClientAim.Accepts(callId))") && aimCode.Contains("callId == (byte)CustomRPC.ClientModeAim && ClientMode.RoomActive") && aimCode.Contains("if (!ClientMode.Active || player == null || !player.IsAlive()) return;") && mode.Contains("Protocol = 9;"), "狙いの通信はクライアントモードだけ");
 foreach (var path in new[] { "Impostor/Nova", "Impostor/Sniper", "Impostor/Gimlet", "Impostor/Gunblader", "Impostor/BubbleBomber", "Neutral/Snowballer" })
     Check(Read($"Roles/{path}.cs") is var aimer && aimer.Contains("ClientAim.Want(Player") && aimer.Contains("ClientAim.TryGet(Player"), "狙い " + path);
 // 受付を消してよいのは Stop と Reset だけ (試合の準備中に消すと、その試合の間ずっと狙えない)

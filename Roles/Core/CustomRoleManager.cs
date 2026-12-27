@@ -269,6 +269,12 @@ public static class CustomRoleManager
                     info.GuardPower = 1;
 
                 }
+                //ルシファーのシールドチェック
+                if (GuardreasonNumber == -1 && Lucifer.FindShield(attemptTarget.PlayerId) != null)
+                {
+                    GuardreasonNumber = 7;
+                    info.GuardPower = System.Math.Max(info.GuardPower, 1);
+                }
 
                 //アブソーブチェック
 
@@ -468,6 +474,9 @@ public static class CustomRoleManager
 
                         break;
 
+                    case 7://ルシファーのシールド
+                        Lucifer.UseShield(attemptKiller, attemptTarget);
+                        break;
                     case 6://タフガイ
                         UtilsGameLog.AddGameLog($"Guard", UtilsName.GetPlayerColor(attemptTarget) + ":  " + string.Format(Translator.GetString("GuardMaster.Guard"), UtilsName.GetPlayerColor(attemptKiller, true)));
                         break;
@@ -1664,7 +1673,8 @@ public class SubRoleRPCSender : IDisposable
 
     {
 
-        if (!PlayerCatch.AnyModClient())
+        // ホストだけが送る通信。役の Add() などは参加者のMODでも動くので、ここで止めないと、ホストに不正な通信としてキックされる
+        if (!AmongUsClient.Instance.AmHost || !PlayerCatch.AnyModClient())
 
         {
 
@@ -2491,6 +2501,9 @@ public enum CustomRoles
     CardSlasher = 414,
     AllGambler = 415,
     KillBattler = 416, // キルバトルの参加者 (普通の配役には出ない)
+    Lucifer = 417,
+    Satan = 418, // ルシファーが堕ちた姿 (最初からは配られない)
+    ChainShifter = 419,
     Notice = 1073,
     // Added without changing any existing Shell role/add-on IDs.
     MadKind = 377,

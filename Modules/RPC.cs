@@ -280,7 +280,8 @@ namespace TownOfHost
 
                 Logger.Warn($"{__instance?.Data?.GetLogPlayerName()}:{callId}({RPC.GetRpcName(callId)}) ホスト以外から送信されたためキャンセルしました。", "CustomRPC");
 
-                if (AmongUsClient.Instance.AmHost)
+                // 役のデータの通信は、v2.4.6 までの参加者のMODが役の配られた時に自分から送ってしまう。無視するだけにして、キックはしない
+                if (AmongUsClient.Instance.AmHost && !IsRoleSync(callId))
 
                 {
 
@@ -302,6 +303,9 @@ namespace TownOfHost
 
 
 
+        // 役のデータの通信 (ホストだけが送る物)
+        static bool IsRoleSync(byte callId) => callId is (byte)CustomRPC.CustomRoleSync or (byte)CustomRPC.CustomSubRoleSync;
+
         public static void Postfix(PlayerControl __instance, [HarmonyArgument(0)] byte callId, [HarmonyArgument(1)] MessageReader reader)
 
         {
@@ -313,6 +317,8 @@ namespace TownOfHost
 
 
             if (callId < (byte)CustomRPC.VersionCheck) return;
+            // Prefix が止めても Postfix は動くので、ホスト以外から来た役のデータはここでも捨てる
+            if (__instance.PlayerId != 0 && IsRoleSync(callId)) return;
 
 
 

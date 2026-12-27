@@ -3475,6 +3475,9 @@ public static partial class RoleGuideButtonPatch
 
             CountTypes.GrimReaper => UtilsRoleText.GetRoleName(CustomRoles.GrimReaper),
             CountTypes.AllGambler => UtilsRoleText.GetRoleName(CustomRoles.AllGambler),
+            CountTypes.Satan => UtilsRoleText.GetRoleName(CustomRoles.Satan),
+            CountTypes.Hunter => UtilsRoleText.GetRoleName(CustomRoles.Hunter),
+            CountTypes.Snowballer => UtilsRoleText.GetRoleName(CustomRoles.Snowballer),
 
             CountTypes.Fox => UtilsRoleText.GetRoleName(CustomRoles.Fox),
 

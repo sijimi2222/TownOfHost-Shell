@@ -336,6 +336,8 @@ namespace TownOfHost.Roles.Neutral
 
                 if (pc.PlayerId == Player.PlayerId) continue;
 
+                // 昇格前のサイドキックは、設定で人数に入っていてもジャッカル本人ではないので数えない
+                if (pc.GetCustomRole() is CustomRoles.Jackaldoll or CustomRoles.Tama) continue;
                 if (pc.Is(CountTypes.Jackal)) livingImpostorsNum++;
 
             }

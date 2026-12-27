@@ -124,8 +124,12 @@ namespace TownOfHost
                     }
                 }
             }
+            else if (option == Options.GameMode) option.SetValue(Options.NextGameMode(option.CurrentValue, 1));
             else
+            {
                 option.SetValue(option.CurrentValue + (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) ? 5 : 1));
+                BatchKillCooldown.Changed(option);
+            }
             return false;
         }
     }
@@ -215,8 +219,12 @@ namespace TownOfHost
                     }
                 }
             }
+            else if (option == Options.GameMode) option.SetValue(Options.NextGameMode(option.CurrentValue, -1));
             else
+            {
                 option.SetValue(option.CurrentValue - (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) ? 5 : 1));
+                BatchKillCooldown.Changed(option);
+            }
             return false;
         }
     }

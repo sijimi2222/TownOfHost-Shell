@@ -82,6 +82,7 @@ public sealed class HyperSaw : RoleBase, IImpostor, IUsePhantomButton
     float activeUntil;
     float nextDrawAt;          // これより前は取り出せない(取り出しのクールダウン)
     bool cooldownShown;        // 「クールダウン中」の表示を出しているか
+    bool turnStarted;          // このターンの最初の待ち時間を入れたか
 
     // 振り回し(剣士・欲張りサンタと同じ振り方)
     bool spinning;
@@ -126,6 +127,8 @@ public sealed class HyperSaw : RoleBase, IImpostor, IUsePhantomButton
     public override void Add()
     {
         nextDrawAt = 0f;
+        turnStarted = false;
+
         PetActionManager.Register(Player.PlayerId, OnPetUsed);
     }
 
@@ -249,6 +252,13 @@ public sealed class HyperSaw : RoleBase, IImpostor, IUsePhantomButton
             Stow(Player.IsAlive());
             if (!Player.IsAlive()) RemovePool();
             return;
+        }
+        if (!turnStarted)
+        {
+            // 試合の始まりと会議の後は、すぐに取り出せないようにクールダウンから始める
+            turnStarted = true;
+            nextDrawAt = Time.time + OptionSawCooldown.GetFloat();
+            cooldownShown = true;
         }
         EnsurePool();
         TrackFacing();
@@ -398,6 +408,7 @@ public sealed class HyperSaw : RoleBase, IImpostor, IUsePhantomButton
     {
         Stow(false);
         RemovePool();
+        turnStarted = false;
     }
 
     public override void OnReportDeadBody(PlayerControl reporter, NetworkedPlayerInfo target) => ClearForMeeting();

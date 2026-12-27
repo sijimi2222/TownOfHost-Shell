@@ -385,6 +385,7 @@ namespace TownOfHost
                     if (!float.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var parsed)) return;
                     var clamped = Mathf.Clamp(parsed, floatOption.Rule.MinValue, floatOption.Rule.MaxValue);
                     floatOption.SetValue(floatOption.Rule.GetNearestIndex(clamped));
+                    TownOfHost.Modules.BatchKillCooldown.Changed(floatOption);
                     break;
                 }
             }

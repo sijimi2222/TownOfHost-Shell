@@ -45,12 +45,14 @@ public sealed class Nova : RoleBase, IImpostor, IUsePhantomButton
         beamSize = OptionBeamSize.GetFloat();
         chargeTime = OptionChargeTime.GetFloat();
         fireDelay = OptionFireDelay.GetFloat();
+        warnOthers = OptionChargeWarning.GetBool();
         ownerId = player.PlayerId; ownerNetId = player.NetId;
         ownerRoot = player.GetRoleClass();
         ownerClient = AmongUsClient.Instance;
         gameId = ownerClient?.GameId ?? 0;
         render = new NovaBeamTile.RenderProfile(beamSize);
         clientDraw = ClientMode.Active;
+        if (warnOthers) CustomRoleManager.LowerOthers.Add(GetLowerTextOthers);
     }
 
     readonly byte ownerId;
@@ -114,7 +116,8 @@ public sealed class Nova : RoleBase, IImpostor, IUsePhantomButton
     private static OptionItem OptionBeamSize;
     private static OptionItem OptionChargeTime;
     private static OptionItem OptionFireDelay;
-    enum OptionName { NovaFireMode, NovaFireCooldown, NovaBeamSize, NovaChargeTime, NovaFireDelay }
+    private static OptionItem OptionChargeWarning;
+    enum OptionName { NovaFireMode, NovaFireCooldown, NovaBeamSize, NovaChargeTime, NovaFireDelay, NovaChargeWarning }
 
     private readonly FireMode mode;
     private readonly float killCooldown;
@@ -122,6 +125,8 @@ public sealed class Nova : RoleBase, IImpostor, IUsePhantomButton
     private readonly float beamSize;
     private readonly float chargeTime;
     private readonly float fireDelay;
+    // チャージ中に、波動砲のような警告(文字と大きな★)をほかの人にも出すか
+    private readonly bool warnOthers;
 
     private const float BeamTime = 1.5f;
     private const float BeamLength = 50f;
@@ -225,6 +230,7 @@ public sealed class Nova : RoleBase, IImpostor, IUsePhantomButton
             .SetValueFormat(OptionFormat.Seconds);
         OptionFireDelay = FloatOptionItem.Create(RoleInfo, 15, OptionName.NovaFireDelay, new(0f, 5f, 0.25f), 1f, false)
             .SetValueFormat(OptionFormat.Seconds);
+        OptionChargeWarning = BooleanOptionItem.Create(RoleInfo, 16, OptionName.NovaChargeWarning, false, false);
         OptionKillCooldown = FloatOptionItem.Create(RoleInfo, 14, GeneralOption.KillCooldown, new(0f, 180f, 0.5f), 30f, false)
             .SetValueFormat(OptionFormat.Seconds);
     }
@@ -452,10 +458,13 @@ public sealed class Nova : RoleBase, IImpostor, IUsePhantomButton
             var shownAngle = ShownAngle();
             if (sec != lastShownSec || (shownAngle != lastShownAngle && Time.time >= nextGuideAt - GuideInterval * 0.5f && (!clientDraw || Time.time >= nextShownAt)))
             {
+                // ほかの人の警告は、秒の数字が変わった時だけ書き直す(始めた時は、もう全員に出してある)
+                var warnAll = warnOthers && sec != lastShownSec && lastShownSec >= 0;
                 lastShownSec = sec;
                 lastShownAngle = shownAngle;
                 nextShownAt = Time.time + 0.5f; // 向きは自分の画面の絵で分かるので、文字はゆっくりでよい (スマホで重くしない)
-                UtilsNotifyRoles.NotifyRoles(SpecifySeer: Player);
+                if (warnAll) UtilsNotifyRoles.NotifyRoles(OnlyMeName: true);
+                else UtilsNotifyRoles.NotifyRoles(SpecifySeer: Player);
             }
         }
         else if (waiting)
@@ -564,7 +573,9 @@ public sealed class Nova : RoleBase, IImpostor, IUsePhantomButton
             Logger.Warn("Beam has no safe drawable coverage; attack cancelled.", "Nova"); Stop(); return;
         }
         if (tiles.Count > 0) tiles[0].Park();
-        SendRpc(); UtilsNotifyRoles.NotifyRoles(SpecifySeer: Player);
+        SendRpc();
+        if (warnOthers) UtilsNotifyRoles.NotifyRoles(OnlyMeName: true);
+        else UtilsNotifyRoles.NotifyRoles(SpecifySeer: Player);
     }
 
     // Pack several unscaled glyphs into each existing dummy. The bodies remain
@@ -693,7 +704,7 @@ public sealed class Nova : RoleBase, IImpostor, IUsePhantomButton
         plannedTileCount = 1; poolProbe = 0; poolPlanFailed = startupWaitLogged = false; pendingBeamNames = null;
     }
 
-    public override void OnDestroy() { Stop(); RemoveTiles(); disposed = true; }
+    public override void OnDestroy() { CustomRoleManager.LowerOthers.Remove(GetLowerTextOthers); Stop(); RemoveTiles(); disposed = true; }
     public override void OnDead(PlayerControl player) { if (player?.PlayerId == ownerId) { Stop(); RemoveTiles(); } }
     public override void OnStartMeeting() { Stop(); RemoveTiles(); }
     public override void AfterMeetingTasks() { Stop(); RemoveTiles(); readyAt = Time.time + fireCooldown; }
@@ -724,6 +735,32 @@ public sealed class Nova : RoleBase, IImpostor, IUsePhantomButton
         if (beaming) return Utils.ColorString(Palette.ImpostorRed, GetString("NovaBeaming"));
         byte status = AmongUsClient.Instance?.AmHost == true ? VisualStatus : remoteVisualStatus;
         return Utils.ColorString(RoleInfo.RoleColor, GetString(status == 2 ? "NovaVisualUnavailable" : status == 1 ? clientDraw ? "NovaControlsAim" : "NovaControls" : "NovaPreparing"));
+    }
+
+
+    // 設定「チャージ中に警告を出す」: ほかの人の画面の文字
+    private string GetLowerTextOthers(PlayerControl seer, PlayerControl seen = null, bool isForMeeting = false, bool isForHud = false)
+    {
+        seen ??= seer;
+        if (!Current || seer == null || seen == null || seer.PlayerId != seen.PlayerId || seer.PlayerId == ownerId || isForMeeting || !Player.IsAlive()) return "";
+        if (!charging && !waiting && !beaming) return "";
+        var left = charging ? Mathf.CeilToInt(Mathf.Max(0f, chargeUntil - Time.time)) : 0;
+        var text = beaming ? GetString("NovaBeaming") : left > 0 ? string.Format(GetString("NovaWarningCharging"), left) : GetString("NovaWarningCharged");
+        return $"\n<size=100%>{Utils.ColorString(Palette.ImpostorRed, text)}</size>";
+    }
+    // 同じ設定: 波動砲と同じ大きな★を、ほかの人から見た名前に出す。クライアントモードは、集まる光の絵がもう全員に見えるので出さない
+    public override bool GetTemporaryName(ref string name, ref bool NoMarker, bool isForMeeting, PlayerControl seer, PlayerControl seen = null)
+    {
+        seen ??= seer;
+        if (!warnOthers || clientDraw || isForMeeting || !(charging || waiting || beaming) || !Current || !Player.IsAlive()) return false;
+        if (seer == null || seen == null || seen.PlayerId != ownerId || seer.PlayerId == ownerId) return false;
+        int colorId = Player.Data.DefaultOutfit.ColorId;
+        var color = colorId >= 0 && colorId < Palette.PlayerColors.Length ? "#" + ColorUtility.ToHtmlStringRGB(Palette.PlayerColors[colorId]) : "#FFFFFF";
+        const string blank = "　　　";
+        var star = $"<size=800%><color={color}>★</color></size>";
+        name = "<line-height=1200%>\n" + (Player.cosmetics.FlipX ? star + blank : blank + star) + "</line-height>";
+        NoMarker = true;
+        return true;
     }
 
     public override string GetAbilityButtonText() => GetString("NovaFire");
@@ -782,6 +819,7 @@ public sealed class Nova : RoleBase, IImpostor, IUsePhantomButton
         float a = reader.ReadSingle();
         byte status = reader.Position < reader.Length ? reader.ReadByte() : (byte)1;
         if (!NovaBeamRules.ValidState(c, w, b, a) || status > 2) return;
+        if (c && !charging) chargeUntil = Time.time + chargeTime; // 参加者の画面の秒数。始まった時から数える
         charging = c; waiting = w; beaming = b; angle = a;
         remoteVisualStatus = status;
         if (reader.Length - reader.Position < 9 || reader.ReadByte() != ClientDrawMarker) return;

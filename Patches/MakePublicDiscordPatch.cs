@@ -690,6 +690,7 @@ namespace TownOfHost
 
                 CountTypes.Villain => true,
                 CountTypes.AllGambler => true,
+                CountTypes.Satan => true,
 
                 _ => false,
 

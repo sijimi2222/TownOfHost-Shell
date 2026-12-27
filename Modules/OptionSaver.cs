@@ -82,6 +82,7 @@ public static class OptionSaver
         return new SerializableOptionsData
         {
             Version = Version,
+            ZeroRepaired = true,
             SingleOptions = singleOptions,
             PresetOptions = presetOptions,
             AssignOptions = assignOptions,
@@ -140,6 +141,16 @@ public static class OptionSaver
                 optionItem.SetAllValues(values);
             }
         }
+        if (!serializableOptionsData.ZeroRepaired)
+        {
+            var repaired = OptionDefaults.RepairZeroed();
+            if (repaired.Count > 0)
+            {
+                logger.Info($"全部0番になっていた役の設定を初期値に戻しました: {string.Join(", ", repaired)}");
+                BackupBeforeRepair();
+                Save();
+            }
+        }
         foreach (var assignoption in assignOptions)
         {
             var id = assignoption.Key;
@@ -184,6 +195,20 @@ public static class OptionSaver
             }
         }
     }
+    /// <summary>直す前の保存ファイルを、同じ場所に控えておく</summary>
+    private static void BackupBeforeRepair()
+    {
+        try
+        {
+            var backup = OptionSaverFileInfo.FullName + ".before-repair";
+            if (OptionSaverFileInfo.Exists && !File.Exists(backup)) File.Copy(OptionSaverFileInfo.FullName, backup);
+        }
+        catch (System.Exception ex)
+        {
+            logger.Warn($"直す前の設定の控えを作れませんでした: {ex.Message}");
+        }
+    }
+
     /// <summary>現在のオプションをjsonファイルに保存</summary>
     public static void Save()
     {
@@ -279,6 +304,8 @@ public static class OptionSaver
     public class SerializableOptionsData
     {
         public int Version { get; init; }
+        /// <summary>全部0番になった役の設定を直した後の保存か(<see cref="OptionDefaults.RepairZeroed"/>)</summary>
+        public bool ZeroRepaired { get; init; }
         /// <summary>プリセット外のオプション</summary>
         public Dictionary<int, int> SingleOptions { get; init; }
         /// <summary>プリセット内のオプション</summary>

@@ -550,7 +550,9 @@ namespace TownOfHost
             int DaoshiAlive = 0;
             int LessThanAlive = 0;
             int SnowballerAlive = 0;
+            int HunterAlive = 0;
             int AllGamblerAlive = 0;
+            int SatanAlive = 0;
 
             var hasDog = PavlovDog.HasAliveDog();
             foreach (var pc in PlayerCatch.AllAlivePlayerControls)
@@ -623,7 +625,9 @@ namespace TownOfHost
                     case CountTypes.Daoshi: DaoshiAlive++; break;
                     case CountTypes.LessThan: LessThanAlive++; break;
                     case CountTypes.Snowballer: SnowballerAlive++; break;
+                    case CountTypes.Hunter: HunterAlive++; break;
                     case CountTypes.AllGambler: AllGamblerAlive++; break;
+                    case CountTypes.Satan: SatanAlive++; break;
 
                 }
 
@@ -722,6 +726,16 @@ namespace TownOfHost
 
 
 
+            // ヌル: 条件を満たした瞬間に、単独勝利で試合を終わらせる。
+            foreach (var pc in PlayerCatch.AllAlivePlayerControls)
+            {
+                if (pc.GetRoleClass() is Null nullRole && nullRole.TryWinNow())
+                {
+                    reason = GameOverReason.ImpostorsByKill;
+                    return true;
+                }
+            }
+
             // Tiger生存中は通常の人数勝利を保留。タスク/サボタージュ判定は継続。
             if (Tiger.HasLivingTiger()) return false;
 
@@ -729,7 +743,7 @@ namespace TownOfHost
 
                 && MilkyWay == 0 && MadBetrayer == 0 && Pavlov == 0 && StandMasterCount == 0
 
-                && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && AllGamblerAlive == 0) //全滅
+                && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && HunterAlive == 0 && AllGamblerAlive == 0 && SatanAlive == 0) //全滅
 
             {
 
@@ -747,7 +761,7 @@ namespace TownOfHost
 
             }
 
-            else if (Imp == 1 && Crew == 0 && GrimReaper == 1 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && AllGamblerAlive == 0)//死神勝利(1)
+            else if (Imp == 1 && Crew == 0 && GrimReaper == 1 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && HunterAlive == 0 && AllGamblerAlive == 0 && SatanAlive == 0)//死神勝利(1)
 
             {
 
@@ -765,7 +779,7 @@ namespace TownOfHost
 
             else if (Jackal == 0 && Remotekiller == 0 && MilkyWay == 0 && MadBetrayer == 0
 
-                && Pavlov == 0 && StandMasterCount == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && AllGamblerAlive == 0 && FoxAndCrew <= Imp) //インポスター勝利
+                && Pavlov == 0 && StandMasterCount == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && HunterAlive == 0 && AllGamblerAlive == 0 && SatanAlive == 0 && FoxAndCrew <= Imp) //インポスター勝利
 
             {
 
@@ -777,7 +791,7 @@ namespace TownOfHost
 
             else if (Imp == 0 && Remotekiller == 0 && MilkyWay == 0 && MadBetrayer == 0
 
-                && Pavlov == 0 && StandMasterCount == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && AllGamblerAlive == 0 && FoxAndCrew <= Jackal) //ジャッカル勝利
+                && Pavlov == 0 && StandMasterCount == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && HunterAlive == 0 && AllGamblerAlive == 0 && SatanAlive == 0 && FoxAndCrew <= Jackal) //ジャッカル勝利
 
             {
 
@@ -803,7 +817,7 @@ namespace TownOfHost
 
             else if (Imp == 0 && Jackal == 0 && MilkyWay == 0 && MadBetrayer == 0
 
-                && Pavlov == 0 && StandMasterCount == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && AllGamblerAlive == 0 && FoxAndCrew <= Remotekiller)
+                && Pavlov == 0 && StandMasterCount == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && HunterAlive == 0 && AllGamblerAlive == 0 && SatanAlive == 0 && FoxAndCrew <= Remotekiller)
 
             {
 
@@ -823,7 +837,7 @@ namespace TownOfHost
 
                 && MilkyWay == 0 && MadBetrayer == 0 && Pavlov == 0 && StandMasterCount == 0
 
-                && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && AllGamblerAlive == 0)//死神勝利(2)
+                && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && HunterAlive == 0 && AllGamblerAlive == 0 && SatanAlive == 0)//死神勝利(2)
 
             {
 
@@ -841,7 +855,7 @@ namespace TownOfHost
 
             else if (Imp == 0 && Jackal == 0 && Remotekiller == 0 && MadBetrayer == 0
 
-                && Pavlov == 0 && StandMasterCount == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && AllGamblerAlive == 0 && FoxAndCrew <= MilkyWay)
+                && Pavlov == 0 && StandMasterCount == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && HunterAlive == 0 && AllGamblerAlive == 0 && SatanAlive == 0 && FoxAndCrew <= MilkyWay)
 
             {
 
@@ -857,7 +871,7 @@ namespace TownOfHost
 
             else if (Imp == 0 && Jackal == 0 && Remotekiller == 0 && MilkyWay == 0
 
-                && Pavlov == 0 && StandMasterCount == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && AllGamblerAlive == 0 && FoxAndCrew <= MadBetrayer)
+                && Pavlov == 0 && StandMasterCount == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && HunterAlive == 0 && AllGamblerAlive == 0 && SatanAlive == 0 && FoxAndCrew <= MadBetrayer)
 
             {
 
@@ -871,7 +885,7 @@ namespace TownOfHost
 
             else if (Imp == 0 && Jackal == 0 && Remotekiller == 0 && GrimReaper == 0
 
-                && MilkyWay == 0 && MadBetrayer == 0 && StandMasterCount == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && AllGamblerAlive == 0
+                && MilkyWay == 0 && MadBetrayer == 0 && StandMasterCount == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && HunterAlive == 0 && AllGamblerAlive == 0 && SatanAlive == 0
 
                 && FoxAndCrew <= Pavlov && PavlovDog.HasAliveDog())
 
@@ -893,7 +907,7 @@ namespace TownOfHost
 
                 && Imp == 0 && Jackal == 0 && Remotekiller == 0 && GrimReaper == 0
 
-                && MilkyWay == 0 && MadBetrayer == 0 && Pavlov == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && AllGamblerAlive == 0
+                && MilkyWay == 0 && MadBetrayer == 0 && Pavlov == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && HunterAlive == 0 && AllGamblerAlive == 0 && SatanAlive == 0
 
                 && FoxAndCrew <= StandMasterCount)
 
@@ -919,7 +933,7 @@ namespace TownOfHost
 
             // スノーボーラー: ジャッカルと同じく、他のキル陣営がいなくなり人数で上回ったら単独勝利
             else if (SnowballerAlive > 0 && Imp == 0 && Jackal == 0 && Remotekiller == 0 && MilkyWay == 0 && MadBetrayer == 0
-                && Pavlov == 0 && StandMasterCount == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && AllGamblerAlive == 0 && FoxAndCrew <= SnowballerAlive)
+                && Pavlov == 0 && StandMasterCount == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && AllGamblerAlive == 0 && SatanAlive == 0 && HunterAlive == 0 && FoxAndCrew <= SnowballerAlive)
             {
                 reason = GameOverReason.ImpostorsByKill;
                 CustomWinnerHolder.ResetAndSetAndChWinner(CustomWinner.Snowballer, byte.MaxValue);
@@ -927,10 +941,21 @@ namespace TownOfHost
                 foreach (var pc in PlayerCatch.AllAlivePlayerControls.Where(pc => pc.Is(CustomRoles.Snowballer)))
                     CustomWinnerHolder.NeutralWinnerIds.Add(pc.PlayerId);
             }
+            // 狩人: スノーボーラーと同じ条件で単独勝利
+            else if (HunterAlive > 0 && Imp == 0 && Jackal == 0 && Remotekiller == 0 && MilkyWay == 0 && MadBetrayer == 0
+                && Pavlov == 0 && StandMasterCount == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0
+                && AllGamblerAlive == 0 && SatanAlive == 0 && FoxAndCrew <= HunterAlive)
+            {
+                reason = GameOverReason.ImpostorsByKill;
+                CustomWinnerHolder.ResetAndSetAndChWinner(CustomWinner.Hunter, byte.MaxValue);
+                CustomWinnerHolder.WinnerRoles.Add(CustomRoles.Hunter);
+                foreach (var pc in PlayerCatch.AllAlivePlayerControls.Where(pc => pc.Is(CustomRoles.Hunter)))
+                    CustomWinnerHolder.NeutralWinnerIds.Add(pc.PlayerId);
+            }
             // オールギャンブラー: スノーボーラーと同じ条件で単独勝利
             else if (AllGamblerAlive > 0 && Imp == 0 && Jackal == 0 && Remotekiller == 0 && MilkyWay == 0 && MadBetrayer == 0
-                && Pavlov == 0 && StandMasterCount == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0
-                && FoxAndCrew <= AllGamblerAlive)
+                && Pavlov == 0 && StandMasterCount == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && HunterAlive == 0
+                && SatanAlive == 0 && FoxAndCrew <= AllGamblerAlive)
             {
                 reason = GameOverReason.ImpostorsByKill;
                 CustomWinnerHolder.ResetAndSetAndChWinner(CustomWinner.AllGambler, byte.MaxValue);
@@ -938,11 +963,26 @@ namespace TownOfHost
                 foreach (var pc in PlayerCatch.AllAlivePlayerControls.Where(pc => pc.Is(CustomRoles.AllGambler)))
                     CustomWinnerHolder.NeutralWinnerIds.Add(pc.PlayerId);
             }
+            // サタン(堕ちたルシファー): スノーボーラーと同じ条件で単独勝利
+            else if (SatanAlive > 0 && Imp == 0 && Jackal == 0 && Remotekiller == 0 && MilkyWay == 0 && MadBetrayer == 0
+                && Pavlov == 0 && StandMasterCount == 0 && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && HunterAlive == 0
+                && AllGamblerAlive == 0 && FoxAndCrew <= SatanAlive)
+            {
+                reason = GameOverReason.ImpostorsByKill;
+                CustomWinnerHolder.ResetAndSetAndChWinner(CustomWinner.Satan, byte.MaxValue);
+                CustomWinnerHolder.WinnerRoles.Add(CustomRoles.Satan);
+                // 堕ちた直後で、まだ役が替わっていないルシファーも含める
+                foreach (var pc in PlayerCatch.AllAlivePlayerControls.Where(pc => pc.Is(CountTypes.Satan)))
+                {
+                    CustomWinnerHolder.WinnerIds.Add(pc.PlayerId);
+                    CustomWinnerHolder.NeutralWinnerIds.Add(pc.PlayerId);
+                }
+            }
             else if (Jackal == 0 && Remotekiller == 0 && MadBetrayer == 0
 
                 && MilkyWay == 0 && Pavlov == 0 && StandMasterCount == 0 && Imp == 0
 
-                && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && AllGamblerAlive == 0) //クルー勝利
+                && EaterCount == 0 && DaoshiAlive == 0 && LessThanAlive == 0 && SnowballerAlive == 0 && HunterAlive == 0 && AllGamblerAlive == 0 && SatanAlive == 0) //クルー勝利
 
             {
 

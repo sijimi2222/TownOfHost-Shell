@@ -93,6 +93,7 @@ namespace TownOfHost
                 if (Options.CurrentGameMode is CustomGameMode.SuddenDeath) { SendMessage(GetString("SuddenDeathInfo"), PlayerId); }
 
                 if (KillBattle.IsActive) { SendMessage(GetString("GameModeInfo_KillBattle"), PlayerId); }
+                if (Options.IsKedoro) { SendMessage(GetString("GameModeInfo_Kedoro"), PlayerId); }
                 if (Options.IsStandardHAS) { SendMessage(GetString("StandardHASInfo"), PlayerId); }
 
                 if (Options.EnableGM.GetBool()) { SendMessage(GetRoleName(CustomRoles.GM) + GetString("GMInfoLong"), PlayerId); }
@@ -214,8 +215,10 @@ namespace TownOfHost
                 case CustomGameMode.KillBattle:
                     sb.Append($"<size=30%>{GetString("GameModeInfo_KillBattle")}</size>\n");
                     break;
+                case CustomGameMode.Kedoro:
+                    sb.Append($"<size=30%>{GetString("GameModeInfo_Kedoro")}</size>\n");
+                    break;
                 case CustomGameMode.StandardHAS:
-
                     sb.Append($"<size=30%>{GetString("StandardHASInfo")}</size>\n");
 
                     break;

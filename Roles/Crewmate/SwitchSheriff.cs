@@ -217,6 +217,16 @@ public sealed class SwitchSheriff : RoleBase, IKiller, ISchrodingerCatOwner
             if (Event.CheckRole(neutral) is false) continue;
 
             if (neutral is CustomRoles.SchrodingerCat) continue;
+            if (neutral is CustomRoles.ChainShifter)
+            {
+                SetUpKillTargetOption(neutral, Neutral.ChainShifter.SwitchSheriffOptionId - RoleInfo.ConfigId, true, CanKillNeutrals);
+                continue;
+            }
+            if (neutral is CustomRoles.Lucifer or CustomRoles.Satan)
+            {
+                SetUpKillTargetOption(neutral, (neutral is CustomRoles.Lucifer ? Neutral.Lucifer.SwitchSheriffOptionId : Neutral.Satan.SwitchSheriffOptionId) - RoleInfo.ConfigId, true, CanKillNeutrals);
+                continue;
+            }
             if (neutral is CustomRoles.AllGambler)
             {
                 SetUpKillTargetOption(neutral, Neutral.AllGambler.SwitchSheriffOptionId - RoleInfo.ConfigId, true, CanKillNeutrals);

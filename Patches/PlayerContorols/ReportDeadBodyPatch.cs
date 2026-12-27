@@ -775,6 +775,8 @@ namespace TownOfHost
                 roleClass?.OnReportDeadBody(reporter, target);
 
             }
+            // 全員の会議前の処理が終わってから役を交換する(会議の名前と役の説明は、この後に作られる)
+            TownOfHost.Roles.Neutral.ChainShifter.OnMeetingCalled();
 
             if (meetingInfo != UtilsNotifyRoles.ExtendedMeetingText)
 

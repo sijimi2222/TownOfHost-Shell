@@ -875,7 +875,8 @@ namespace TownOfHost
         Daoshi,
         LessThan,
         Snowballer,
-        AllGambler
+        AllGambler,
+        Satan
 
     }
 

@@ -777,6 +777,9 @@ public enum CustomRoles
     CardSlasher = 414,
     AllGambler = 415,
     KillBattler = 416, // キルバトルの参加者 (普通の配役には出ない)
+    Lucifer = 417,
+    Satan = 418, // ルシファーが堕ちた姿 (最初からは配られない)
+    ChainShifter = 419,
     Notice = 1073,
     // Added without changing any existing Shell role/add-on IDs.
     MadKind = 377,
@@ -1148,10 +1151,11 @@ public enum CustomWinner
         TrainDriver = CustomRoles.TrainDriver,
         Snowballer = CustomRoles.Snowballer,
         AllGambler = CustomRoles.AllGambler,
+        Satan = CustomRoles.Satan,
         BombPasser = CustomRoles.BombPasser,
 
         SuddenDeathRed = 1000, SuddenDeathBlue = 1001, SuddenDeathYellow = 1002, SuddenDeathGreen = 1003, SuddenDeathPurple = 1004
 
     }
-internal static class EnumFixture {public const string Hash="fce497e8fd44ef5c5d8435cba0e41e2feb800c4e57301eb6f167a38c36d42d10";}
+internal static class EnumFixture {public const string Hash="592c01098c5f3ee5b484f3f9cf216cc0ec2ef03178a9742a4c841d5e6e4dd051";}
 }

@@ -119,6 +119,9 @@ namespace TownOfHost
             // Jack's public reveal persists for every seer, including after Prankster's death.
             if (Roles.Neutral.Prankster.IsRevealed(target))
                 colorCode = Roles.Neutral.Prankster.RoleInfo.RoleColorCode;
+            // サタン(堕ちたルシファー)は、設定がONなら全員から紫に見える
+            if (Roles.Neutral.Satan.HasPurpleName(target))
+                colorCode = Roles.Neutral.Satan.RoleInfo.RoleColorCode;
 
             //会議中で決まってない場合は白
 

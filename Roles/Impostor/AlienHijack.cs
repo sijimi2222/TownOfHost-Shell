@@ -57,6 +57,8 @@ public sealed class AlienHijack : RoleBase, IMeetingTimeAlterable, IImpostor, IN
         AbductTimer = 255f;
         stopCount = false;
         Aliens.Add(this);
+        bloodstains = new(Alien.OptionLeaveBloodstain, Alien.OptionBloodstainLifeTime);
+
     }
     public override void OnDestroy()
     {
@@ -64,6 +66,7 @@ public sealed class AlienHijack : RoleBase, IMeetingTimeAlterable, IImpostor, IN
         Aliens.Clear();
         Puppets.Clear();
         AbductVictim = null;
+        bloodstains?.Dispose();
     }
     enum RPC_type
     {
@@ -78,6 +81,7 @@ public sealed class AlienHijack : RoleBase, IMeetingTimeAlterable, IImpostor, IN
     public override void OnReportDeadBody(PlayerControl repo, NetworkedPlayerInfo __)
     {
         if (!AmongUsClient.Instance.AmHost) return;
+        bloodstains?.MeetingStart();
         if (AddOns.Common.Amnesia.CheckAbilityreturn(Player)) return;
         Remotekillertarget = 111;
         NameAddmin.Clear();
@@ -147,6 +151,8 @@ public sealed class AlienHijack : RoleBase, IMeetingTimeAlterable, IImpostor, IN
     }
     public override void OnStartMeeting()
     {
+        bloodstains?.MeetingStart();
+
         if (AmongUsClient.Instance.AmHost)
             ResetDarkenState();
     }
@@ -190,6 +196,8 @@ public sealed class AlienHijack : RoleBase, IMeetingTimeAlterable, IImpostor, IN
     }
     #endregion
     #region Kill
+    // 植え付けられた能力の、エイリアン側の設定を使う
+    public float CalculateKillCooldown() => Alien.KillCooldowns.Get(mode, Options.DefaultKillCooldown);
     public bool IsKiller => AbductVictim == null;
     public void OnCheckMurderAsKiller(MurderInfo info)
     {
@@ -248,6 +256,7 @@ public sealed class AlienHijack : RoleBase, IMeetingTimeAlterable, IImpostor, IN
                 {
                     killer.SetKillCooldown();
                     BittenPlayers.Add(target.PlayerId, 0f);
+                    bloodstains?.Bitten(target);
                 }
                 return;
             }
@@ -384,6 +393,7 @@ public sealed class AlienHijack : RoleBase, IMeetingTimeAlterable, IImpostor, IN
     public override void OnFixedUpdate(PlayerControl player)
     {
         if (!AmongUsClient.Instance.AmHost) return;
+        bloodstains?.Tick();
         if (mode == AlienMode.Vampire)
         {
             if (!GameStates.IsInTask) return;
@@ -872,6 +882,7 @@ public sealed class AlienHijack : RoleBase, IMeetingTimeAlterable, IImpostor, IN
     int UetukeNokori;
 
     //モード
+    AlienBloodstains bloodstains;
     public AlienMode mode = AlienMode.None;
 }
     #endregion

@@ -109,10 +109,13 @@ internal static class IslandPicker
     private static void Choose(GameOptionsMapPicker picker, MapSelectButton button)
     {
         if (picker.selectedButton != null) picker.selectedButton.Button.SelectButton(false);
+        Main.IslandStage.Value = true;
         picker.SelectMap(0);
         picker.selectedButton = button;
         button.Button.SelectButton(true);
-        Main.IslandStage.Value = true;
+        // 元のマップのボタンと同じ。SelectMap は画面の絵を変えるだけで、これが無いと部屋のマップは前のまま
+        picker.UpdateValue();
+        picker.OnValueChanged?.Invoke(picker);
     }
 
     // 選んだ・やめた時に1回

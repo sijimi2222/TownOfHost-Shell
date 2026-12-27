@@ -604,13 +604,13 @@ public class MeetingVoteManager
                     case TieMode.All:
                         Voteresult = "";
 
-                        var toExile = mostVotedPlayers.Where(id => id != Skip).ToArray();
+                        var toExile = mostVotedPlayers.Where(id => id != Skip && !TownOfHost.Roles.Neutral.Lucifer.AvoidsTieExile(id)).ToArray();
                         foreach (var playerId in toExile)
                         {
                             PlayerCatch.GetPlayerById(playerId)?.SetRealKiller(null);
                         }
                         MeetingHudPatch.TryAddAfterMeetingDeathPlayers(CustomDeathReason.Vote, toExile);
-                        Voteresult = string.Join('\n', mostVotedPlayers.Select(id => UtilsRoleText.GetExpelledText(id, false, false)));
+                        Voteresult = string.Join('\n', mostVotedPlayers.Where(id => id == Skip || toExile.Contains(id)).Select(id => UtilsRoleText.GetExpelledText(id, false, false)));
                         UtilsGameLog.AddGameLog("Vote", Voteresult);
 
                         bool winnoyatu = false;
@@ -631,6 +631,10 @@ public class MeetingVoteManager
                         break;
                 }
             }
+            // ルシファー: 堕ちる時は追放されない。ランダム追放で選ばれた時は、もう入っている「追放された」の文も消す
+            var beforeFall = Exiled;
+            TownOfHost.Roles.Neutral.Lucifer.OnVoteResult(votedCounts, ref Exiled);
+            if (beforeFall != null && Exiled == null) Voteresult = "";
         }
         /// <summary>
         /// Rpc受け取った側用のVoteResult。
