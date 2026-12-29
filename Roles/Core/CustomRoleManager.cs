@@ -2504,6 +2504,7 @@ public enum CustomRoles
     Lucifer = 417,
     Satan = 418, // ルシファーが堕ちた姿 (最初からは配られない)
     ChainShifter = 419,
+    Yamikai = 420,
     Notice = 1073,
     // Added without changing any existing Shell role/add-on IDs.
     MadKind = 377,

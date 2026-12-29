@@ -149,3 +149,5 @@ namespace TownOfHost {
   public static void RpcSetRoleDesync(this PlayerControl p,AmongUs.GameOptions.RoleTypes role,int client)=>RoleManager.Instance.Changes.Add((p.PlayerId,role));
  }
 }
+
+namespace TownOfHost.Modules { internal static class PhoneChat { public static bool Serving; public static void SayPair(PlayerControl from, string text) { } } }

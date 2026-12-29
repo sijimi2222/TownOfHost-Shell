@@ -78,7 +78,7 @@ internal sealed class BuskerGhost
 
         // 幽霊中は壁を抜けられるので、立てない場所で戻ったら一番近いベントかスポーン地点へ移す
         Vector2 pos = player.GetTruePosition();
-        if (!HermitWarp.IsStandable(pos)) player.RpcSnapToForced(ClosestSafePoint(pos));
+        if (!HermitWarp.IsStandable(pos) || !HermitWarp.IsReachable(pos, HermitWarp.FloorAnchors(player))) player.RpcSnapToForced(ClosestSafePoint(pos));
     }
 
     // 見る人ごとの役職の見え方を戻す(AntiBlackout.ResetSetRole の規則のうち、生存中の対象1人分)

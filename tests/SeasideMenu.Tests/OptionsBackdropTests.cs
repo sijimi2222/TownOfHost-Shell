@@ -31,6 +31,24 @@ partial class Program
     static void OptionsBackdropTests()
     {
         Test("settings backdrop reproduction remains evening before and after close", ReproduceOptionsBackground);
+        // v2.4.7 スマホ版: 設定画面を開いて閉じると、何も押せなくなる (部品が毎回別物に見える端末で起きる)
+        Test("fresh collider wrappers never leave home or settings dead after close", () => {
+            Obj.NativeColliderWrappers = true;
+            try
+            {
+                var x = SettingsSlideFixture();
+                for (int i = 0; i < 3; i++)
+                {
+                    OpenSettingsSlide(x.ui); PumpSettings(x.menu, 25);
+                    Check(!Proxy("Play").Colliders[0].enabled && x.row.Colliders[0].enabled);
+                    CloseSettingsSlide(x.ui); PumpSettings(x.menu, 3);
+                    foreach (var target in TownOfHost.Modules.MainMenu.SeasideMenuLayout.Targets) Check(Proxy(target.Id).Colliders[0].enabled);
+                    Check(x.row.Colliders[0].enabled);
+                }
+                x.view.Dispose();
+            }
+            finally { Obj.NativeColliderWrappers = false; }
+        });
         Test("normal Settings proxy uses native handler once without revealing legacy UI", () => {
             var x=SettingsSlideFixture(); x.menu.settingsButton.OnClick.AddListener((Action)(()=>OpenSettingsSlide(x.ui)));
             Proxy("Settings").OnClick.Invoke(); Pump(x.view,18); PumpSettings(x.menu,1);

@@ -26,7 +26,7 @@ internal sealed class SeasideStreamView : IDisposable
     readonly List<Sprite> viewSprites = new();
     readonly List<GameObject> buttonPlates = new();
     readonly Dictionary<Renderer, bool> hidden = new();
-    readonly Dictionary<Collider2D, bool> blocked = new();
+    readonly SeasideMainMenuPatch.InputHold blocked = new();
     readonly Material material;
     readonly List<PassiveButton> buttons = new();
     ControllerUiElementsState navigation;
@@ -91,7 +91,7 @@ internal sealed class SeasideStreamView : IDisposable
                 if (!r.transform.IsChildOf(root.transform)) { hidden[r] = r.enabled; r.enabled = false; }
             foreach (var b in Object.FindObjectsOfType<PassiveButton>())
                 if (!b.transform.IsChildOf(root.transform)) foreach (var c in b.GetComponentsInChildren<Collider2D>())
-                    if (!blocked.ContainsKey(c)) { blocked[c] = c.enabled; c.enabled = false; }
+                    blocked.Hold(c);
             root.SetActive(true); Fit(); BindNavigation();
             Logger.Info("SEASIDE_STREAM_READY existingCallbacks=True", "SeasideMenu");
         }
@@ -206,7 +206,7 @@ internal sealed class SeasideStreamView : IDisposable
         SeasideMainMenuPatch.FitSurface(owner,root,background.transform,matte,camera);
         version.text="TOH-Shell v"+Main.PluginShowVersion;
         foreach(var pair in hidden)if(pair.Key!=null)pair.Key.enabled=false;
-        foreach(var pair in blocked)if(pair.Key!=null)pair.Key.enabled=false;
+        blocked.Suppress();
     }
     void BindNavigation()
     {
@@ -232,7 +232,7 @@ internal sealed class SeasideStreamView : IDisposable
         }
         for(int i=restore.Count-1;i>=0;i--)try{restore[i]();}catch{/* Scene teardown: never touch another view's ownership. */}
         foreach(var pair in hidden)if(pair.Key!=null)pair.Key.enabled=pair.Value;
-        foreach(var pair in blocked)if(pair.Key!=null)pair.Key.enabled=pair.Value;
+        blocked.Release();
         if(root!=null){root.SetActive(false);Object.Destroy(root);}
         foreach(var mesh in meshes)Object.Destroy(mesh);
         foreach(var sprite in viewSprites)Object.Destroy(sprite);

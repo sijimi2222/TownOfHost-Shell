@@ -11,6 +11,7 @@ namespace TownOfHost.Roles.Neutral;
 
 // 爆弾回し屋(Shellオリジナル): キルボタンで近くの人に時限爆弾を渡す。
 // 爆弾を持っている人は、ほかの人に触れると爆弾が移る(EHR のホットポテトを参考: 一番近い人へ・直前の持ち主には返せない・1秒に1回まで・持っている人は足が速い)。
+// 爆弾回し屋も、ほかの人と同じように爆弾をもらい、爆発に巻き込まれる(自分が死んだ分は人数に入れず、死んだら勝てない)。
 // 残り秒数が0になると、その時の持ち主が死ぬ。自分の爆弾で設定人数が死んだら単独勝利。
 // 爆弾の上の残り秒数は、全員に見える見た目用オブジェクト(火薬師の FireworkTile: SetName と SnapTo だけ)で出す。
 public sealed class BombPasser : RoleBase, IKiller
@@ -166,16 +167,17 @@ public sealed class BombPasser : RoleBase, IKiller
         UpdateLabel(pc);
     }
 
-    // 触れた人へ移す(一番近い人へ・直前の持ち主には返せない(2人だけの時は返せる)・1秒に1回まで)
+    // 触れた人へ移す(一番近い人へ・直前の持ち主には返せない(生存者が2人だけの時は返せる)・1秒に1回まで)
     void TryPass(PlayerControl from)
     {
         if (Time.time - lastPassAt < PassInterval || from.inVent) return;
-        var alive = PlayerCatch.AllAlivePlayerControls.Where(p => p != null && p.PlayerId != from.PlayerId && !Is(p) && !p.inVent).ToList();
-        var allowLast = alive.Count <= 1;
+        // ベントの中の人には移らないが、人数には数える(数えないと、その間だけ直前の持ち主と行き来してしまう)
+        var others = PlayerCatch.AllAlivePlayerControls.Where(p => p != null && p.PlayerId != from.PlayerId).ToList();
+        var allowLast = others.Count <= 1;
         var pos = from.GetTruePosition();
         var range = OptionPassRange.GetFloat();
-        var to = alive
-            .Where(p => allowLast || p.PlayerId != lastHolder)
+        var to = others
+            .Where(p => !p.inVent && (allowLast || p.PlayerId != lastHolder))
             .Select(p => (p, d: Vector2.Distance(pos, p.GetTruePosition())))
             .Where(t => t.d <= range)
             .OrderBy(t => t.d)
@@ -192,14 +194,15 @@ public sealed class BombPasser : RoleBase, IKiller
         var center = pc.GetTruePosition();
         var radius = OptionBlastRadius.GetFloat();
         var victims = PlayerCatch.AllAlivePlayerControls
-            .Where(p => p != null && !Is(p) && (p.PlayerId == pc.PlayerId || (radius > 0f && !p.inVent && Vector2.Distance(center, p.GetTruePosition()) <= radius)))
+            .Where(p => p != null && (p.PlayerId == pc.PlayerId || (radius > 0f && !p.inVent && Vector2.Distance(center, p.GetTruePosition()) <= radius)))
+            .OrderBy(p => Is(p)) // 爆弾回し屋が先に死ぬと、残りの人を倒せない
             .ToArray();
         Logger.Info($"爆弾が {pc.GetNameWithRole().RemoveHtmlTags()} の手で爆発 巻き込み={victims.Length - 1}人", nameof(BombPasser));
         ClearBomb();
         foreach (var v in victims)
         {
             CustomRoleManager.OnCheckMurder(Player, v, v, v, true, true, 2, CustomDeathReason.Bombed);
-            if (v.IsAlive()) continue;
+            if (v.IsAlive() || Is(v)) continue;
             killCount++;
         }
         SendRPC();

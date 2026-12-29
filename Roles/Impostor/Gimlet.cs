@@ -200,8 +200,9 @@ public sealed class Gimlet : RoleBase, IImpostor, IUsePhantomButton
 
     const float WallMargin = 0.3f;
 
+    // 机やエンジンは「背の低い物」の層なので、それも壁として見る(見ないと中に埋まる)
     static bool Free(Vector2 from, Vector2 d, float len)
-        => !PhysicsHelpers.AnyNonTriggersBetween(from, d, len + WallMargin, Constants.ShipOnlyMask);
+        => !PhysicsHelpers.AnyNonTriggersBetween(from, d, len + WallMargin, Constants.ShipAndAllObjectsMask);
 
     bool Advance(float step)
     {

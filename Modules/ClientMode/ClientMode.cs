@@ -20,7 +20,7 @@ internal static class ClientMode
 
     // 各自の画面に絵を出す通信の版。バージョンの確認の最後に1バイト足して送る。
     // 絵の通信の形を変えたら上げる (版が違う人とは始められない)
-    internal const byte Protocol = 9; // 3 = 温泉街に足したタスク、4 = スナイパーの銃と、合わない機械の入れ替え、5 = 厨房のゴミ捨てを外した、6 = 広い温泉街 (間取りとタスクが変わった)、7 = 扉の前の物を動かし、客室を広げた、8 = キルバトル、9 = ルシファーとサタン
+    internal const byte Protocol = 10; // 3 = 温泉街に足したタスク、4 = スナイパーの銃と、合わない機械の入れ替え、5 = 厨房のゴミ捨てを外した、6 = 広い温泉街 (間取りとタスクが変わった)、7 = 扉の前の物を動かし、客室を広げた、8 = キルバトル、9 = ルシファーとサタン、10 = スマホ
 
     private const float LobbyInterval = 0.5f;
 
@@ -60,6 +60,7 @@ internal static class ClientMode
         Island.IslandStage.Reset();
         Island.IslandLobby.Reset();
         ClientAim.Reset();
+        PhoneChat.Init();
         gate.Clear();
         nextLobbyCheck = 0f;
         // 試合の後に同じ部屋へ戻った時は、作った時のモードのまま。ローカルの部屋は番号がいつも同じなので毎回見直す

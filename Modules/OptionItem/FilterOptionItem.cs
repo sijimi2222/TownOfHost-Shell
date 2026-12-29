@@ -20,7 +20,7 @@ namespace TownOfHost
         // before the newly allocated beta range, rather than shifting existing selections.
         private static IEnumerable<CustomRoles> OrderedRoles => EnumHelper.GetAllValues<CustomRoles>()
             .Where(role => role.IsMainRole())
-            .OrderBy(role => (int)role >= 312 && (int)role <= 349 ? 1 : role is CustomRoles.AllGambler ? 2 : role is CustomRoles.Lucifer or CustomRoles.Satan ? 3 : role is CustomRoles.ChainShifter ? 4 : 0)
+            .OrderBy(role => (int)role >= 312 && (int)role <= 349 ? 1 : role is CustomRoles.AllGambler ? 2 : role is CustomRoles.Lucifer or CustomRoles.Satan ? 3 : role is CustomRoles.ChainShifter ? 4 : role is CustomRoles.Yamikai ? 5 : 0)
             .ThenBy(role => (int)role);
 
         public static int GetDefaultIndex(CustomRoles role)

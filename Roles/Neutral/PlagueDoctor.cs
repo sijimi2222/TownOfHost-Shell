@@ -71,6 +71,7 @@ public sealed class PlagueDoctor : RoleBase, IKiller
     private static OptionItem OptionInfectCanInfectSelf;
     private static OptionItem OptionInfectCanInfectVent;
     private static OptionItem OptionDestroyPlague;
+    private static OptionItem OptionKillCooldown;
 
     private static int InfectLimit;
     private static bool InfectWhenKilled;
@@ -105,6 +106,8 @@ public sealed class PlagueDoctor : RoleBase, IKiller
         OptionInfectCanInfectSelf = BooleanOptionItem.Create(RoleInfo, 15, OptionName.PlagueDoctorCanInfectSelf, false, false);
         OptionInfectCanInfectVent = BooleanOptionItem.Create(RoleInfo, 16, OptionName.PlagueDoctorCanInfectVent, false, false);
         OptionDestroyPlague = BooleanOptionItem.Create(RoleInfo, 18, OptionName.PlagueDoctorDestroyPlague, false, false);
+        OptionKillCooldown = FloatOptionItem.Create(RoleInfo, 19, GeneralOption.KillCooldown, new(0f, 180f, 0.5f), 30f, false)
+            .SetValueFormat(OptionFormat.Seconds);
         OverrideKilldistance.Create(RoleInfo, 17);
     }
 
@@ -125,6 +128,7 @@ public sealed class PlagueDoctor : RoleBase, IKiller
             //エアシップのリスポーン選択分固定で遅延させる
             InfectInactiveTime += 5f;
     }
+    public float CalculateKillCooldown() => OptionKillCooldown.GetFloat();
     public bool CanUseKillButton() => InfectCount != 0;
     public bool CanUseImpostorVentButton() => false;
     public bool OverrideKillButtonText(out string text)
@@ -183,7 +187,7 @@ public sealed class PlagueDoctor : RoleBase, IKiller
         {
             if (target?.GetRoleClass() is Madpsycho ms && ms.TryPsycho(Player, 1)) { return; }
             InfectCount--;
-            killer.RpcProtectedMurderPlayer(target);
+            killer.SetKillCooldown(target: target); // 設定どおりの長さにする (何もしないと半分になる)
             DirectInfect(target);
         }
         info.DoKill = false;

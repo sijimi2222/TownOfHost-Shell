@@ -27,6 +27,7 @@ internal static class RoleSettingsReadings
         ["AllGambler"] = "おーるぎゃんぶらー",
         ["Lucifer"] = "るしふぁー",
         ["Satan"] = "さたん",
+        ["Yamikai"] = "やみかい",
         ["ChainShifter"] = "ちぇいんしふたー",
         ["TimeWatcher"] = "たいむうぉっちゃー",
         ["Snowballer"] = "すのーぼーらー",

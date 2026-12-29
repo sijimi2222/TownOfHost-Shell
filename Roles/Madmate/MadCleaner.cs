@@ -66,7 +66,7 @@ public sealed class MadCleaner : RoleBase
         if (AmongUsClient.Instance.AmHost) SyncState();
     }
 
-    static bool IsAvailable(DeadBody body)
+    internal static bool IsAvailable(DeadBody body)
     {
         if (body == null || body.Reported || !body.gameObject.activeInHierarchy) return false;
         byte id = body.ParentId;

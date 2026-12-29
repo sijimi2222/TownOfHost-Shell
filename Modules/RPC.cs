@@ -71,6 +71,8 @@ namespace TownOfHost
         // 既存の連番(240〜255)を動かさない、非ホスト用のホスト直送コマンドRPC。
 
 // 最後の番号が255(1バイトの上限)なので、空いている番号を使う
+        PhoneChat = 234,
+        PingPong = 235,
         ClientModeAim = 236,
         ClientModeStage = 237,
         ClientModeDraw = 238,
@@ -274,7 +276,7 @@ namespace TownOfHost
                 && Enum.IsDefined(typeof(CustomRPC), (int)callId)
 
                 && !(callId is (byte)CustomRPC.VersionCheck or (byte)CustomRPC.RequestRetryVersionCheck or (byte)CustomRPC.ModUnload or (byte)CustomRPC.ClientSendHideMessage or (byte)CustomRPC.RequestCommandProcessing)
-                && !ClientAim.Accepts(callId))
+                && !ClientAim.Accepts(callId) && !PhoneChat.Accepts(callId) && callId != (byte)CustomRPC.PingPong)
 
             {
 
@@ -682,6 +684,12 @@ if (!((CustomRPC)callId is CustomRPC.VersionCheck or CustomRPC.RequestRetryVersi
                 case CustomRPC.ClientModeDraw:
 
                     ClientDraw.Receive(reader, __instance.GetClientId() == AmongUsClient.Instance.HostId);
+                    break;
+                case CustomRPC.PhoneChat: // クライアントモードのスマホ。参加者からの文は、ホストが送ってよい人かを確かめる
+                    PhoneChat.Receive(__instance, reader, __instance.GetClientId() == AmongUsClient.Instance.HostId);
+                    break;
+                case CustomRPC.PingPong: // ロビーの卓球台。参加者からの物は審判 (ホスト) が中身を確かめる
+                    Modules.PingPong.PingPongRoom.Receive(__instance, reader, __instance.GetClientId() == AmongUsClient.Instance.HostId);
                     break;
                 case CustomRPC.ClientModeAim:
                     ClientAim.Receive(__instance, reader, __instance.GetClientId() == AmongUsClient.Instance.HostId);

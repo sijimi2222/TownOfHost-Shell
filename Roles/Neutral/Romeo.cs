@@ -230,6 +230,7 @@ public static class RomeoJuliet
         if (!IsPair(player) || !player.IsAlive() || Romeo.OptionCanUseChat?.GetBool() != true) return false;
         var send = string.Join(" ", args.Where(a => !a.StartsWith("/")));
         if (string.IsNullOrWhiteSpace(send)) return false;
+        if (Modules.PhoneChat.Serving) { Modules.PhoneChat.SayPair(player, send); return true; } // クライアントモードはスマホに届ける
         Logger.Info($"Private pair chat dispatched by PlayerId={player.PlayerId}", "RomeoJulietChat");
         var color = UtilsRoleText.GetRoleColor(CustomRoles.Romeo);
         var title = Utils.ColorString(color, $"♡{player.GetPlayerColor()}♡");

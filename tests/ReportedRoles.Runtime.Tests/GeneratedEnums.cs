@@ -780,6 +780,7 @@ public enum CustomRoles
     Lucifer = 417,
     Satan = 418, // ルシファーが堕ちた姿 (最初からは配られない)
     ChainShifter = 419,
+    Yamikai = 420,
     Notice = 1073,
     // Added without changing any existing Shell role/add-on IDs.
     MadKind = 377,
@@ -1157,5 +1158,5 @@ public enum CustomWinner
         SuddenDeathRed = 1000, SuddenDeathBlue = 1001, SuddenDeathYellow = 1002, SuddenDeathGreen = 1003, SuddenDeathPurple = 1004
 
     }
-internal static class EnumFixture {public const string Hash="592c01098c5f3ee5b484f3f9cf216cc0ec2ef03178a9742a4c841d5e6e4dd051";}
+internal static class EnumFixture {public const string Hash="87801f2354e0582cd7272318e2d437e5a3659b9f632d1a9550f9d65158cf8021";}
 }

@@ -99,8 +99,8 @@ var numbers = new Dictionary<string, int>();
 int number = -1;
 foreach (Match m in Regex.Matches(Regex.Match(Read("Modules/RPC.cs"), @"enum CustomRPC\s*\{(.*?)\n    \}", RegexOptions.Singleline).Groups[1].Value, @"^\s*(\w+)(?: = (\d+))?,", RegexOptions.Multiline))
     numbers[m.Groups[1].Value] = number = m.Groups[2].Success ? int.Parse(m.Groups[2].Value) : number + 1;
-Check(numbers.Count == 34 && numbers.Values.Max() <= 255 && numbers.Values.Distinct().Count() == numbers.Count, "通信の番号があふれない・重ならない");
-Check(numbers["ClientModeAim"] == 236 && numbers["ClientModeDraw"] == 238 && numbers["ClientModeStage"] == 237 && numbers["SyncTestBot"] == 255 && numbers["CustomRoleSync"] == 248, "今までの番号は変えない");
+Check(numbers.Count == 36 && numbers.Values.Max() <= 255 && numbers.Values.Distinct().Count() == numbers.Count, "通信の番号があふれない・重ならない");
+Check(numbers["PhoneChat"] == 234 && numbers["PingPong"] == 235 && numbers["ClientModeAim"] == 236 && numbers["ClientModeDraw"] == 238 && numbers["ClientModeStage"] == 237 && numbers["SyncTestBot"] == 255 && numbers["CustomRoleSync"] == 248, "今までの番号は変えない");
 
 // 送る列: 同じ絵は最後の変更だけ残る
 var queue = new ClientDrawQueue();
@@ -133,7 +133,7 @@ Check(ClientAimRules.ShouldSend(true, 0, 0, 0) && !ClientAimRules.ShouldSend(fal
 }
 Check(ClientAimRules.Holds(1f, true) && !ClientAimRules.Holds(2f, true) && ClientAimRules.Holds(99f, false), "指を離した後");
 var rpc = Flat("Modules/RPC.cs"); var aimCode = Flat("Modules/ClientMode/ClientAim.cs");
-Check(rpc.Contains("&& !ClientAim.Accepts(callId))") && aimCode.Contains("callId == (byte)CustomRPC.ClientModeAim && ClientMode.RoomActive") && aimCode.Contains("if (!ClientMode.Active || player == null || !player.IsAlive()) return;") && mode.Contains("Protocol = 9;"), "狙いの通信はクライアントモードだけ");
+Check(rpc.Contains("&& !ClientAim.Accepts(callId) && !PhoneChat.Accepts(callId) && callId != (byte)CustomRPC.PingPong)") && aimCode.Contains("callId == (byte)CustomRPC.ClientModeAim && ClientMode.RoomActive") && aimCode.Contains("if (!ClientMode.Active || player == null || !player.IsAlive()) return;") && mode.Contains("Protocol = 10;"), "狙いの通信はクライアントモードだけ");
 foreach (var path in new[] { "Impostor/Nova", "Impostor/Sniper", "Impostor/Gimlet", "Impostor/Gunblader", "Impostor/BubbleBomber", "Neutral/Snowballer" })
     Check(Read($"Roles/{path}.cs") is var aimer && aimer.Contains("ClientAim.Want(Player") && aimer.Contains("ClientAim.TryGet(Player"), "狙い " + path);
 // 受付を消してよいのは Stop と Reset だけ (試合の準備中に消すと、その試合の間ずっと狙えない)

@@ -17,7 +17,7 @@ public static class ShellTextBoxPatch
         isChatInput =
             HudManager.InstanceExists &&
             HudManager.Instance.Chat != null &&
-            HudManager.Instance.Chat.freeChatField.textArea == __instance;
+            (HudManager.Instance.Chat.freeChatField.textArea == __instance || TownOfHost.Modules.PhoneChatView.IsField(__instance));
 
         if (!isChatInput) return;
 

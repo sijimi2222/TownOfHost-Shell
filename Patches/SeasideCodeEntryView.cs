@@ -46,7 +46,7 @@ internal static partial class SeasideMainMenuPatch
         readonly VersionShower nativeVersion;
         readonly List<Placement> placements=new();
         readonly Dictionary<Renderer,bool> hidden=new();
-        readonly Dictionary<Collider2D,bool> blocked=new();
+        readonly InputHold blocked=new();
         readonly Dictionary<Behaviour,bool> anchors=new();
         readonly Dictionary<Renderer,int> orders=new();
         readonly Dictionary<PassiveUiElement,Collider2D> clickMasks=new();
@@ -148,7 +148,7 @@ internal static partial class SeasideMainMenuPatch
                 var protectedRoots=keep.Append(native.transform).ToArray();
                 foreach(var b in owner.GetComponentsInChildren<PassiveButton>(true))
                     if(!protectedRoots.Any(t=>b.transform.IsChildOf(t)))foreach(var c in b.GetComponentsInChildren<Collider2D>(true))
-                    { if(!blocked.ContainsKey(c)){blocked[c]=c.enabled;c.enabled=false;} }
+                        blocked.Hold(c);
                 Logger.Info("SEASIDE_CODE_ENTRY_READY nativeControls=True","SeasideMenu");
             }
             catch { Dispose();throw; }
@@ -250,7 +250,7 @@ internal static partial class SeasideMainMenuPatch
             if(dropdown!=null&&dropdown.gameObject.activeInHierarchy)CaptureNativeGraphics(dropdownTransform);
             foreach(var pair in hidden)if(pair.Key!=null)pair.Key.enabled=false;
             foreach(var pair in anchors)if(pair.Key!=null)pair.Key.enabled=false;
-            foreach(var pair in blocked)if(pair.Key!=null)pair.Key.enabled=false;
+            blocked.Suppress();
             foreach(var pair in orders)if(pair.Key!=null)pair.Key.sortingOrder=dropdownTransform!=null&&pair.Key.transform.IsChildOf(dropdownTransform)?30:20;
             foreach(var pair in clickMasks)if(pair.Key!=null)pair.Key.ClickMask=null;
             foreach(var pair in spriteMasks)if(pair.Key!=null)pair.Key.maskInteraction=SpriteMaskInteraction.None;
@@ -271,7 +271,7 @@ internal static partial class SeasideMainMenuPatch
         {
             foreach(var p in placements)if(p.Transform!=null){p.Transform.localPosition=p.Position;p.Transform.localScale=p.Scale;p.Transform.rotation=p.Rotation;if(p.Text!=null){p.Text.rectTransform.sizeDelta=p.Size;p.Text.fontSize=p.Font;p.Text.fontSizeMin=p.Min;p.Text.fontSizeMax=p.Max;p.Text.enableAutoSizing=p.Auto;p.Text.enableWordWrapping=p.Wrap;p.Text.alignment=p.Alignment;}}
             foreach(var p in hidden)if(p.Key!=null)p.Key.enabled=p.Value;
-            foreach(var p in blocked)if(p.Key!=null)p.Key.enabled=p.Value;
+            blocked.Release();
             foreach(var p in anchors)if(p.Key!=null)p.Key.enabled=p.Value;
             foreach(var p in orders)if(p.Key!=null)p.Key.sortingOrder=p.Value;
             foreach(var p in clickMasks)if(p.Key!=null)p.Key.ClickMask=p.Value;

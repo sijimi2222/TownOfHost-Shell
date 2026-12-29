@@ -146,6 +146,26 @@ internal static partial class SeasideMainMenuPatch
     }
 
     // Position-only opening/closing; the native Close and modal cleanup run after the closing slide.
+    // 押せる・押せないを一時的に止めて、あとで元に戻す。毎フレーム呼ぶので、初めて見た時の状態だけを覚える。
+    // スマホ版では同じ部品でも毎回別の CLR オブジェクトが返ることがあり、それをそのまま鍵にすると、自分が止めた後の
+    // 「押せない」を上書きで覚えて元に戻らなくなる (v2.4.7 で、設定画面を閉じると何も押せなくなった)。番号で見分ける
+    internal sealed class InputHold
+    {
+        readonly Dictionary<int, (Collider2D collider, bool enabled)> held = new();
+        internal int Count => held.Count;
+        internal void Hold(Collider2D collider)
+        {
+            held.TryAdd(collider.GetInstanceID(), (collider, collider.enabled));
+            collider.enabled = false;
+        }
+        internal void Suppress() { foreach (var entry in held.Values) if (entry.collider != null) entry.collider.enabled = false; }
+        internal void Release()
+        {
+            foreach (var entry in held.Values) if (entry.collider != null) entry.collider.enabled = entry.enabled;
+            held.Clear();
+        }
+    }
+
     sealed class OptionsPresentation
     {
         internal readonly MainMenuManager Owner;
@@ -155,7 +175,7 @@ internal static partial class SeasideMainMenuPatch
         float restingY, writtenY;
         bool written, settled;
         readonly Dictionary<int, (Renderer renderer, int order)> orders = new();
-        readonly Dictionary<Collider2D, bool> closingInputs = new();
+        readonly InputHold closingInputs = new();
 
         internal OptionsPresentation(MainMenuManager owner, OptionsMenuBehaviour ui)
         { Owner = owner; Ui = ui; restingY = ui.transform.localPosition.y; }
@@ -178,17 +198,9 @@ internal static partial class SeasideMainMenuPatch
         }
         void SuppressClosingInput()
         {
-            foreach (var c in Ui.GetComponentsInChildren<Collider2D>(true))
-            {
-                if (!closingInputs.ContainsKey(c)) closingInputs[c] = c.enabled;
-                c.enabled = false;
-            }
+            foreach (var c in Ui.GetComponentsInChildren<Collider2D>(true)) closingInputs.Hold(c);
         }
-        void RestoreClosingInput()
-        {
-            foreach (var pair in closingInputs) if (pair.Key != null) pair.Key.enabled = pair.Value;
-            closingInputs.Clear();
-        }
+        void RestoreClosingInput() => closingInputs.Release();
 
         internal void Draw(Camera camera)
         {
@@ -246,7 +258,7 @@ internal static partial class SeasideMainMenuPatch
     internal sealed partial class HomeView
     {
         OptionsMenuBehaviour optionsUi;
-        readonly Dictionary<Collider2D, bool> optionsInputs = new();
+        readonly InputHold optionsInputs = new();
         int optionsLifecycleDiagnostics;
         int optionsReleaseFrame = -1;
         internal bool BlocksOptionsRelease(PassiveButton button) => Visible && Time.frameCount == optionsReleaseFrame
@@ -283,11 +295,7 @@ internal static partial class SeasideMainMenuPatch
         void SuppressOptionsInput()
         {
             foreach (var c in root.GetComponentsInChildren<Collider2D>(true))
-                if (!IsOptionsContent(c))
-                {
-                    if (!optionsInputs.ContainsKey(c)) optionsInputs[c] = c.enabled;
-                    c.enabled = false;
-                }
+                if (!IsOptionsContent(c)) optionsInputs.Hold(c);
         }
         internal void TraceOptionsLifecycle(string phase)
         {
@@ -298,8 +306,7 @@ internal static partial class SeasideMainMenuPatch
         internal void ReleaseOptionsInput()
         {
             optionsUi = null;
-            foreach (var pair in optionsInputs) if (pair.Key != null) pair.Key.enabled = pair.Value;
-            optionsInputs.Clear();
+            optionsInputs.Release();
         }
     }
 }

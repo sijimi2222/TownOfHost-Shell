@@ -146,7 +146,6 @@ public sealed class Respawner : RoleBase
     {
         var revived = victim;
         var id = pending;
-        var position = body.TruePosition;
         var state = PlayerState.GetByPlayerId(id);
         if (state == null) { Cancel(); return; }
         var role = resultRole.GetValue() switch
@@ -156,21 +155,39 @@ public sealed class Respawner : RoleBase
             2 => CustomRoles.Crewmate,
             _ => state.MainRole
         };
-        body.Reported = true;
-        Object.Destroy(body.gameObject);
+        var corpse = body;
         ClearAttempt();
         remaining--;
         if (remaining == 0) reviveMode = false;
-        deadAtMeeting.Remove(id);
-        revivedIds.Add(id);
+        Raise(revived, state, corpse, role, true);
+        StartPenalty(revived);
+        Sync(id);
+    }
+
+    /// <summary>死体の場所で生き返らせて役を変える (ホストだけ)。闇飼いも使う</summary>
+    internal static void Raise(PlayerControl revived, PlayerState state, DeadBody corpse, CustomRoles role, bool? log)
+    {
+        var position = corpse.TruePosition;
+        corpse.Reported = true;
+        Object.Destroy(corpse.gameObject);
+        deadAtMeeting.Remove(revived.PlayerId);
+        revivedIds.Add(revived.PlayerId);
         revived.Revive();
         revived.Data.IsDead = false;
         ResetDeath(state);
-        revived.RpcSetCustomRole(role, true, true, restoreBaseRole: true);
+        revived.RpcSetCustomRole(role, true, log, restoreBaseRole: true);
         RPC.RpcSyncAllNetworkedPlayer(sendOption: SendOption.Reliable);
         revived.RpcSnapToForced(position);
-        StartPenalty(revived);
-        Sync(id);
+    }
+
+    /// <summary>生き返った人の死体と死んだ記録を、参加者の画面でも消す</summary>
+    internal static void HearRaise(byte id)
+    {
+        deadAtMeeting.Remove(id);
+        var corpse = FindBody(id);
+        if (corpse != null) Object.Destroy(corpse.gameObject);
+        var state = PlayerState.GetByPlayerId(id);
+        if (state != null) ResetDeath(state);
     }
 
     static void ResetDeath(PlayerState state)
@@ -208,11 +225,7 @@ public sealed class Respawner : RoleBase
         pending = reader.ReadByte();
         var id = reader.ReadByte();
         if (id == None) return;
-        deadAtMeeting.Remove(id);
-        var corpse = FindBody(id);
-        if (corpse != null) Object.Destroy(corpse.gameObject);
-        var state = PlayerState.GetByPlayerId(id);
-        if (state != null) ResetDeath(state);
+        HearRaise(id);
         announcementUntil = Time.time + 5f;
     }
 
@@ -251,7 +264,7 @@ public sealed class Respawner : RoleBase
             || viewer.Is(CustomRoles.GM) || viewer.IsGhostRole() || !GameStates.InGame) return false;
         foreach (var role in CustomRoleManager.AllActiveRoles.Values)
             if (role is Respawner rescuer && rescuer.remaining > 0 && rescuer.Player != null
-                && rescuer.Player.IsAlive()) return true;
+                && rescuer.Player.IsAlive() || role is Impostor.Yamikai { MayRevive: true }) return true;
         return false;
     }
     internal static bool IsOldBody(NetworkedPlayerInfo target) =>

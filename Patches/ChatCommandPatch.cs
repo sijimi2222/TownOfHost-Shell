@@ -989,6 +989,12 @@ namespace TownOfHost
 
             var cancelVal = "";
             if (DebugModeManager.AmDebugger) Logger.Info(text, "SendChat");
+            // クライアントモードの会議では、秘匿の文はスマホに届ける
+            if (TownOfHost.Modules.PhoneChat.TakeCommand(PlayerControl.LocalPlayer, text))
+            {
+                __instance.freeChatField.textArea.Clear();
+                return false;
+            }
             // センダー: 相手を選んだ後の次のチャットは、相手にだけ送って全体には出さない
             if (UserRoles2026.TryInterceptChat(PlayerControl.LocalPlayer, text))
             {
@@ -1160,13 +1166,16 @@ namespace TownOfHost
                             _ => -1
                         };
 
-                        if (colorId < 0)
+                        // 「#3」は個人秘匿モードのボタンから来た相手の番号
+                        var picked = TownOfHost.Modules.SecretChat.FindTarget(args[1]);
+
+                        if (colorId < 0 && picked == null)
                         {
                             SendMessage("色が正しくありません。例: red / blue / 赤 / 青", PlayerControl.LocalPlayer.PlayerId);
                             break;
                         }
 
-                        var target = PlayerCatch.AllPlayerControls
+                        var target = picked ?? PlayerCatch.AllPlayerControls
                             .FirstOrDefault(pc => pc.Data != null && pc.Data.DefaultOutfit.ColorId == colorId);
 
                         if (target == null)
@@ -1183,8 +1192,7 @@ namespace TownOfHost
                             break;
                         }
 
-                        SendMessage($"[個人] {PlayerControl.LocalPlayer.GetRealName()} : {message}", target.PlayerId);
-                        SendMessage($"[個人→{target.GetRealName()}] {message}", PlayerControl.LocalPlayer.PlayerId);
+                        TownOfHost.Modules.SecretChat.Deliver(PlayerControl.LocalPlayer, target, message);
 
                         break;
                     }
@@ -4924,6 +4932,12 @@ namespace TownOfHost
             // 外さないと飾りの付いた人の名前が「システムメッセージ」扱いになり、コマンドが全部捨てられる (2026-12-21 確認)
             var senderNameIsSystem = TownOfHost.Modules.LobbyTitles.WithoutLobbyMarks(player.Data.PlayerName).IsSystemMessage();
             if (text.IsSystemMessage() || (senderNameIsSystem && !Moderator.IsModerator(player))) return;//システムメッセージなら処理しない
+            // クライアントモードの会議では、秘匿の文はスマホに届ける
+            if (TownOfHost.Modules.PhoneChat.TakeCommand(player, text))
+            {
+                canceled = true;
+                return;
+            }
             // センダー: 相手にだけ送り、全体に出たメッセージは流して隠す
             if (UserRoles2026.TryInterceptChat(player, text))
             {
@@ -6034,13 +6048,16 @@ namespace TownOfHost
                             _ => -1
                         };
 
-                        if (colorId < 0)
+                        // 「#3」は個人秘匿モードのボタンから来た相手の番号
+                        var picked = TownOfHost.Modules.SecretChat.FindTarget(args[1]);
+
+                        if (colorId < 0 && picked == null)
                         {
                             SendMessage("その色は認識できません。", player.PlayerId);
                             break;
                         }
 
-                        var target = PlayerCatch.AllPlayerControls
+                        var target = picked ?? PlayerCatch.AllPlayerControls
                             .FirstOrDefault(pc =>
                                 pc.Data != null &&
                                 pc.Data.DefaultOutfit.ColorId == colorId);
@@ -6059,15 +6076,7 @@ namespace TownOfHost
                             break;
                         }
 
-                        SendMessage(
-                            $"[個人] {player.GetRealName()} : {message}",
-                            target.PlayerId
-                        );
-
-                        SendMessage(
-                            $"[個人→{target.GetRealName()}] {message}",
-                            player.PlayerId
-                        );
+                        TownOfHost.Modules.SecretChat.Deliver(player, target, message);
 
                         break;
                     }

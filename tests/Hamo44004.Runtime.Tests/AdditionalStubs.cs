@@ -48,7 +48,7 @@ namespace AmongUs.GameOptions {public static partial class ExtraRoleOptions { } 
 namespace TownOfHost {
  public static partial class GameStates {public static bool InGame=true,Intro,IsEnded;}
  public static partial class Palette {public static Color DisabledGrey=new(),CrewmateBlue=new();}
- public static partial class Constants {public const int ShipOnlyMask=2;}
+ public static partial class Constants {public const int ShipOnlyMask=2,ShipAndAllObjectsMask=2;}
  public partial class OptionItem {
   public string Name;public Dictionary<string,string> ReplacementDictionary;
   public OptionItem SetParent(OptionItem p)=>this;public OptionItem SetSubRoleOptionItem(CustomRoles r)=>this;

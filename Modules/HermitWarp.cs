@@ -135,6 +135,13 @@ internal sealed class HermitWarp
         return false;
     }
 
+    // 机やスケルドのエンジンは「背の低い物」の層にある。見ないと、囲まれた中を床だと思って埋まる
+    private static bool Blocked(Vector2 from, Vector2 to)
+    {
+        var delta = to - from;
+        return PhysicsHelpers.AnyNonTriggersBetween(from, delta.normalized, delta.magnitude, Constants.ShipAndAllObjectsMask);
+    }
+
     public static bool IsStandable(Vector2 p)
     {
         bool inRoom = false;
@@ -146,7 +153,7 @@ internal sealed class HermitWarp
         for (int i = 0; i < 8; i++)
         {
             float a = i * Mathf.PI / 4f;
-            if (PhysicsHelpers.AnyNonTriggersBetween(p, new Vector2(Mathf.Cos(a), Mathf.Sin(a)), Clearance, Constants.ShipAndObjectsMask)) return false;
+            if (Blocked(p, p + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * Clearance)) return false;
         }
         return true;
     }
@@ -173,14 +180,23 @@ internal sealed class HermitWarp
         return anchors;
     }
 
+    // 床の点からまっすぐ見えるか、近くの角を1回曲がれば見える所
     internal static bool IsReachable(Vector2 p, List<Vector2> anchors)
     {
+        if (InSight(p, anchors)) return true;
+        for (var distance = 1f; distance <= 2f; distance++)
+            for (int i = 0; i < 8; i++)
+            {
+                float a = i * Mathf.PI / 4f;
+                var corner = p + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * distance;
+                if (!Blocked(p, corner) && InSight(corner, anchors)) return true;
+            }
+        return false;
+    }
+    private static bool InSight(Vector2 p, List<Vector2> anchors)
+    {
         foreach (var anchor in anchors)
-        {
-            var delta = p - anchor;
-            if (delta.sqrMagnitude < .04f) return true;
-            if (!PhysicsHelpers.AnyNonTriggersBetween(anchor, delta.normalized, delta.magnitude, Constants.ShipAndObjectsMask)) return true;
-        }
+            if ((p - anchor).sqrMagnitude < .04f || !Blocked(anchor, p)) return true;
         return false;
     }
 

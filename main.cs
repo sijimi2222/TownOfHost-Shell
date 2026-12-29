@@ -757,6 +757,7 @@ namespace TownOfHost
                 Harmony.PatchAll(typeof(ShellTextBoxPatch));
             }
             TownOfHost.Modules.CustomHats.Apply();
+            TownOfHost.Modules.CustomSkins.Apply();
             TownOfHost.Modules.CustomVisors.Apply();
 
             Application.quitting += new Action(UtilsOutputLog.SaveNowLog);

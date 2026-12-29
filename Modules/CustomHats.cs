@@ -34,11 +34,11 @@ public static class CustomHats
         new("tohs_hat_kadomatsu", "門松", "AI", "kadomatsu.png", Climb: "kadomatsu.png", ClimbShift: true),
         new("tohs_hat_shishimai", "獅子舞", "AI", "shishimai.png", Climb: "shishimai_climb.png", ClimbShift: true),
         new("tohs_hat_hatsuhinode", "初日の出", "AI", "hatsuhinode.png", Climb: "hatsuhinode.png", ClimbShift: true),
-        // 頭の飾りと服が1枚になったもの (アリスと同じ形)
-        new("tohs_hat_omochi", "おもち", "AI", "omochi.png", Climb: "omochi.png", ClimbShift: true),
-        new("tohs_hat_miko", "巫女さん", "AI", "miko.png", Climb: "miko_climb.png", ClimbShift: true),
-        new("tohs_hat_furisode", "振袖", "AI", "furisode.png", Climb: "furisode_climb.png", ClimbShift: true),
-        new("tohs_hat_fukubukuro", "福袋", "AI", "fukubukuro.png", Climb: "fukubukuro_climb.png", ClimbShift: true, Left: "fukubukuro_left.png"),
+        // 頭の飾りだけ。服は 2026-12-28 に CustomSkins へ分けた (v2.4.7 では服と1枚になっていた)
+        new("tohs_hat_omochi", "みかん", "AI", "omochi.png", Climb: "omochi.png", ClimbShift: true),
+        new("tohs_hat_miko", "巫女の冠", "AI", "miko.png", Climb: "miko_climb.png", ClimbShift: true),
+        new("tohs_hat_furisode", "花の髪飾り", "AI", "furisode.png", Climb: "furisode_climb.png", ClimbShift: true),
+
     };
 
     const string ResourcePrefix = "TownOfHost.Resources.Cosmetics.Hats.";

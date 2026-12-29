@@ -127,5 +127,5 @@ foreach (var file in new[] { "Reactor", "HeliSabotage", "LifeSupp", "Sabotage" }
 string Order(string from, string pattern) { var i = mode.IndexOf(from); return string.Join(",", Regex.Matches(mode[i..mode.IndexOf("\n    }", i)], pattern).Select(m => m.Groups[1].Value)); }
 Check(Order("static void Write(", @"writer\.Write\((?:\(byte\))?(?:data\.)?(\w+)") == "Team,Kills,RoundKills,Deaths,Shields,Waiting,Out,WaitEnd,ShieldEnd,Now,endAt", "書く順");
 Check(Order("static void Read(", @"(?:data\.)?(\w+) = [^;\n]*reader\.") == "Team,Kills,RoundKills,Deaths,Shields,Waiting,Out,WaitEnd,ShieldEnd,phase,endAt", "読む順");
-Check(Read("Modules/ClientMode/ClientMode.cs").Contains("Protocol = 9;"), "通信の版");
+Check(Read("Modules/ClientMode/ClientMode.cs").Contains("Protocol = 10;"), "通信の版");
 Console.WriteLine($"KillBattle.Tests: {passed} passed");

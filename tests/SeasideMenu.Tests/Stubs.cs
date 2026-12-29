@@ -7,7 +7,7 @@ namespace HarmonyLib {
 }
 namespace Il2CppSystem.Collections.Generic {public class List<T>:System.Collections.Generic.List<T>{static int next;public IntPtr Pointer=(IntPtr)(++next);}}
 namespace UnityEngine {
- public class Object {static int nextId;readonly int id=++nextId;public virtual int GetInstanceID()=>id;public static bool NativeRendererWrappers;public string name {get=>this is Component c?c.gameObject.name:n;set{if(this is Component c)c.gameObject.name=value;else n=value;}}string n;
+ public class Object {static int nextId;readonly int id=++nextId;public virtual int GetInstanceID()=>id;public static bool NativeRendererWrappers,NativeColliderWrappers;public string name {get=>this is Component c?c.gameObject.name:n;set{if(this is Component c)c.gameObject.name=value;else n=value;}}string n;
  public static int ComponentQueries,ChildComponentQueries;
  public static readonly List<GameObject> Objects=new(); public static T FindObjectOfType<T>() where T:class=>FindObjectsOfType<T>().FirstOrDefault();
  public static T[] FindObjectsOfType<T>() where T:class=>Objects.Where(g=>g.activeInHierarchy).SelectMany(g=>g.Components).OfType<T>().ToArray();
@@ -24,7 +24,7 @@ namespace UnityEngine {
  public T AddComponent<T>() where T:Component,new(){var c=new T{gameObject=this};Components.Add(c);return c;}
  public T GetComponent<T>() where T:class{Object.ComponentQueries++;return Components.OfType<T>().FirstOrDefault();}
  public T GetComponentInChildren<T>(bool include=false) where T:class=>GetComponentsInChildren<T>(include).FirstOrDefault();
- public T[] GetComponentsInChildren<T>(bool include=false) where T:class {Object.ChildComponentQueries++;var result=new[]{this}.Concat(transform.Descendants().Select(t=>t.gameObject)).Where(g=>include||g.activeInHierarchy).SelectMany(g=>g.Components).OfType<T>().ToArray();if(typeof(T)==typeof(Renderer)&&Object.NativeRendererWrappers)return result.Cast<Renderer>().Select(r=>(T)(object)new RendererAlias(r)).ToArray();return result;}}
+ public T[] GetComponentsInChildren<T>(bool include=false) where T:class {Object.ChildComponentQueries++;var result=new[]{this}.Concat(transform.Descendants().Select(t=>t.gameObject)).Where(g=>include||g.activeInHierarchy).SelectMany(g=>g.Components).OfType<T>().ToArray();if(typeof(T)==typeof(Renderer)&&Object.NativeRendererWrappers)return result.Cast<Renderer>().Select(r=>(T)(object)new RendererAlias(r)).ToArray();if(typeof(T)==typeof(Collider2D)&&Object.NativeColliderWrappers)return result.Cast<Collider2D>().Select(c=>(T)(object)new ColliderAlias(c)).ToArray();return result;}}
  public class Transform:Component {public Transform parent;public readonly List<Transform> children=new();public Vector3 localPosition,localScale=Vector3.one;public Quaternion rotation,localRotation;
  public Vector3 lossyScale=>parent==null?localScale:new(localScale.x*parent.lossyScale.x,localScale.y*parent.lossyScale.y,localScale.z*parent.lossyScale.z);
  public Vector3 position {get=>parent==null?localPosition:parent.TransformPoint(localPosition);set=>localPosition=parent==null?value:new((value.x-parent.position.x)/parent.localScale.x,(value.y-parent.position.y)/parent.localScale.y,(value.z-parent.position.z)/parent.localScale.z);}
@@ -44,6 +44,7 @@ namespace UnityEngine {
  public class MeshFilter:Component {public Mesh mesh;}
  public enum SpriteDrawMode {Simple,Sliced,Tiled}public enum SpriteMaskInteraction {None,VisibleInsideMask,VisibleOutsideMask}
  public class MeshRenderer:Renderer {public Material material;} public class SpriteRenderer:Renderer {public Sprite sprite;public Color color;public SpriteDrawMode drawMode;public Vector2 size=new(1,1);public SpriteMaskInteraction maskInteraction;}
+ public class ColliderAlias:Collider2D {readonly Collider2D source;public ColliderAlias(Collider2D c){source=c;gameObject=c.gameObject;}public override int GetInstanceID()=>source.GetInstanceID();public override bool enabled{get=>source==null?true:source.enabled;set{if(source!=null)source.enabled=value;}}}
  public class Collider2D:Behaviour{public Bounds bounds=>new(){size=transform.lossyScale};} public class PolygonCollider2D:Collider2D {public Vector2[] points;}public class BoxCollider2D:Collider2D{public Vector2 size,offset;}
  public enum TextureFormat {ARGB32}public class Texture2D:Object {public int width,height;public Texture2D(int w,int h,TextureFormat f,bool m){width=w;height=h;}public void SetPixel(int x,int y,Color c){}public void Apply(){}}
  public struct Rect {public float x,y,width,height;public Rect(float x,float y,float w,float h){this.x=x;this.y=y;width=w;height=h;}}
