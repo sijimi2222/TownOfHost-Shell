@@ -55,7 +55,7 @@ namespace UnityEngine {
  public class Camera:Behaviour {public class CameraCallback{Action<Camera> a;public static implicit operator CameraCallback(Action<Camera> action)=>new(){a=action};public static CameraCallback operator+(CameraCallback x,CameraCallback y)=>new(){a=x?.a+y?.a};public void Invoke(Camera c)=>a?.Invoke(c);}public static CameraCallback onPreCull,onPostRender;public Color backgroundColor;public float depth;public int clearFlags,cullingMask;public static Camera main;public bool orthographic=true;public float orthographicSize=3,aspect=16f/9;public Vector3 ViewportToWorldPoint(Vector3 p)=>new((p.x-.5f)*orthographicSize*2*aspect,(p.y-.5f)*orthographicSize*2,p.z);}
  public class CanvasGroup:Behaviour {public float alpha=1;public bool interactable=true,blocksRaycasts=true,ignoreParentGroups;}public class Canvas:Behaviour {public int renderMode,sortingOrder,sortingLayerID;}public class CanvasRenderer:Component {public Color color=Color.white;public Color GetColor()=>color;}
  public static class Application {public static string version="2026.10.13";}
- public static class Time {public static int frameCount;public static float unscaledDeltaTime=.02f;}
+ public static class Time {public static int frameCount;public static float unscaledTime;public static float unscaledDeltaTime=.02f;}
  public class AspectPosition:Behaviour{} public enum KeyCode {F8,Escape} public static class Input {public static bool F8,Escape;public static bool GetKeyDown(KeyCode c){if(c==KeyCode.Escape){var e=Escape;Escape=false;return e;}var k=F8;F8=false;return k;}}
 }
 namespace TMPro {public enum TextAlignmentOptions {Center,Left}public enum FontStyles {Normal=0,UpperCase=16,Italic=2}public class TextMeshPro:UnityEngine.Behaviour {public void ForceMeshUpdate(bool ignoreActive=false,bool force=false){if(text.Any(c=>c>=0x3000)&&transform.Find("JapaneseFallback")==null){var child=new UnityEngine.GameObject("JapaneseFallback");child.transform.SetParent(transform,false);child.AddComponent<UnityEngine.MeshRenderer>().sortingOrder=0;}}public string text="";public FontStyles fontStyle;public float fontSize,fontSizeMax,fontSizeMin;public bool enableAutoSizing,enableWordWrapping;public TextAlignmentOptions alignment;public UnityEngine.Color color;public UnityEngine.RectTransform rectTransform=new();}}
@@ -75,6 +75,7 @@ public class MainMenuManager:UnityEngine.Component {
 public class SplashManager:UnityEngine.Component {public void Start(){}}
 public class GenericPopup:UnityEngine.Component {public void Show(){}public void Close(){}}
 public class DisconnectPopup:UnityEngine.Component {public void Show(){}public void DoShow(){}public void ShowCustom(){}public void Close(){}}
+public class RedeemCosmeticPopup:UnityEngine.Component {}
 public class AdDataCollectScreen:UnityEngine.Component {public void Show(){}public void ForceShow(){}public void Close(){}}
 public class LoadingBarManager:UnityEngine.Component {public UnityEngine.Component loadingBar;public void ToggleLoadingBar(){}}
 public class OptionsMenuBehaviour:UnityEngine.Component {public bool IsOpen;public int CloseCalls;public Action CloseAction;public Exception CloseFailure;public void Open(){}public void Close(){CloseCalls++;if(CloseFailure!=null)throw CloseFailure;IsOpen=false;gameObject.SetActive(false);CloseAction?.Invoke();}public void OnDisable(){}public void OnDestroy(){}}

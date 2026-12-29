@@ -89,6 +89,7 @@ internal static partial class SeasideMainMenuPatch
         }
         TickOptions(); // Options animate while their native modal owns input above the retained home.
         TickCodeEntry(); // Native code entry owns input; its skin never calls HomeView.Show.
+        WatchUnlockPopup();
         if (presentationFailed || PopupOpen())
         {
             loading?.Hide(); if (view != null && view.Owner == owner) view.Hide(); return;
@@ -104,6 +105,18 @@ internal static partial class SeasideMainMenuPatch
             view?.Hide(); loading.Tick();
         }
         else loading?.Hide();
+    }
+    // 新しいスキンなどを受け取ったお知らせ。閉じるまでゲームの起動が進まないのに、起動準備中の下に隠れていた (2026-12-29 PC で確認)。
+    // この時期の画面にパッチを当てると PC が落ちたことがあるので (下の Android だけの物)、出ているかを見に行く
+    static float nextUnlockLook;
+    static void WatchUnlockPopup()
+    {
+        if (loading == null || !loading.Visible || Time.unscaledTime < nextUnlockLook) return;
+        nextUnlockLook = Time.unscaledTime + .25f;
+        var popup = Object.FindObjectOfType<RedeemCosmeticPopup>();
+        if (popup == null) return;
+        TrackStartupPopup(popup);
+        if (StartupPopupOpen()) Logger.Info("SEASIDE_UNLOCK_POPUP", "SeasideMenu");
     }
     static void StopLoading()
     {
