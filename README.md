@@ -26,10 +26,10 @@ TOH-Shellで起きたバグは本家や他MODには報告しないでまずはTO
 
 
 
-**現在のバージョン v2.4.8**<br>
-製品バージョン: `2.4.8`<br>
-[v2.4.8 リリースノート](docs/releases/v2.4.8.md) / [配布ページ](https://github.com/sijimi2222/TownOfHost-Shell/releases/tag/v2.4.8)<br>
-新役職「闇飼い」、クライアントモードの「スマホ」、ロビーの卓球台の追加と、スマホ版のタイトル画面が反応しなくなる不具合などの修正を含みます。<br>
+**現在のバージョン v2.4.9**<br>
+製品バージョン: `2.4.9`<br>
+[v2.4.9 リリースノート](docs/releases/v2.4.9.md) / [配布ページ](https://github.com/sijimi2222/TownOfHost-Shell/releases/tag/v2.4.9)<br>
+公式からアイテムを受け取ると、起動の途中で止まることがある不具合を修正しました。<br>
 過去の変更記録は既存のリリースノートを参照してください。<br>
 マッチメイキング機能は現在メンテナンス中です。<re><br>
 過去バージョンは[こちら](https://github.com/sijimi2222/TownOfHost-Shell/releases)<re>
