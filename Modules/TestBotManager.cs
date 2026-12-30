@@ -53,7 +53,7 @@ namespace TownOfHost
             return true;
         }
 
-        public static PlayerControl Spawn(string name = null, RoleTypes? role = null, bool hideInLobby = false)
+        public static PlayerControl Spawn(string name = null, RoleTypes? role = null, bool hideInLobby = false, bool practice = false)
         {
             if (!CanSpawnInCurrentRoom(out var reason))
             {
@@ -80,9 +80,10 @@ namespace TownOfHost
             AmongUsClient.Instance.Spawn(bot);
             var dummyBehaviour = bot.GetComponent<DummyBehaviour>();
             if (dummyBehaviour != null)
-                dummyBehaviour.enabled = false;
+                dummyBehaviour.enabled = practice; // 練習相手は会議で投票もする
 
-            Register(bot, hideInLobby, spawned: true);
+            // 練習相手 (PracticeDummy) はテストボットに数えない。数えると役職の割り当てから外れ、会議に出られない
+            if (!practice) Register(bot, hideInLobby, spawned: true);
 
             var botName = string.IsNullOrWhiteSpace(name) ? $"TOHP TestBot {id}" : name.Trim();
             var colorId = GetUnusedColorId(id);
@@ -98,7 +99,7 @@ namespace TownOfHost
             if (role.HasValue)
                 bot.RpcSetRole(role.Value, true);
 
-            SendSync(bot.PlayerId, true);
+            if (!practice) SendSync(bot.PlayerId, true);
             Logger.Info($"Spawned test bot. PlayerId:{bot.PlayerId}, Name:{botName}, Hidden:{hideInLobby}", nameof(TestBotManager));
             return bot;
         }
@@ -201,9 +202,18 @@ namespace TownOfHost
                 return;
             }
 
+            Remove(bot);
+
+            Unregister(playerId);
+            SendSync(playerId, false);
+            Logger.Info($"Despawned test bot. PlayerId:{playerId}", nameof(TestBotManager));
+        }
+
+        internal static void Remove(PlayerControl bot)
+        {
             try
             {
-                GameData.Instance?.RemovePlayer(playerId);
+                GameData.Instance?.RemovePlayer(bot.PlayerId);
                 AmongUsClient.Instance?.Despawn(bot);
             }
             catch (Exception e)
@@ -218,10 +228,6 @@ namespace TownOfHost
                     Logger.Warn($"Fallback test bot despawn failed: {inner}", nameof(TestBotManager));
                 }
             }
-
-            Unregister(playerId);
-            SendSync(playerId, false);
-            Logger.Info($"Despawned test bot. PlayerId:{playerId}", nameof(TestBotManager));
         }
 
         public static void DespawnAll()
@@ -238,6 +244,7 @@ namespace TownOfHost
             botPlayerIds.Clear();
             spawnedBotPlayerIds.Clear();
             hiddenBotPlayerIds.Clear();
+            Modules.PracticeDummy.Forget();
             CancelLegacySnrStartBots();
         }
 

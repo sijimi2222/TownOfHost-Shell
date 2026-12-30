@@ -97,10 +97,16 @@ Check(chat.Contains("Serving => ClientMode.Active && GameStates.IsMeeting && !Ga
 Check(chat.Contains("callId == (byte)CustomRPC.PhoneChat && ClientMode.RoomActive;"), "ほかのモードでは参加者からの通信を受けない");
 Check(chat.Contains("if (!Serving || !CanTalk(MeetingHud.Instance) || !Present(from) || !from.IsAlive()"), "送ってよい人をホストが確かめる");
 Check(chat.Contains("if (!fromHost || AmongUsClient.Instance.AmHost) return;"), "ホスト以外からの中身は受けない");
+// ホストモードの陣営チャット: 会議のホストだけが決め、役の決め方はスマホと同じ。知らせるのは MOD 入りの本人に、送れるグループだけ
+var side = Read("Modules/ClientMode/PhoneChat.HostMode.cs");
+Check(side.Contains("AmongUsClient.Instance.AmHost && !ClientMode.Active") && side.Contains("var circles = Circles();"), "ホストモードの会議だけ");
+Check(side.Contains("if (!local && !viewer.IsModClient()) continue;") && side.Contains("circle.Speakers.Contains(viewer.PlayerId)).Select(circle => circle.Thread)"), "本人のグループだけ");
+Check(!Regex.IsMatch(side, @"Members|Speakers\)"), "仲間の名前は送らない");
+foreach (var word in new[] { "SecretChatNowGroup", "SecretChatGroup" }) Check(Read("Modules/SecretChat.cs").Contains($"\"{word}\"") && Regex.Matches(Read("Resources/string.csv"), $"\n\"{word}\",\"").Count == 1, $"文言 {word}");
 Check(!Regex.IsMatch(chat, @"Logger\.\w+\([^\n]*(text|body)"), "会話の中身を記録に残さない");
 foreach (var option in new[] { "ImpostorHideChat", "JackalHideChat", "OnmyojiHideChat", "PavlovHideChat", "StandHideChat", "RaccoonHideChat", "ConnectingHideChat", "LoversHideChat", "CupidHideChat", "TwinsHideChat", "FreeterHideChat", "OptionGameChatHideChat" })
     Check(chat.Contains($"Options.{option}"), $"設定 {option}");
-Check(Read("Modules/SecretChat.cs").Contains("Usable => !PhoneChat.Shown && Options."), "スマホがある時は、秘匿ボタンを出さない");
+Check(Read("Modules/SecretChat.cs").Contains("Usable => !PhoneChat.Shown && (CanPrivate || "), "スマホがある時は、秘匿ボタンを出さない");
 Check(Regex.Matches(Read("Patches/ChatCommandPatch.cs"), @"PhoneChat\.TakeCommand\(").Count == 2, "いつものチャットの命令もスマホに回す");
 var view = Read("Modules/ClientMode/PhoneChatView.cs");
 var csv = Read("Resources/string.csv");

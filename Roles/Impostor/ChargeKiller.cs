@@ -55,7 +55,7 @@ public sealed class ChargeKiller : RoleBase, IImpostor
         OptionCountCarryOver = BooleanOptionItem.Create(RoleInfo, 12, OptionName.ChargeKillerCountCarryOver, false, false);
     }
 
-    public float CalculateKillCooldown() => Mathf.Max(0f, Options.DefaultKillCooldown - reduction);
+    public float CalculateKillCooldown() => Mathf.Max(0f, RoleKillCooldownOption.Resolve(this, Options.DefaultKillCooldown) - reduction);
 
     public override void StartGameTasks()
     {

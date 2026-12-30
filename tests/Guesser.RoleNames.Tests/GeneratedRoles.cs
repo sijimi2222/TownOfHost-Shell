@@ -796,6 +796,7 @@ public enum CustomRoles
     Comorbidity = 7013,
     Murder = 7014,
     BetrayGuesser = 7015,
+    GambleGuard = 7016,
 
     NDPlayer = 497,
 

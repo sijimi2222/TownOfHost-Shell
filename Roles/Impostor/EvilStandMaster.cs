@@ -170,7 +170,7 @@ public sealed class EvilStandMaster : RoleBase, IImpostor, IUsePhantomButton
 
 
 
-    public float CalculateKillCooldown() => 30f;
+    public float CalculateKillCooldown() => RoleKillCooldownOption.Resolve(this, 30f);
 
     public bool CanUseKillButton() => Player.IsAlive();
 

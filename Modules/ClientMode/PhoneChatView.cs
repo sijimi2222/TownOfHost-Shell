@@ -571,6 +571,7 @@ static class PhoneChatMeetingPatch
     static void Postfix(MeetingHud __instance)
     {
         PhoneChat.HostTick();
+        PhoneChat.SideTick();
         PhoneChatView.Tick(__instance);
     }
 }

@@ -45,6 +45,7 @@ public static class CustomSkins
         public View View;
         public bool Climbing, Ghost, MaterialSet;
         public int MaskLayer;
+        public PlayerMaterial.MaskType MaskType;
         public bool LocalPlayer;
     }
 
@@ -256,11 +257,12 @@ public static class CustomSkins
         renderer.sortingOrder = layer.sortingOrder;
 
         var props = worn.Skin.matProperties;
-        if (worn.MaterialSet && worn.MaskLayer == props.MaskLayer && worn.LocalPlayer == props.IsLocalPlayer || !HatManager.InstanceExists) return;
+        if (worn.MaterialSet && worn.MaskLayer == props.MaskLayer && worn.MaskType == props.MaskType && worn.LocalPlayer == props.IsLocalPlayer || !HatManager.InstanceExists) return;
         worn.MaterialSet = true;
         worn.MaskLayer = props.MaskLayer;
+        worn.MaskType = props.MaskType;
         worn.LocalPlayer = props.IsLocalPlayer;
-        renderer.sharedMaterial = HatManager.Instance.DefaultShader;
+        renderer.sharedMaterial = CustomHats.MaterialFor(props.MaskType, false);
         renderer.material.SetInt(PlayerMaterial.MaskLayer, props.MaskLayer);
         if (props.MaskLayer <= 0) PlayerMaterial.SetMaskLayerBasedOnLocalPlayer(renderer, props.IsLocalPlayer);
     }

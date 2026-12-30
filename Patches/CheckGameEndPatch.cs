@@ -436,8 +436,17 @@ namespace TownOfHost
 
                         }
 
-                        LastNeutral.CheckAddWin(pc, reason);
+                        // 決闘者に指定された宿敵: 自分が生きていて決闘者が死んでいれば追加勝利
+                        if (!pc.IsLovers() && !pc.Is(CustomRoles.Amanojaku) && !CustomWinnerHolder.WinnerIds.Contains(pc.PlayerId)
+                            && !CustomWinnerHolder.CantWinPlayerIds.Contains(pc.PlayerId) && Duelist.ArchenemyCheckWin(pc))
+                        {
+                            Logger.Info($"{pc.Data.GetLogPlayerName()}:宿敵での追加勝利", "AdditinalWinner");
+                            CustomWinnerHolder.WinnerIds.Add(pc.PlayerId);
+                            CustomWinnerHolder.AdditionalWinnerRoles.Add(CustomRoles.Duelist);
+                            continue;
+                        }
 
+                        LastNeutral.CheckAddWin(pc, reason);
                         Amanojaku.CheckWin(pc, reason);
 
                     }

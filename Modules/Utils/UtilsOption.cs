@@ -1664,6 +1664,7 @@ namespace TownOfHost
                 CustomRoles.Speeding => AddonInfo(role, "∈"),
 
                 CustomRoles.Guarding => AddonInfo(role, "ζ", From.TownOfHost_Y),
+                CustomRoles.GambleGuard => AddonInfo(role, "Gg", From.TownOfHost_Shell),
 
                 CustomRoles.Absorb => AddonInfo(role, "Г"),
 

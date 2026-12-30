@@ -49,4 +49,29 @@ for (int people = 0; people <= 14; people++)
     var (columns, rows) = SecretChatText.Grid(people);
     Check(columns * rows >= people && columns <= 3 && rows <= 5, $"並び {people}");
 }
+
+// 練習相手 (ダミー): 「/cmd bot 5」の人数と、返事の文
+foreach (var (text, count, called, team) in new (string, int, string, string)[] { ("1", 1, null, null), (" 5 ", 5, null, null), ("14", 14, null, null), ("0", 1, "0", null), ("15", 1, "15", null),
+    ("みどり", 1, "みどり", null), ("みどり さん", 1, "みどり さん", null), ("5人", 1, "5人", null), ("", 1, null, null), (null, 1, null, null), ("3 インポスター", 3, null, "Impostor"),
+    ("3\u3000ジャッカル", 3, null, "Jackal"), ("みどり Impostor", 1, "みどり", "Impostor"), ("インポスター", 1, null, "Impostor"), ("インポスター さん", 1, "インポスター さん", null) })
+    Check(PracticeDummyText.Parse(text) == (count, called, team), $"ダミーの指定 {text}");
+// 陣営チャット: 前からある命令の読み方 (空白で区切り、「/」で始まる言葉を捨ててつなげる) でも、文が欠けない
+foreach (var said in new[] { "こんにちは", "a b  c", " 前後 ", "見た? /kill も", "1\n2" })
+    foreach (var kind in new[] { "sc", "lc", "tc", "cc", "fc", "rj" })
+    {
+        var words = ("/cmd " + SecretChatText.GroupCommand(kind, said)[1..]).Split(' ');
+        Check(words.Length == 3 && words[1] == kind && string.Concat(words.Skip(2).Where(word => !word.StartsWith("/"))) == string.Concat(said.Trim().Select(letter => char.IsWhiteSpace(letter) ? '\u3000' : letter)), $"陣営 {kind} {said}");
+    }
+foreach (var roll in new[] { 0, 1, 2, 3, int.MaxValue, int.MinValue, -1 })
+{
+    foreach (var said in new[] { "こんにちは", "青が怪しい", "見た？", "ほんと?", "", null })
+    {
+        var reply = PracticeDummyText.Reply(said, roll);
+        // 返事も普通の文として届き、命令として動いたり、読み取りに失敗したりしない
+        Check(SecretChatText.IsSecretBody(reply), $"返事 {said} {roll}");
+        Check(SecretChatText.TryRead(title, SecretChatText.Received("ダミー1", reply), out var sent, out var who, out var body) && !sent && who == "ダミー1" && body == reply, $"返事が読める {said} {roll}");
+    }
+    Check(SecretChatText.IsSecretBody(PracticeDummyText.Greeting(roll)), $"最初の一言 {roll}");
+}
+Check(PracticeDummyText.Reply("青が怪しい", 0) != PracticeDummyText.Reply("こんにちは", 0) && PracticeDummyText.Reply("青が怪しい？", 0) == PracticeDummyText.Reply("見た？", 0), "聞かれた事に合う返事");
 Console.WriteLine($"SecretChat.Tests passed: {passed}");

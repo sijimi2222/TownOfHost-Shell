@@ -238,18 +238,20 @@ public sealed class Hyde : RoleBase, IKiller
     bool CanUseKillButton() => KillCount > 0;
     public void OnCheckMurderAsKiller(MurderInfo info)
     {
-        if (CanUseKillButton())
+        if (!CanUseKillButton())
         {
             info.DoKill = false;
             return;
         }
         --KillCount;
         SendRPC();
-        var (killer, target) = info.AttemptTuple;
-        if (target.Is(CustomRoleTypes.Impostor))
-        {
+    }
+    // 役が替わるのは、キルが本当に決まってから。判定の途中で替えると、守られて失敗した時も替わってしまう
+    public void OnMurderPlayerAsKiller(MurderInfo info)
+    {
+        if (info.IsSuicide || !Is(info.AttemptKiller) || !Player.IsAlive()) return;
+        if (info.AttemptTarget.Is(CustomRoleTypes.Impostor))
             Player.RpcSetCustomRole(CustomRoles.HydeImp, log: null);
-        }
     }
     public override string GetProgressText(bool comms = false, bool gamelog = false) => Utils.ColorString(CanUseKillButton() ? Color.yellow : Color.gray, $"({KillCount})");
     void SendRPC()

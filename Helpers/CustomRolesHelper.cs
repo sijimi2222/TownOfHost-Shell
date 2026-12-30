@@ -260,6 +260,7 @@ namespace TownOfHost
                 CustomRoles.Surviving or
                 CustomRoles.Berserker or
                 CustomRoles.ToughGuy or
+                CustomRoles.GambleGuard or
                 CustomRoles.Comorbidity or
                 CustomRoles.Murder or
                 CustomRoles.BetrayGuesser
@@ -311,6 +312,7 @@ namespace TownOfHost
 
                 CustomRoles.Berserker or
                 CustomRoles.ToughGuy or
+                CustomRoles.GambleGuard or
                 CustomRoles.Comorbidity or
                 CustomRoles.Powerful or
 

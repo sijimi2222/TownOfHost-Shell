@@ -32,4 +32,14 @@ internal static class RoleAssignmentBudget
         ordinary.AddRange(extra);
         return types.ToDictionary(t=>t,t=>ordinary.Count(x=>x==t));
     }
+
+    /// <summary>外した役の代わり。空きのある陣営の中で、外した役と同じ陣営、次に確率100%の役を先に選ぶ</summary>
+    internal static CustomRoles? Substitute(IEnumerable<(CustomRoles Role, CustomRoleTypes Type, int Chance)> candidates,
+        CustomRoleTypes want, Func<CustomRoleTypes,bool> hasRoom, Func<int,int> next)
+    {
+        var best = candidates.Where(x => x.Chance > 0 && hasRoom(x.Type))
+            .GroupBy(x => (Other: x.Type != want, Unsure: x.Chance < 100))
+            .OrderBy(x => x.Key.Other).ThenBy(x => x.Key.Unsure).FirstOrDefault()?.ToArray();
+        return best == null ? null : best[next(best.Length)].Role;
+    }
 }

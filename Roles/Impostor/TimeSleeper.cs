@@ -76,7 +76,7 @@ public sealed class TimeSleeper : RoleBase, IImpostor, IUsePhantomButton
             .SetValueFormat(OptionFormat.Multiplier);
     }
 
-    public float CalculateKillCooldown() => 30f;
+    public float CalculateKillCooldown() => RoleKillCooldownOption.Resolve(this, 30f);
     public bool CanUseSabotageButton() => true;
     public bool CanUseImpostorVentButton() => true;
     bool IUsePhantomButton.IsresetAfterKill => false;

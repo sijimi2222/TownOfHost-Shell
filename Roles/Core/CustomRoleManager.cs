@@ -330,6 +330,13 @@ public static class CustomRoleManager
                     info.GuardPower = info.KillPower;
                     GuardreasonNumber = 6;
                 }
+                //ギャンブルガード(最後に使う。貫通されたら、死んだ後に道連れにする)
+                if (info.KillPower > info.GuardPower && deathReason is CustomDeathReason.Kill && GambleGuard.TryGuard(info))
+                {
+                    info.GuardPower = info.KillPower;
+                    GuardreasonNumber = 8;
+                }
+
                 //マーダー(シェリフ系のキルを反射)
                 if (deathReason is CustomDeathReason.Kill && Murder.TryReflect(attemptKiller, attemptTarget))
                 {
@@ -478,6 +485,7 @@ public static class CustomRoleManager
                         Lucifer.UseShield(attemptKiller, attemptTarget);
                         break;
                     case 6://タフガイ
+                    case 8://ギャンブルガード
                         UtilsGameLog.AddGameLog($"Guard", UtilsName.GetPlayerColor(attemptTarget) + ":  " + string.Format(Translator.GetString("GuardMaster.Guard"), UtilsName.GetPlayerColor(attemptKiller, true)));
                         break;
                     case 5://Guardian(守護者)
@@ -896,6 +904,9 @@ public static class CustomRoleManager
 
 
 
+        //ギャンブルガードが貫通されていたら道連れ
+        GambleGuard.OnMurdered(info);
+
         if (info.IsFakeSuicide || info.IsSuicide) return;
 
 
@@ -1248,6 +1259,7 @@ public static class CustomRoleManager
                 case CustomRoles.Comorbidity: Comorbidity.Add(pc.PlayerId); break;
                 case CustomRoles.Murder: Murder.Add(pc.PlayerId); break;
                 case CustomRoles.BetrayGuesser: BetrayGuesser.Add(pc.PlayerId); break;
+                case CustomRoles.GambleGuard: GambleGuard.Add(pc.PlayerId); break;
 
 
 
@@ -2521,6 +2533,7 @@ public enum CustomRoles
     Comorbidity = 7013,
     Murder = 7014,
     BetrayGuesser = 7015,
+    GambleGuard = 7016,
 
     NDPlayer = 497,
 

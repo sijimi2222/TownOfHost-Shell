@@ -1357,13 +1357,13 @@ namespace TownOfHost
 
 
 
-                        if (!TestBotManager.CanSpawnInCurrentRoom(out var testBotBlockReason))
+                        if (!TestBotManager.CanSpawnInCurrentRoom(out _))
 
                         {
 
                             SendMessage(
 
-                                $"`/cmd bot` is local-test only. Blocked: {testBotBlockReason}.",
+                                "ダミーは、ローカルの部屋のロビーで、部屋を作った人だけが出せます。",
 
                                 PlayerControl.LocalPlayer.PlayerId);
 
@@ -1398,6 +1398,12 @@ namespace TownOfHost
 
 
                             string botName = args.Length > nameStartIndex ? string.Join(" ", args.Skip(nameStartIndex)) : null;
+
+                            if (!hideInLobby)
+                            {
+                                SendMessage(TownOfHost.Modules.PracticeDummy.Spawn(botName), PlayerControl.LocalPlayer.PlayerId);
+                                break;
+                            }
 
                             var bot = TestBotManager.Spawn(botName, hideInLobby: hideInLobby);
 
@@ -1487,11 +1493,11 @@ namespace TownOfHost
 
                         {
 
-                            var count = TestBotManager.AllBots.Count;
+                            var count = TestBotManager.AllBots.Count + TownOfHost.Modules.PracticeDummy.Clear();
 
                             TestBotManager.DespawnAll();
 
-                            SendMessage($"Removed test bots: {count}", PlayerControl.LocalPlayer.PlayerId);
+                            SendMessage($"ダミーを{count}人消しました。", PlayerControl.LocalPlayer.PlayerId);
 
                         }
 

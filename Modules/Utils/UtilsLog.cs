@@ -702,7 +702,10 @@ namespace TownOfHost
 
                 {
 
-                    AdditionalWinnerText.Append('＆').Append(ColorString(GetRoleColor(role), GetRoleName(role)));
+                    // 決闘者が勝っていないのに決闘者の追加勝利がある時は、宿敵が勝った時
+                    var name = role is CustomRoles.Duelist && !CustomWinnerHolder.WinnerIds.Any(id => PlayerState.GetByPlayerId(id)?.MainRole is CustomRoles.Duelist)
+                        ? GetString("DuelistArchenemy") : GetRoleName(role);
+                    AdditionalWinnerText.Append('＆').Append(ColorString(GetRoleColor(role), name));
 
                 }
 

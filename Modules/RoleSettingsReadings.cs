@@ -25,6 +25,7 @@ internal static class RoleSettingsReadings
         ["Gunblader"] = "がんぶれいだー",
         ["CardSlasher"] = "かーどすらっしゃー",
         ["AllGambler"] = "おーるぎゃんぶらー",
+        ["GambleGuard"] = "ぎゃんぶるがーど",
         ["Lucifer"] = "るしふぁー",
         ["Satan"] = "さたん",
         ["Yamikai"] = "やみかい",
@@ -479,6 +480,20 @@ internal static class RoleSettingsReadings
         ["Workhorse"] = "わくほす",
         ["Zombie"] = "そんひ",
     };
+
+    // 並び順の表に漢字のまま残っている所。並び順は変えず、検索でだけ読みに直す
+    private static readonly (string, string)[] KanjiLeft =
+    {
+        ("占い師", "うらないし"), ("医師", "いし"), ("猫又", "ねこまた"), ("猫", "ねこ"), ("犬", "いぬ"), ("屋", "や"), ("赤", "あか"), ("子", "こ"),
+    };
+
+    /// <summary>検索に使う読みがな。表に無ければ空</summary>
+    internal static string Reading(CustomRoles role)
+    {
+        if (!Readings.TryGetValue(role.ToString(), out var reading)) return "";
+        foreach (var (kanji, kana) in KanjiLeft) reading = reading.Replace(kanji, kana);
+        return reading;
+    }
 
     internal static string Key(CustomRoles role)
         => Normalize(Readings.TryGetValue(role.ToString(), out var reading)

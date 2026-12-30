@@ -59,6 +59,17 @@ public static partial class RoleGuideButtonPatch
 
     private static float roleSearchCaretTimer;
 
+    // 打った文字を一覧に反映するまでの待ち。打つたびに作り直すと重いので、手が止まってから反映する
+    private const float RoleSearchDelay = 0.2f;
+    private static string roleSearchPending = "";
+    private static float roleSearchPendingAt;
+    private static readonly List<GameObject> roleListObjects = new();
+#if SHELL_ANDROID
+    // Android には物理キーボードが無いので、端末の画面キーボードを開いて文字を写す(不具合報告の画面と同じ)
+    private static TouchScreenKeyboard roleSearchKeyboard;
+    private static TextMeshPro roleSearchOutput;
+#endif
+
 
 
     // スクロール
@@ -742,6 +753,9 @@ public static partial class RoleGuideButtonPatch
 
     {
 
+#if SHELL_ANDROID
+        CloseRoleSearchKeyboard();
+#endif
         if (roleSearchBox != null)
 
         {
@@ -1207,25 +1221,27 @@ public static partial class RoleGuideButtonPatch
 
 
 
-    private static void RaiseGuideSortingOrders()
+    private static void RaiseGuideSortingOrders(GameObject root = null)
 
     {
 
         // HUDの「使用」ボタンなどが紙の上へ描画されないよう、ガイド一式を前面へ固定する。
 
-        foreach (var renderer in guidePanel.GetComponentsInChildren<SpriteRenderer>(true))
+        root ??= guidePanel;
+
+        foreach (var renderer in root.GetComponentsInChildren<SpriteRenderer>(true))
 
             renderer.sortingOrder += 100;
 
 
 
-        foreach (var text in guidePanel.GetComponentsInChildren<TextMeshPro>(true))
+        foreach (var text in root.GetComponentsInChildren<TextMeshPro>(true))
 
             text.sortingOrder += 100;
 
 
 
-        foreach (var renderer in guidePanel.GetComponentsInChildren<MeshRenderer>(true))
+        foreach (var renderer in root.GetComponentsInChildren<MeshRenderer>(true))
 
         {
 
@@ -1875,9 +1891,31 @@ public static partial class RoleGuideButtonPatch
 
         activeListWidth = ListW;
 
-#if !SHELL_ANDROID
         CreateRoleSearchBox();
-#endif
+
+        BuildRoleList();
+
+        BuildRoleDetailArea();
+    }
+
+    /// <summary>検索の文字が変わった時に、検索欄と右の説明を残して一覧だけ作り直す</summary>
+    private static void RefreshRoleList()
+    {
+        foreach (var part in roleListObjects) if (part != null) UnityEngine.Object.DestroyImmediate(part);
+        scrollContent = null;
+        scrollThumb = null;
+        scrollEntries.Clear();
+        scrollSnapTargets.Clear();
+        categoryScrollTargets.Clear();
+        scrollBarDragging = roleListDragging = roleListDragMoved = false;
+        scrollY = 0f; scrollDisplayY = 0f;
+        BuildRoleList();
+        foreach (var part in roleListObjects) RaiseGuideSortingOrders(part);
+    }
+
+    private static void BuildRoleList()
+    {
+        int firstPart = guidePanel.transform.childCount;
 
 
 
@@ -1935,9 +1973,11 @@ public static partial class RoleGuideButtonPatch
 
             new Vector3(ListLeft + 0.1f, y, 0f),
 
-            "<color=#222222>該当する役職がありません</color>",
+                $"<color=#222222>{NoRoleFoundText()}</color>",
 
-            1.0f, TextAlignmentOptions.TopLeft, new Vector2(ListW - 0.2f, ItemH));
+                1.0f, TextAlignmentOptions.TopLeft, new Vector2(ListW - 0.2f, activeListHeight));
+            noResult.enableWordWrapping = true;
+            noResult.sortingOrder = 12;
 
             scrollEntries.Add(noResult.gameObject);
 
@@ -2149,11 +2189,9 @@ public static partial class RoleGuideButtonPatch
 
         FinishScrollableList(y);
 
-
-
-        // 詳細エリア
-
-        BuildRoleDetailArea();
+        roleListObjects.Clear();
+        for (int i = firstPart; i < guidePanel.transform.childCount; i++)
+            roleListObjects.Add(guidePanel.transform.GetChild(i).gameObject);
 
     }
 
@@ -2403,27 +2441,106 @@ public static partial class RoleGuideButtonPatch
 
     {
 
-        var query = roleSearchText?.Trim();
+        if (string.IsNullOrWhiteSpace(roleSearchText)) return true;
 
-        if (string.IsNullOrEmpty(query)) return true;
-
-
-
-        return UtilsRoleText.GetRoleName(role).RemoveHtmlTags()
-
-                   .Contains(query, StringComparison.OrdinalIgnoreCase)
-
-            || role.GetCombinationName(false).RemoveHtmlTags()
-
-                   .Contains(query, StringComparison.OrdinalIgnoreCase)
-
-            || role.ToString().Contains(query, StringComparison.OrdinalIgnoreCase);
-
+        return RoleSearch.Matches(roleSearchText, RoleSettingsReadings.Reading(role),
+            UtilsRoleText.GetRoleName(role), role.GetCombinationName(false), role.ToString());
     }
 
+    /// <summary>一覧は有効な役だけなので、当たる役が無効なだけの時はそう伝える</summary>
+    private static string NoRoleFoundText()
+    {
+        const int shown = 8;
+        var disabled = string.IsNullOrWhiteSpace(roleSearchText) ? new List<string>() : Options.CustomRoleCounts.Keys
+            .Where(r => !r.IsEnable() && r != CustomRoles.GM && r != CustomRoles.NotAssigned && RoleMatchesSearch(r))
+            .Select(r => UtilsRoleText.GetRoleName(r).RemoveHtmlTags()).Distinct().ToList();
+        if (disabled.Count == 0) return "該当する役職がありません";
+        return "今の設定ではOFFの役です\n" + string.Join("\n", disabled.Take(shown).Select(name => "・" + name))
+            + (disabled.Count > shown ? $"\nほか{disabled.Count - shown}役" : "");
+    }
 
+    /// <summary>打った文字が落ち着いたら一覧に反映する</summary>
+    private static void UpdateRoleSearch()
+    {
+        string typed;
+#if SHELL_ANDROID
+        if (roleSearchOutput == null) return;
+        if (roleSearchKeyboard != null)
+        {
+            roleSearchPlaceholder.gameObject.SetActive(false);
+            typed = roleSearchKeyboard.text ?? "";
+            roleSearchOutput.text = typed;
+            if (roleSearchKeyboard.status != TouchScreenKeyboard.Status.Visible)
+            {
+                roleSearchKeyboard = null;
+                roleSearchPlaceholder.gameObject.SetActive(typed == "");
+            }
+        }
+        else typed = roleSearchPending;
+#else
+        if (roleSearchBox == null) return;
+        UpdateRoleSearchCaret();
+        if (!string.IsNullOrEmpty(roleSearchBox.compoText)) return; // 変換中
+        typed = roleSearchBox.text ?? "";
+#endif
+        if (typed != roleSearchPending)
+        {
+            roleSearchPending = typed;
+            roleSearchPendingAt = Time.unscaledTime;
+        }
+        if (roleSearchPending == roleSearchText || Time.unscaledTime - roleSearchPendingAt < RoleSearchDelay) return;
+        roleSearchText = roleSearchPending;
+        RefreshRoleList();
+    }
 
-#if !SHELL_ANDROID
+#if SHELL_ANDROID
+    private static void CloseRoleSearchKeyboard()
+    {
+        if (roleSearchKeyboard != null) roleSearchKeyboard.active = false;
+        roleSearchKeyboard = null;
+        roleSearchOutput = null;
+    }
+
+    private static void CreateRoleSearchBox()
+    {
+        const float searchY = -0.42f;
+        float searchW = ListW - 0.12f;
+        CloseRoleSearchKeyboard();
+        roleSearchPending = roleSearchText ?? "";
+        var box = new GameObject("RoleSearchBox");
+        box.transform.SetParent(guidePanel.transform);
+        box.transform.localPosition = new Vector3(ListLeft + searchW * 0.5f, searchY, -1f);
+        box.transform.localScale = Vector3.one;
+        box.layer = 5;
+        MakeSpriteChild(box, "Border", Vector3.zero,
+            new Vector3(searchW + 0.04f, 0.38f, 1f), new Color(0.13f, 0.15f, 0.16f, 1f), 9);
+        MakeSpriteChild(box, "Background", Vector3.zero, new Vector3(searchW, 0.34f, 1f), Color.white, 10);
+        var collider = box.AddComponent<BoxCollider2D>();
+        collider.size = new Vector2(searchW, 0.34f);
+
+        roleSearchOutput = Label("InputText", roleSearchPending);
+        roleSearchPlaceholder = Label("Placeholder", "<color=#666666>役職を検索...</color>");
+        roleSearchPlaceholder.gameObject.SetActive(roleSearchPending == "");
+
+        var button = box.AddComponent<PassiveButton>();
+        button.Colliders = new Collider2D[] { collider };
+        button.OnMouseOver = new UnityEngine.Events.UnityEvent();
+        button.OnMouseOut = new UnityEngine.Events.UnityEvent();
+        button.OnClick = new Button.ButtonClickedEvent();
+        button.OnClick.AddListener((Action)(() =>
+            roleSearchKeyboard ??= TouchScreenKeyboard.Open(roleSearchPending, TouchScreenKeyboardType.Default, false, false, false)));
+
+        TextMeshPro Label(string name, string text)
+        {
+            var label = MakeText(box, name, new Vector3(-searchW * 0.5f + 0.14f, 0.12f, -0.1f), text, 1.2f,
+                TextAlignmentOptions.TopLeft, new Vector2(searchW - 0.28f, 0.28f));
+            label.fontStyle = FontStyles.Normal;
+            label.enableWordWrapping = false;
+            label.overflowMode = TextOverflowModes.Truncate;
+            return label;
+        }
+    }
+#else
     private static void CreateRoleSearchBox()
 
     {
@@ -2467,6 +2584,8 @@ public static partial class RoleGuideButtonPatch
         var textBox = inputObj.AddComponent<TextBoxTMP>();
 
         roleSearchBox = textBox;
+
+        roleSearchPending = roleSearchText ?? "";
 
         textBox.AllowEmail = false;
 
@@ -2596,13 +2715,9 @@ public static partial class RoleGuideButtonPatch
 
         {
 
-            roleSearchText = textBox.text ?? "";
-
-            scrollY = 0f; scrollDisplayY = 0f;
-
-            selectedRole = CustomRoles.NotAssigned;
-
-            BuildPanel();
+            roleSearchPending = textBox.text ?? "";
+            roleSearchPendingAt = 0f; // 次のフレームで反映する
+            textBox.LoseFocus();
 
         }));
 
@@ -3980,9 +4095,7 @@ public static partial class RoleGuideButtonPatch
 
 
 
-#if !SHELL_ANDROID
-        UpdateRoleSearchCaret();
-#endif
+        if (currentTab == GuideTab.RoleList) UpdateRoleSearch();
 
 
 
@@ -4063,6 +4176,10 @@ public static partial class RoleGuideButtonPatch
     private static bool IsTextInputActive()
 
     {
+
+#if SHELL_ANDROID
+        if (roleSearchKeyboard != null) return true;
+#endif
 
         if (roleSearchBox?.hasFocus == true) return true;
 

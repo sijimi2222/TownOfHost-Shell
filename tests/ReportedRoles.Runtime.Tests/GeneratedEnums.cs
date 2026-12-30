@@ -797,6 +797,7 @@ public enum CustomRoles
     Comorbidity = 7013,
     Murder = 7014,
     BetrayGuesser = 7015,
+    GambleGuard = 7016,
 
     NDPlayer = 497,
 
@@ -1158,5 +1159,5 @@ public enum CustomWinner
         SuddenDeathRed = 1000, SuddenDeathBlue = 1001, SuddenDeathYellow = 1002, SuddenDeathGreen = 1003, SuddenDeathPurple = 1004
 
     }
-internal static class EnumFixture {public const string Hash="87801f2354e0582cd7272318e2d437e5a3659b9f632d1a9550f9d65158cf8021";}
+internal static class EnumFixture {public const string Hash="e54457f8e0646d7f540c4f50bc7a6545a8dbd7d12bbda3940313df551f4d791c";}
 }

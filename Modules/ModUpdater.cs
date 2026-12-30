@@ -18,6 +18,7 @@ using System.Text.Json.Serialization;
 
 using System.Threading.Tasks;
 
+using BepInEx.Unity.IL2CPP.Utils.Collections;
 using HarmonyLib;
 
 using UnityEngine;
@@ -40,7 +41,7 @@ namespace TownOfHost
 
     {
 
-        private static readonly string URL = "https://github.com/rar006/TownOfHost-Shell";
+        private static readonly string URL = "https://api.github.com/repos/sijimi2222/TownOfHost-Shell";
 
         public static bool hasUpdate = false;
 
@@ -176,7 +177,7 @@ namespace TownOfHost
 
                 string result;
 
-                using (HttpClient client = new())
+                using (HttpClient client = new() { Timeout = TimeSpan.FromSeconds(10) }) // 返事が遅い時に、タイトルで長く止まらないように
 
                 {
 
@@ -320,6 +321,11 @@ namespace TownOfHost
 
             }
 
+            catch (TaskCanceledException)
+            {
+                Logger.Warn("更新の確認が時間切れになりました", "CheckRelease");
+                return false;
+            }
             catch (Exception ex)
 
             {
@@ -400,52 +406,38 @@ namespace TownOfHost
             ShowPopup("ブラウザで新しい版の APK をダウンロードします。\nダウンロードが終わったら APK を開いて、上書きでインストールしてください。\n(今のデータはそのまま残ります)");
         }
 
+        private static bool updating;
+
         public static void StartUpdate(string url, string openurl = "")
-
         {
-
+            if (updating) return;
+            updating = true;
             ShowPopup(GetString("updatePleaseWait"));
-
-            if (!BackupDLL())
-
-            {
-
-                ShowPopup(GetString("updateManually"), true, openurl);
-
-                return;
-
-            }
-
-            _ = DownloadDLL(url, openurl);
-
-            return;
-
+            AmongUsClient.Instance.StartCoroutine(CoUpdate(url, openurl).WrapToIl2Cpp());
         }
 
-        public static bool BackupDLL()
-
+        // ダウンロードだけ別のスレッドで行い、画面に触るのはゲームのスレッドだけにする (別のスレッドから触るとゲームが落ちる)。
+        // 元の DLL は、新しい物が全部届いてから入れ替える (2026-12-29)
+        private static System.Collections.IEnumerator CoUpdate(string url, string openurl)
         {
+            string dll = Assembly.GetExecutingAssembly().Location;
+            var download = Task.Run(() => Download(url));
+            while (!download.IsCompleted) yield return null;
 
-            try
+            bool done = false;
+            if (download.IsCompletedSuccessfully) done = TownOfHost.Modules.DllSwap.Replace(dll, download.Result);
+            else Logger.Error($"ダウンロードに失敗しました。\n{download.Exception?.GetBaseException()}", "StartUpdate", false);
 
-            {
+            Logger.Info($"更新 : {(done ? "入れ替えました" : "失敗。元の DLL のままです")}", "StartUpdate");
+            updating = false;
+            ShowPopup(GetString(done ? "updateRestart" : "updateManually"), true, openurl);
+        }
 
-                File.Move(Assembly.GetExecutingAssembly().Location, Assembly.GetExecutingAssembly().Location + ".bak");
-
-            }
-
-            catch
-
-            {
-
-                Logger.Error("バックアップに失敗しました", "BackupDLL");
-
-                return false;
-
-            }
-
-            return true;
-
+        private static byte[] Download(string url)
+        {
+            using HttpClient client = new() { Timeout = TimeSpan.FromMinutes(10) };
+            client.DefaultRequestHeaders.Add("User-Agent", "TownOfHost-Shell Updater");
+            return client.GetByteArrayAsync(url).GetAwaiter().GetResult();
         }
 
         public static void DeleteOldDLL()
@@ -477,52 +469,6 @@ namespace TownOfHost
             }
 
             return;
-
-        }
-
-        public static async Task<bool> DownloadDLL(string url, string openurl)
-
-        {
-
-            try
-
-            {
-
-                using HttpClient client = new();
-
-                using var response = await client.GetAsync(url);
-
-                if (response.IsSuccessStatusCode)
-
-                {
-
-                    using var content = response.Content;
-
-                    using var stream = content.ReadAsStream();
-
-                    using var file = new FileStream("BepInEx/plugins/TownOfHost-Shell.dll", FileMode.Create, FileAccess.Write);
-
-                    stream.CopyTo(file);
-
-                    ShowPopup(GetString("updateRestart"), true, openurl);
-
-                    return true;
-
-                }
-
-            }
-
-            catch (Exception ex)
-
-            {
-
-                Logger.Error($"ダウンロードに失敗しました。\n{ex}", "DownloadDLL", false);
-
-            }
-
-            ShowPopup(GetString("updateManually"), true, openurl);
-
-            return false;
 
         }
 
@@ -560,7 +506,7 @@ namespace TownOfHost
 
                     {
 
-                        Application.OpenURL(OpenURL == "" ? "https://github.com/rar006/TownOfHost-Shell/releases/latest" : OpenURL);
+                        Application.OpenURL(OpenURL == "" ? "https://github.com/sijimi2222/TownOfHost-Shell/releases/latest" : OpenURL);
 
                         Application.Quit();
 

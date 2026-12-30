@@ -221,6 +221,14 @@ namespace TownOfHost
         }
 
     }
+    // 死んだ人に付くインフルエンサーは本編が配る。本編はMODの陣営を知らず、画面の役がクルーなら誰にでも渡すので、
+    // ほかの幽霊の役と同じ条件に合わない人はここで外す(外した人は、普通の幽霊になる)
+    [HarmonyPatch(typeof(RoleManager), nameof(RoleManager.TryAssignSpecialGhostRoles))]
+    class LimitInfluencerPatch
+    {
+        public static bool Prefix([HarmonyArgument(0)] PlayerControl player)
+            => !AmongUsClient.Instance.AmHost || player == null || GhostRoleAssingData.CanGetCrewGhostRole(player);
+    }
     [HarmonyPatch(typeof(RoleManager), nameof(RoleManager.SetRole), new[] { typeof(PlayerControl), typeof(RoleTypes) })]
     class RememberInfluencerRolePatch
     {

@@ -111,6 +111,7 @@ class AddondataInfo
                 CustomRoles.Comorbidity => "Cm",
                 CustomRoles.Murder => "Md",
                 CustomRoles.BetrayGuesser => "Btg",
+                CustomRoles.GambleGuard => "Gg",
                 CustomRoles.Triplets => "三",
                 _ => ""
 
@@ -187,6 +188,7 @@ class AddondataInfo
                     {CustomRoles.Comorbidity, "#54c7bd" },
                     {CustomRoles.Murder, "#FF1919" },
                     {CustomRoles.BetrayGuesser, "#99CC66" },
+                    {CustomRoles.GambleGuard, "#f0b429" },
 
 
 

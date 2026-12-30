@@ -58,3 +58,4 @@ namespace TownOfHost.Roles.Core {
 
 namespace HarmonyLib{public class HarmonyPatch:Attribute{public HarmonyPatch(Type type,string name){}}}
 namespace TownOfHost{public static class ChatUpdatePatch{public static bool BlockSendName;}public static class NameColorManager{public static List<(PlayerControl Target,PlayerControl Seer)> Calls=new();public static void RpcMeetingColorName(PlayerControl target=null,PlayerControl onlySeer=null)=>Calls.Add((target,onlySeer));}}
+namespace TownOfHost {public static class RoleKillCooldownOption{public static float Resolve(Roles.Core.Interfaces.IKiller killer,float fallback)=>fallback;}}

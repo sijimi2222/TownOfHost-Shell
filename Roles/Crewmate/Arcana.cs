@@ -83,7 +83,7 @@ public sealed class Arcana : RoleBase
     {
         seen ??= seer;
         if (!Is(seen) || !Player.IsAlive()) return "";
-        if (MyTaskState.HasCompletedEnoughCountOfTasks(1) is false) return "";
+        if (!MyTaskState.IsTaskFinished) return "";
 
         var count = CountAliveCrewmates();
         var mes = $"<color={RoleInfo.RoleColorCode}>{string.Format(GetString("Arcana.AliveCrewmateCount"), count)}</color>";
@@ -91,7 +91,14 @@ public sealed class Arcana : RoleBase
     }
 
     // 何らかの手段(占い師・霊媒師等)で正体が知られる時、必ず「クルーメイト」として伝わる。
-    public override CustomRoles Misidentify() => OptionKnowSelf.GetBool() ? CustomRoles.NotAssigned : CustomRoles.Crewmate;
+    // 本人の画面だけは、自覚する設定か、タスクを全部終えた後ならアルカナと分かる
+    public override CustomRoles Misidentify() => OptionKnowSelf.GetBool() || MyTaskState.IsTaskFinished ? CustomRoles.NotAssigned : CustomRoles.Crewmate;
+    public override bool OnCompleteTask(uint taskid)
+    {
+        if (!OptionKnowSelf.GetBool() && MyTaskState.IsTaskFinished && !Utils.RoleSendList.Contains(Player.PlayerId))
+            Utils.RoleSendList.Add(Player.PlayerId);
+        return true;
+    }
     public override CustomRoles TellResults(PlayerControl player) => CustomRoles.Crewmate;
 
     // ===== 役職・属性 反射キル =====

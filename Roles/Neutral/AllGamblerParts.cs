@@ -13,6 +13,10 @@ internal enum GambleStat : byte
 /// <summary>知識で分かる人数の種類。番号は通信の並び順なので変えない</summary>
 internal enum GambleCount : byte { Crewmate, Impostor, Neutral, Madmate, Killer, Hijacker }
 
+/// <summary>輝き方。番号は通信で使うので変えない。Yellow と Rainbow を足すと Both</summary>
+[Flags]
+internal enum GambleShine : byte { None = 0, Yellow = 1, Rainbow = 2, Both = 3 }
+
 /// <summary>1ターン分の出目(1〜100)。大きいほど有利</summary>
 internal sealed class GambleDice
 {
@@ -43,7 +47,14 @@ internal sealed class GambleDice
     }
 
     /// <summary>出目をそのまま成功率(%)として判定する</summary>
-    internal bool Succeeds(GambleStat stat, Func<int, int> next) => next(100) < this[stat];
+    internal bool Succeeds(GambleStat stat, Func<int, int> next) => Hits(this[stat], next);
+
+    /// <summary>成功率(%)で判定する。0以下は必ず失敗、100以上は必ず成功</summary>
+    internal static bool Hits(int percent, Func<int, int> next) => next(100) < percent;
+
+    /// <summary>設定の輝き方(0:名前が黄色 1:レインボー 2:両方 3:ランダム)から、このターンの輝き方を決める</summary>
+    internal static GambleShine PickShine(int setting, Func<int, int> next)
+        => (GambleShine)((setting is >= 0 and <= 2 ? setting : next(3)) + 1);
 
     /// <summary>必要な知識に届いているか</summary>
     internal bool Knows(int needed) => Rolled && this[GambleStat.Knowledge] >= needed;

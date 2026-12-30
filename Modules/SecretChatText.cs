@@ -9,6 +9,9 @@ public static class SecretChatText
     /// <summary>ボタンから送る時の命令。色ではなく番号で相手を決める (同じ色の人がいても間違えない)</summary>
     public static string Command(byte playerId, string message) => $"/cmd pm #{playerId} {message}";
 
+    /// <summary>グループに送る時の命令。前からある命令は空白で区切った言葉をつなげ、「/」で始まる言葉を捨てるので、全角の空白にして残す</summary>
+    public static string GroupCommand(string kind, string message) => $"/{kind} {Regex.Replace(message.Trim(), @"\s", "\u3000")}";
+
     /// <summary>「#3」のような相手の番号</summary>
     public static bool TryParseTarget(string text, out byte playerId)
     {

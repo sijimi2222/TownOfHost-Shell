@@ -72,9 +72,14 @@ public sealed class Kayakushi : RoleBase, IImpostor, IUsePhantomButton
     // 見た目用オブジェクト(玉1つ＋火花 MaxSparks 個)。会議で消えるので、試合に戻るたびに少し待って作り直す
     const int MaxSparks = 8;
     const float PoolSpawnDelay = 3f;
+    // 1個作るたびに参加者の人数分の通信が出る。試合開始直後に9個を続けて作った時に、ホストがサーバーに
+    // 「Hacking」で切断された(2026-12-30)ので、1個ずつ間を空ける。火薬師が何人いても、合わせてこの間隔にする
+    const float TileInterval = 1f;
+    static float nextTileAt;
     FireworkTile rocket;
     readonly List<FireworkTile> sparks = new();
     float poolSpawnAt = -1f;
+    bool readyShown; // 「準備中…」の文字を消したか
     Firework show;
 
     public float CalculateKillCooldown() => OptionKillCooldown.GetFloat();
@@ -115,18 +120,23 @@ public sealed class Kayakushi : RoleBase, IImpostor, IUsePhantomButton
             return;
         }
         EnsurePool();
+        if (!readyShown && PoolReady)
+        {
+            readyShown = true;
+            UtilsNotifyRoles.NotifyRoles(OnlyMeName: true, SpecifySeer: Player);
+        }
         if (show != null && !show.Tick(Time.fixedDeltaTime)) StopShow();
     }
 
     void EnsurePool()
     {
-        if (rocket != null && !rocket.Failed && sparks.All(s => !s.Failed)) return;
-        if (rocket != null) RemovePool();
+        if (rocket is { Failed: true } || sparks.Any(s => s.Failed)) RemovePool();
+        if (rocket != null && sparks.Count == MaxSparks) return;
         if (poolSpawnAt < 0f) { poolSpawnAt = Time.time + PoolSpawnDelay; return; }
-        if (Time.time < poolSpawnAt) return;
-        poolSpawnAt = -1f;
-        rocket = new FireworkTile();
-        for (var i = 0; i < MaxSparks; i++) sparks.Add(new FireworkTile());
+        if (Time.time < poolSpawnAt || (Time.time < nextTileAt && !ClientMode.Active)) return;
+        nextTileAt = Time.time + TileInterval;
+        if (rocket == null) rocket = new FireworkTile();
+        else sparks.Add(new FireworkTile());
     }
 
     void StopShow()
@@ -140,6 +150,7 @@ public sealed class Kayakushi : RoleBase, IImpostor, IUsePhantomButton
     void RemovePool()
     {
         show = null;
+        readyShown = false;
         rocket?.Despawn();
         rocket = null;
         foreach (var s in sparks) s.Despawn();

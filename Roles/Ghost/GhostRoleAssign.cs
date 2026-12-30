@@ -247,9 +247,14 @@ namespace TownOfHost.Roles.Ghost
         }
 
         ///<summary>
+        ///クルー陣営の幽霊役職を渡してよい人か。死んだ直後に本編が配るインフルエンサーで使う
+        ///</summary>
+        public static bool CanGetCrewGhostRole(PlayerControl pc)
+            => pc.Is(CustomRoleTypes.Crewmate) && !pc.Is(CustomRoles.GM) && !pc.IsGhostRole() && !pc.CanUseSabotageButton()
+            && !pc.IsLovers() && !pc.Is(CustomRoles.Amanojaku) && (pc.GetRoleClass() as Staff)?.EndedTaskInAlive is not false;
 
+        ///<summary>
         ///アサインするプレイヤーのList
-
         ///</summary>
 
         private static List<PlayerControl> AssignTargetList(GhostRoleAssingData data)

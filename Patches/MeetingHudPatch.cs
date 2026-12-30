@@ -1511,8 +1511,13 @@ public static class MeetingHudPatch
             TownOfHost.Roles.Neutral.Connector.CheckExileDeath(playerId);
 
             //道連れチェック
-
             RevengeOnExile(playerId, deathReason);
+            var dragged = GambleGuard.OnExile(PlayerCatch.GetPlayerById(playerId), deathReason);
+            if (dragged.Length > 0)
+            {
+                TryAddAfterMeetingDeathPlayers(CustomDeathReason.Vote, playerId);
+                TryAddAfterMeetingDeathPlayers(CustomDeathReason.Revenge, dragged);
+            }
 
         }
 

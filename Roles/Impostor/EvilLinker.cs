@@ -132,7 +132,7 @@ public sealed class EvilLinker : RoleBase, IImpostor, IUsePhantomButton
 
 
     // 今のキルクールを返すと、ほかの仕組みが足した分が積み重なり、分身を置くたびにキルクールが増えていた。基本のキルクールを返す
-    public float CalculateKillCooldown() => Options.DefaultKillCooldown;
+    public float CalculateKillCooldown() => RoleKillCooldownOption.Resolve(this, Options.DefaultKillCooldown);
 
     public bool CanUseSabotageButton() => true;
 

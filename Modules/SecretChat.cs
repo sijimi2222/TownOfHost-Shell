@@ -11,6 +11,7 @@ namespace TownOfHost.Modules;
 
 // 個人秘匿モード (2026-12-28 ユーザー指示)。チャット画面の通報マークの上のボタンから相手を選ぶと、
 // そのあと打った文は全部その人だけに届く。届け方は前からある /cmd pm と同じ (ホストの設定「個人メッセージを有効にする」がONの時だけ)。
+// ホストモードの会議では、自分が入っているグループ (インポスターなど) も選べる。文は前からある /sc などで届く (2026-12-29 ユーザー指示)。
 // ボタンが出るのは MOD を入れた人だけ。クライアントモードでは全員が MOD 入りなので、全員に出る。
 public static class SecretChat
 {
@@ -18,6 +19,7 @@ public static class SecretChat
     private static readonly Color Purple = new(0.545f, 0.247f, 0.839f), Lavender = new(0.925f, 0.863f, 1f);
 
     private static byte target = byte.MaxValue;
+    private static PhoneThread? circle; // グループに送る時
     private static bool wasMeeting;
     // 会議の外で一覧を出す時、まだ知られていない死亡を見せないため、最後の会議で死んでいた人だけを外す
     private static readonly HashSet<byte> knownDead = new();
@@ -29,9 +31,10 @@ public static class SecretChat
     private static bool failed, tinted;
     private static readonly List<(SpriteRenderer Renderer, Color Color)> originals = new();
 
-    public static bool Active => target != byte.MaxValue;
+    public static bool Active => target != byte.MaxValue || circle != null;
 
-    private static bool Usable => !PhoneChat.Shown && Options.OptionGameChatHideChat?.GetBool() == true
+    private static bool CanPrivate => Options.OptionGameChatHideChat?.GetBool() == true;
+    private static bool Usable => !PhoneChat.Shown && (CanPrivate || PhoneChat.SideGroups.Count > 0)
         && PlayerControl.LocalPlayer != null && PlayerControl.LocalPlayer.Data != null && PlayerControl.LocalPlayer.IsAlive();
 
     /// <summary>「/pm #3 本文」の相手</summary>
@@ -52,6 +55,14 @@ public static class SecretChat
         return GameStates.IsMeeting ? !pc.IsAlive() : knownDead.Contains(pc.PlayerId);
     }
 
+    // 選んだ相手に、もう送れないか
+    private static bool Lost()
+    {
+        if (circle is { } group) return !PhoneChat.SideGroups.Contains(group);
+        var to = PlayerCatch.AllPlayerControls.FirstOrDefault(pc => pc.PlayerId == target);
+        return !CanPrivate || !Present(to) || Gone(to);
+    }
+
     // ---- 送る ----
 
     /// <summary>秘匿中なら、打った文を相手だけに送る。true なら本体には送らせない</summary>
@@ -65,11 +76,30 @@ public static class SecretChat
         var message = area.text.Trim();
         area.Clear(); // 先に消す。ほかの送信処理が続けて動いても、全体には何も送られない
         var to = PlayerCatch.AllPlayerControls.FirstOrDefault(pc => pc.PlayerId == target);
-        if (!Usable || !Present(to) || Gone(to))
+        if (!Usable || Lost())
         {
             Stop();
             area.SetText(message);
             chat.AddChat(PlayerControl.LocalPlayer, Translator.GetString("SecretChatLost"));
+            return true;
+        }
+        if (circle is { } group)
+        {
+            var role = (Roles.Core.CustomRoles)group.Role;
+            var command = SecretChatText.GroupCommand(PhoneChat.KindOf(role), message);
+            if (AmongUsClient.Instance.AmHost)
+            {
+                // 部屋主は、いつものチャットに /sc などと打ったのと同じ道を通す。命令の分だけ、字数の上限を一時的に広げる
+                int limit = area.characterLimit;
+                area.characterLimit = Mathf.Max(limit, command.Length);
+                area.SetText(command);
+                area.characterLimit = limit;
+                PracticeDummy.AnswerGroup(role, message);
+                return false;
+            }
+            ChatCommands.ChatHistory.Add(message);
+            ChatControllerUpdatePatch.CurrentHistorySelection = ChatCommands.ChatHistory.Count;
+            ChatCommands.RequestCommandProcessingFromHost("/cmd " + command[1..]);
             return true;
         }
         ChatCommands.ChatHistory.Add(message);
@@ -83,13 +113,15 @@ public static class SecretChat
     internal static void Deliver(PlayerControl from, PlayerControl to, string message)
     {
         if (PhoneChat.Serving) { PhoneChat.Relay(from, PhoneThread.With(to.PlayerId), PhoneChatRules.Clean(message)); return; } // クライアントモードはスマホに届ける
-        Utils.SendMessage(SecretChatText.Received(from.GetRealName(), message), to.PlayerId);
-        Utils.SendMessage(SecretChatText.Sent(to.GetRealName(), message), from.PlayerId);
+        if (!to.isDummy) Utils.SendMessage(SecretChatText.Received(from.GetRealName(), message), to.PlayerId);
+        if (!from.isDummy) Utils.SendMessage(SecretChatText.Sent(to.GetRealName(), message), from.PlayerId);
+        PracticeDummy.Answer(from, to, message);
     }
 
     private static void Stop()
     {
         target = byte.MaxValue;
+        circle = null;
         ClosePicker();
     }
 
@@ -122,11 +154,7 @@ public static class SecretChat
             wasMeeting = meeting;
 
             bool usable = Usable;
-            if (Active)
-            {
-                var to = PlayerCatch.AllPlayerControls.FirstOrDefault(pc => pc.PlayerId == target);
-                if (!usable || !Present(to) || Gone(to)) Cancel(chat);
-            }
+            if (Active && (!usable || Lost())) Cancel(chat);
 
             if (owner != chat || button == null)
             {
@@ -144,6 +172,7 @@ public static class SecretChat
             // チャットは止めない。使えなくなった時は、秘匿のつもりで全体に送らないようにボタンごと消す
             failed = true;
             target = byte.MaxValue;
+            circle = null;
             if (button != null) button.SetActive(false);
             if (band != null) band.SetActive(false);
             ClosePicker();
@@ -200,8 +229,20 @@ public static class SecretChat
         var corner = screen.InverseTransformPoint(new Vector3(area.min.x, area.max.y, area.center.z));
         const float width = 4f;
         band.GetComponent<SpriteRenderer>().size = new Vector2(width, 0.3f);
-        band.transform.localPosition = new Vector3(corner.x + width / 2f, corner.y + 0.17f, at.z - 0.5f);
+        band.transform.localPosition = new Vector3(corner.x + width / 2f, corner.y + 0.17f, FrontOf(chat) - 1f);
         bandText.rectTransform.sizeDelta = new Vector2(width - 0.3f, 0.28f);
+    }
+
+    // チャットの中でいちばん手前にある物の奥行き。通報ボタンは背景よりずっと奥 (z=45) にあるので、それに合わせると
+    // 画面がチャットの裏に隠れて押せない (2026-12-29 PC で確認。背景 1、吹き出し -1、入力欄 -5、定型文の欄 -6)
+    private static float FrontOf(ChatController chat)
+    {
+        var screen = chat.chatScreen.transform;
+        float front = 0f;
+        foreach (var part in new[] { chat.backgroundImage != null ? chat.backgroundImage.transform : null, chat.scroller != null ? chat.scroller.transform : null,
+            chat.freeChatField != null ? chat.freeChatField.transform : null, chat.quickChatField != null ? chat.quickChatField.transform : null })
+            if (part != null) front = Mathf.Min(front, screen.InverseTransformPoint(part.position).z);
+        return front;
     }
 
     private static void Paint(ChatController chat, bool on)
@@ -212,7 +253,9 @@ public static class SecretChat
         if (on)
         {
             var to = PlayerCatch.AllPlayerControls.FirstOrDefault(pc => pc.PlayerId == target);
-            var text = chat.quickChatField != null && chat.quickChatField.Visible ? Translator.GetString("SecretChatQuick") : string.Format(Translator.GetString("SecretChatNow"), NameOf(to));
+            var text = chat.quickChatField != null && chat.quickChatField.Visible ? Translator.GetString("SecretChatQuick")
+                : circle is { } group ? string.Format(Translator.GetString("SecretChatNowGroup"), PhoneChat.NameOf(group))
+                : string.Format(Translator.GetString("SecretChatNow"), NameOf(to));
             if (bandText.text != text) bandText.text = text;
             if (!tinted)
             {
@@ -261,7 +304,7 @@ public static class SecretChat
         float width = Mathf.Clamp((high.x - low.x) * 0.86f, 4.6f, 7f), height = Mathf.Clamp((high.y - low.y) * 0.68f, 3f, 4.2f);
 
         picker = Box(chat, screen, "TOH-Shell SecretChat Picker", "panel", width, height, 40);
-        picker.transform.localPosition = new Vector3((low.x + high.x) / 2f, (low.y + high.y) / 2f + 0.15f, button.transform.localPosition.z - 2f);
+        picker.transform.localPosition = new Vector3((low.x + high.x) / 2f, (low.y + high.y) / 2f + 0.15f, FrontOf(chat) - 4f);
         Click(picker, new Vector2(width, height), null); // 後ろの吹き出しが押されないようにする
 
         var title = Label(chat, picker.transform, Translator.GetString("SecretChatTitle"), 2.2f, 42, TextAlignmentOptions.Left);
@@ -273,35 +316,41 @@ public static class SecretChat
         note.rectTransform.sizeDelta = new Vector2(width * 0.45f, 0.4f);
         note.transform.localPosition = new Vector3(width / 4f - 0.2f, height / 2f - 0.34f, -0.2f);
 
-        var people = Candidates();
-        var (columns, rows) = SecretChatText.Grid(people.Count);
+        // グループが先、その後に人
+        var groups = PhoneChat.SideGroups;
+        var people = CanPrivate ? Candidates() : new List<PlayerControl>();
+        int count = groups.Count + people.Count;
+        var (columns, rows) = SecretChatText.Grid(count);
         const float margin = 0.2f, header = 0.6f, footer = 0.62f, space = 0.08f;
         float cellWidth = (width - margin * 2f - space * (columns - 1)) / columns;
         float cellHeight = Mathf.Min(0.56f, (height - header - footer - space * (rows - 1)) / rows);
-        for (int i = 0; i < people.Count; i++)
+        for (int i = 0; i < count; i++)
         {
-            var person = people[i];
-            byte id = person.PlayerId;
-            var cell = Box(chat, picker.transform, $"Player {id}", "row", cellWidth, cellHeight, 41);
+            var group = i < groups.Count ? groups[i] : default;
+            var person = i < groups.Count ? null : people[i - groups.Count];
+            byte id = person != null ? person.PlayerId : byte.MaxValue;
+            var cell = Box(chat, picker.transform, person != null ? $"Player {id}" : $"Group {group.Role}", "row", cellWidth, cellHeight, 41);
             cell.transform.localPosition = new Vector3(
                 -width / 2f + margin + cellWidth / 2f + i % columns * (cellWidth + space),
                 height / 2f - header - cellHeight / 2f - i / columns * (cellHeight + space), -0.2f);
             var image = cell.GetComponent<SpriteRenderer>();
-            var click = Click(cell, new Vector2(cellWidth, cellHeight), () => Choose(id));
+            var click = Click(cell, new Vector2(cellWidth, cellHeight), () => Choose(id, person != null ? null : group));
             click.OnMouseOver.AddListener((UnityAction)(() => { if (image != null) image.color = Lavender; }));
             click.OnMouseOut.AddListener((UnityAction)(() => { if (image != null) image.color = Color.white; }));
 
-            Portrait(chat, cell.transform, person, new Vector3(-cellWidth / 2f + 0.3f, 0f, -0.1f), cellHeight);
+            var place = new Vector3(-cellWidth / 2f + 0.3f, 0f, -0.1f);
+            if (person != null) Portrait(chat, cell.transform, person, place, cellHeight);
+            else Mark(chat, cell.transform, (Roles.Core.CustomRoles)group.Role, place, cellHeight * 0.62f);
             float textWidth = cellWidth - 0.7f;
-            var name = Label(chat, cell.transform, NameOf(person), 1.5f, 43, TextAlignmentOptions.Left);
+            var name = Label(chat, cell.transform, person != null ? NameOf(person) : PhoneChat.NameOf(group), 1.5f, 43, TextAlignmentOptions.Left);
             name.rectTransform.sizeDelta = new Vector2(textWidth, cellHeight * 0.55f);
             name.transform.localPosition = new Vector3(0.28f, cellHeight * 0.16f, -0.2f);
-            var color = Label(chat, cell.transform, Palette.GetColorName(person.Data.DefaultOutfit.ColorId), 1f, 43, TextAlignmentOptions.Left);
+            var color = Label(chat, cell.transform, person != null ? Palette.GetColorName(person.Data.DefaultOutfit.ColorId) : Translator.GetString("SecretChatGroup"), 1f, 43, TextAlignmentOptions.Left);
             color.color = new Color(0.4f, 0.4f, 0.4f);
             color.rectTransform.sizeDelta = new Vector2(textWidth, cellHeight * 0.36f);
             color.transform.localPosition = new Vector3(0.28f, -cellHeight * 0.24f, -0.2f);
         }
-        if (people.Count == 0)
+        if (count == 0)
         {
             var none = Label(chat, picker.transform, Translator.GetString("SecretChatNobody"), 1.6f, 42, TextAlignmentOptions.Center);
             none.color = Color.white;
@@ -319,9 +368,23 @@ public static class SecretChat
         backText.transform.localPosition = new Vector3(0f, 0f, -0.2f);
     }
 
-    private static void Choose(byte id)
+    // グループの印。役の色の丸
+    private static void Mark(ChatController chat, Transform parent, Roles.Core.CustomRoles role, Vector3 position, float size)
+    {
+        var mark = new GameObject("Mark") { layer = parent.gameObject.layer };
+        mark.transform.SetParent(parent, false);
+        mark.transform.localPosition = position;
+        var renderer = mark.AddComponent<SpriteRenderer>();
+        renderer.sprite = UtilsSprite.LoadSprite("TownOfHost.Resources.PhoneChat.Circle.png", 100f);
+        renderer.color = UtilsRoleText.GetRoleColor(role);
+        if (renderer.sprite != null) mark.transform.localScale = Vector3.one * (size / renderer.sprite.bounds.size.y);
+        Order(renderer, chat, 42);
+    }
+
+    private static void Choose(byte id, PhoneThread? group)
     {
         target = id;
+        circle = group;
         ClosePicker();
         owner?.freeChatField?.textArea?.GiveFocus();
     }
@@ -336,6 +399,8 @@ public static class SecretChat
             icon.transform.localScale = Vector3.one * (cellHeight * 0.5f);
             // まだ知られていない死亡が絵で分からないよう、いつも生きている姿で出す
             icon.UpdateFromPlayerData(person.Data, PlayerOutfitType.Default, PlayerMaterial.MaskType.None, false, null, true);
+            // キャラの材質は、下に書かれたマスクの番号以上の時だけ描かれる。チャットの吹き出しが 51 以上を書いているので、0 のままだと隠れる
+            icon.SetMaskLayer(byte.MaxValue);
             icon.ToggleName(false);
             icon.cosmetics.SetEnabledColorblind(false);
             foreach (var part in icon.GetComponentsInChildren<Renderer>(true))

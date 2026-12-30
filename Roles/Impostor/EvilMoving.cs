@@ -96,7 +96,7 @@ public sealed class EvilMoving : RoleBase, IImpostor, IUsePhantomButton
 
 
 
-    public float CalculateKillCooldown() => Main.NormalOptions.KillCooldown;
+    public float CalculateKillCooldown() => RoleKillCooldownOption.Resolve(this, Main.NormalOptions.KillCooldown);
 
     public bool CanUseSabotageButton() => true;
 

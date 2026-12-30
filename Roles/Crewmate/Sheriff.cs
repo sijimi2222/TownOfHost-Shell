@@ -340,15 +340,29 @@ public sealed class Sheriff : RoleBase, IKiller, ISchrodingerCatOwner
 
 
 
-    public override void Add()
+    // 任命の印は試合ごとに消す。シェリフが増えるたびに消すと、先に任命された人の印まで消える
+    [TownOfHost.Attributes.GameModuleInitializer]
+    public static void InitAppointed() => AppointedPlayerIds.Clear();
 
+    /// <summary>
+    /// 村長に任命された後の仕上げ(ホストだけ)。役を替える共通の処理は、この役の初めの形(クルー)と役の知らせを最後に送るので、
+    /// その後でもう一度、キルできる形と残り回数を送る
+    /// </summary>
+    internal void OnAppointed()
+    {
+        if (!AmongUsClient.Instance.AmHost || !IsAppointedSheriff) return;
+        ShotLimit = VillageChief.SheriffShotLimit.GetInt();
+        CurrentKillCooldown = VillageChief.SheriffKillCooldown.GetFloat();
+        nowcool = 0f;
+        LastCooltime = 0;
+        ModeSwitching(false);
+        SendRPC();
+    }
+
+    public override void Add()
     {
 
-        var isAppointedSheriff = IsAppointedSheriff; // Clear前に確定させる
-
-        AppointedPlayerIds.Clear();
-
-        if (isAppointedSheriff) AppointedPlayerIds.Add(Player.PlayerId);
+        var isAppointedSheriff = IsAppointedSheriff;
 
 
 
@@ -391,7 +405,7 @@ public sealed class Sheriff : RoleBase, IKiller, ISchrodingerCatOwner
     {
 
         PetActionManager.Unregister(Player.PlayerId);
-
+        AppointedPlayerIds.Remove(Player.PlayerId);
     }
 
 
@@ -425,6 +439,7 @@ public sealed class Sheriff : RoleBase, IKiller, ISchrodingerCatOwner
         sender.Writer.Write(Taskmode);
 
         sender.Writer.Write(nowcool);
+        sender.Writer.Write(IsAppointedSheriff);
 
     }
 
@@ -439,6 +454,7 @@ public sealed class Sheriff : RoleBase, IKiller, ISchrodingerCatOwner
         Taskmode = reader.ReadBoolean();
 
         nowcool = reader.ReadSingle();
+        if (reader.BytesRemaining > 0 && reader.ReadBoolean()) AppointedPlayerIds.Add(Player.PlayerId);
 
     }
 

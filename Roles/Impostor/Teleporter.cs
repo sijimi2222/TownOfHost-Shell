@@ -133,7 +133,7 @@ public sealed class Teleporter : RoleBase, IImpostor, IUsePhantomButton
 
 
 
-    public float CalculateKillCooldown() => Options.DefaultKillCooldown;
+    public float CalculateKillCooldown() => RoleKillCooldownOption.Resolve(this, Options.DefaultKillCooldown);
 
     public bool CanUseSabotageButton() => true;
 
@@ -459,7 +459,7 @@ public sealed class Teleporter : RoleBase, IImpostor, IUsePhantomButton
 
 
 
-        Main.AllPlayerKillCooldown[Player.PlayerId] = Options.DefaultKillCooldown;
+        Main.AllPlayerKillCooldown[Player.PlayerId] = CalculateKillCooldown();
 
 
 

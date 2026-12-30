@@ -56,6 +56,20 @@ foreach (var rate in new[] { 1, 34, 74, 100 })
 dice[GambleStat.Knowledge] = 50;
 Check(dice.Knows(50) && dice.Knows(0) && !dice.Knows(51), "知識");
 
+// APP: 最低値1・最大値100なら出目がそのまま確率。範囲を変えると、その間に収まる
+for (var roll = 1; roll <= 100; roll++)
+{
+    dice[GambleStat.App] = roll;
+    Check((int)dice.Value(GambleStat.App, 1, 100, 1f) == roll, $"APP {roll} は {roll}%");
+    Check(dice.Value(GambleStat.App, 20, 60, 1f) is >= 20 and <= 60, $"APP {roll} の範囲");
+}
+Check(Enumerable.Range(0, 100).Count(r => GambleDice.Hits(53, _ => r)) == 53, "53なら53%で光る");
+Check(!GambleDice.Hits(0, _ => 0) && GambleDice.Hits(100, _ => 99), "0%と100%");
+// 光り方: 設定どおり。ランダムは3つとも出る
+Check(GambleDice.PickShine(0, Next) == GambleShine.Yellow && GambleDice.PickShine(1, Next) == GambleShine.Rainbow && GambleDice.PickShine(2, Next) == GambleShine.Both, "光り方の設定");
+Check(GambleShine.Both.HasFlag(GambleShine.Yellow) && GambleShine.Both.HasFlag(GambleShine.Rainbow) && !GambleShine.None.HasFlag(GambleShine.Yellow), "両方は、どちらも出る");
+Check(Enumerable.Range(0, 3).Select(i => GambleDice.PickShine(3, _ => i)).ToHashSet().SetEquals(new[] { GambleShine.Yellow, GambleShine.Rainbow, GambleShine.Both }), "ランダムは3つから");
+
 static string Here([System.Runtime.CompilerServices.CallerFilePath] string path = "") => path;
 var root = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Here()), "..", ".."));
 string Read(string path) => File.ReadAllText(Path.Combine(root, path)).Replace("\r\n", "\n");
@@ -63,7 +77,9 @@ string Read(string path) => File.ReadAllText(Path.Combine(root, path)).Replace("
 // 文章: 使っている名前がすべてあり、{0} などの数が日本語と英語で同じ
 var csv = Read("Resources/string.csv");
 var source = Read("Roles/Neutral/AllGambler.cs");
-var keys = Regex.Matches(source, "\\bAllGambler[A-Z]\\w*").Select(m => m.Value).Where(k => k != "AllGamblerCount")
+var keys = Regex.Matches(source, "\\bAllGambler[A-Z]\\w*").Select(m => m.Value).Where(k => k is not ("AllGamblerCount" or "AllGamblerName" or "AllGamblerShort"))
+    .Concat(Enum.GetNames<GambleStat>().SelectMany(n => new[] { "AllGamblerName" + n, "AllGamblerRoll" + n }))
+    .Concat(Regex.Matches(source, "Piece\\(\"(\\w+)\"").Select(m => "AllGamblerShort" + m.Groups[1].Value))
     .Concat(Enum.GetNames<GambleCount>().Select(n => "AllGamblerCount" + n)).Concat(new[] { "AllGambler", "AllGamblerInfo", "AllGamblerInfoLong" }).Distinct().ToArray();
 Check(keys.Length > 35, "文の数");
 foreach (var key in keys)
@@ -73,15 +89,13 @@ foreach (var key in keys)
     string Holes(int group) => string.Join(",", Regex.Matches(rows[0].Groups[group].Value, "\\{\\d+\\}").Select(m => m.Value).OrderBy(v => v));
     Check(rows[0].Groups[2].Value != "" && Holes(1) == Holes(2), $"{key} の日本語と英語");
 }
-int HoleCount(string key) => Regex.Matches(Regex.Match(csv, $"^\"{key}\",\"([^\"]*)\"", RegexOptions.Multiline).Groups[1].Value, "\\{\\d+\\}").Count;
-Check(HoleCount("AllGamblerResult") == 11 && HoleCount("AllGamblerNext") == 8 && HoleCount("AllGamblerStatus") == 8, "埋める数");
-
 // 設定: 番号が重ならず、ほかの役の範囲(+100)に出ない
-var ids = Regex.Matches(source, "(?:Whole|Decimal)\\((\\d+),|Create\\(RoleInfo, (\\d+),").Select(m => int.Parse(m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value)).ToList();
-Check(ids.Count == 23 && ids.Distinct().Count() == 23 && ids.Min() == 9 && ids.Max() < 90, "設定の番号");
+var ids = Regex.Matches(source, "(?:Whole|Decimal|Roll)\\((\\d+),|Create\\(RoleInfo, (\\d+),").Select(m => int.Parse(m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value)).ToList();
+Check(ids.Count == 37 && ids.Distinct().Count() == 37 && ids.Min() == 9 && ids.Max() < 90, "設定の番号");
 var reserved = Regex.Matches(source, "OptionId = (\\d+);").Select(m => int.Parse(m.Groups[1].Value)).ToArray();
 Check(reserved.SequenceEqual(new[] { 1003790, 1003791, 1003793 }) && Read("Roles/Neutral/Obolus.cs").Contains("role == CustomRoles.AllGambler ? 1003792 :"), "ほかの役の設定に使う番号");
 
+Check(Regex.IsMatch(source, @"AllGamblerAppMin, 1, roll") && Regex.IsMatch(source, @"AllGamblerAppMax, 100, roll") && source.Contains("ShineNames, 1, false, roll") && source.Contains("name, true, false, parent)"), "初期値は今までと同じ");
 // 勝利判定: ほかの陣営の人数勝利は、オールギャンブラーが生きている間は起きない
 var end = Read("Patches/GameEndPredicate/NormalGameEndPredicate.cs");
 var live = end[end.IndexOf("int AllGamblerAlive = 0;")..];

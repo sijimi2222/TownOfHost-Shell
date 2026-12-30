@@ -428,7 +428,7 @@ namespace TownOfHost
 
             RpcSetTasksPatch.HostFin = false;
 
-            Main.DontGameSet = Options.NoGameEnd.GetBool();
+            Main.DontGameSet = Options.NoGameEnd.GetBool() || Modules.PracticeDummy.Any; // 練習相手がいるローカルの部屋は、人数が足りずにすぐ終わってしまう
 
             IRandom.SetInstanceById(Options.RoleAssigningAlgorithm.GetValue());
 
@@ -576,7 +576,7 @@ namespace TownOfHost
 
                         {
 
-                            pc.RpcSetCustomRole(CustomRoles.Crewmate);
+                            pc.RpcSetCustomRole(Modules.PracticeDummy.RoleOf(pc));
 
                             pc.RpcSetRole(RoleTypes.Crewmate);
 
@@ -625,7 +625,7 @@ namespace TownOfHost
 
                     }
                     // 開発用: /debug setrole で指定した人を、次の1試合だけその役職にする
-                    if (DebugModeManager.EnableTOHhmDebugMode.GetBool()) Modules.FixedRoleAssign.Apply(AllPlayers);
+                    if (Modules.PracticeDummy.FixHost() || DebugModeManager.EnableTOHhmDebugMode.GetBool()) Modules.FixedRoleAssign.Apply(AllPlayers);
                     else Modules.FixedRoleAssign.Clear();
 
                     if (SuddenDeathMode.NowSuddenDeathMode)

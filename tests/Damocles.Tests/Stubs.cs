@@ -48,3 +48,4 @@ namespace TownOfHost {
  public static string GetLogPlayerName(this NetworkedPlayerInfo p)=>"test";
  }
 }
+namespace TownOfHost {public static class RoleKillCooldownOption{public static float Resolve(Roles.Core.Interfaces.IKiller killer,float fallback)=>fallback;}}

@@ -75,6 +75,33 @@ class Program
  Case("managed news and beta metadata parsing",()=>{Check(ShellJsonData.TryReadNews("{\"News\":[{\"Number\":1,\"Title\":\"fixture\"},{\"Number\":\"2\",\"Body\":\"sample\"},{\"Number\":1},{\"Number\":{}},null]}",out var rows),"news valid");Eq(rows.Count,2,"invalid and duplicate records ignored");Eq(rows[0].Title,"fixture","title retained");Eq(rows[1].Number,2,"numeric string supported");Check(!ShellJsonData.TryReadNews("{\"News\":{}}",out _),"wrong news shape");Check(!ShellJsonData.TryReadNews("{",out _),"malformed news safe");Check(ShellJsonData.TryReadBeta("{\"name\":\"fixture\",\"url\":\"https://example.invalid/beta.dll\",\"body\":\"notes\"}",out var name,out var url,out var body)&&name=="fixture"&&body=="notes","beta schema retained");Check(!ShellJsonData.TryReadBeta("[]",out _,out _,out _),"beta wrong root");Check(!ShellJsonData.TryReadBeta("{\"name\":7}",out _,out _,out _),"beta invalid fields");});
  Case("assignment budgets guarantee, capacity, inverted limits",()=>{var min=new Dictionary<CustomRoleTypes,int>{{CustomRoleTypes.Crewmate,0},{CustomRoleTypes.Neutral,0},{CustomRoleTypes.Madmate,0}};var max=new Dictionary<CustomRoleTypes,int>{{CustomRoleTypes.Crewmate,10},{CustomRoleTypes.Neutral,10},{CustomRoleTypes.Madmate,10}};var cap=new Dictionary<CustomRoleTypes,int>{{CustomRoleTypes.Crewmate,8},{CustomRoleTypes.Neutral,2},{CustomRoleTypes.Madmate,0}};var sure=new Dictionary<CustomRoleTypes,int>{{CustomRoleTypes.Neutral,2}};var counts=RoleAssignmentBudget.Others(10,min,max,cap,sure,n=>0);Eq(counts.Values.Sum(),10,"fill available seats");Eq(counts[CustomRoleTypes.Neutral],2,"paired guaranteed seats");Eq(counts[CustomRoleTypes.Madmate],0,"zero capacity cannot consume seat");counts=RoleAssignmentBudget.Others(2,min,max,cap,sure,n=>0);Eq(counts[CustomRoleTypes.Neutral],2,"guaranteed precedes ordinary");min[CustomRoleTypes.Crewmate]=8;max[CustomRoleTypes.Crewmate]=1;counts=RoleAssignmentBudget.Others(5,min,max,cap,sure,n=>0);Check(counts.Values.Sum()<=5,"inverted limits bounded");counts=RoleAssignmentBudget.Others(0,min,max,cap,sure,n=>0);Eq(counts.Values.Sum(),0,"zero seats");counts=RoleAssignmentBudget.Others(3,min,max,new Dictionary<CustomRoleTypes,int>(),sure,n=>0);Eq(counts.Values.Sum(),0,"no candidates no invented roles");});
  Case("blacklist JSON preserves identity category and reason fields",()=>{var json="{\"blockedPlayers\":[{\"FriendCode\":\"synthetic-code\",\"AddedMod\":\"fixture\",\"Reason\":{\"Code\":\"fixture-reason\",\"Title\":\"sample\",\"Description\":\"fixture\"},\"EndBanTime\":\"never\"}],\"blockedPlayersPUID\":[{\"PUID\":\"synthetic-puid\",\"EndBanTime\":\"2030-01-01\"}]}";Check(ShellJsonData.TryReadBlacklist(json,out var rows),"schema accepted");Eq(rows.Count,2,"both categories");Check(!rows[0].IsPUID&&rows[1].IsPUID,"identifier categories unchanged");Eq(rows[0].Code,"synthetic-code","code field retained");Eq(rows[1].Code,"synthetic-puid","puid field retained");Eq(rows[0].ReasonCode,"fixture-reason","nested reason");Eq(rows[0].EndBanTime,"never","unlimited expiry marker");Check(!ShellJsonData.TryReadBlacklist("{\"blockedPlayers\":[]}",out rows)&&rows.Count==0,"partial schema rejected without partial data");Check(!ShellJsonData.TryReadBlacklist("{",out rows)&&rows.Count==0,"malformed JSON safe");Check(ShellJsonData.TryReadBlacklist("{\"blockedPlayers\":[],\"blockedPlayersPUID\":[]}",out rows)&&rows.Count==0,"empty list valid");Check(!Logger.Logs.Any(x=>x.Contains("synthetic-code")||x.Contains("synthetic-puid")),"identifiers not logged");});
+ Case("DLL update keeps the old file unless the new one is complete",()=>{string dir=Path.Combine(Path.GetTempPath(),"toh-dllswap-test-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(dir);try{
+  string dll=Path.Combine(dir,"TownOfHost-Shell.dll");byte[] old={1,2,3},good=new byte[DllSwap.Smallest];good[0]=(byte)'M';good[1]=(byte)'Z';
+  File.WriteAllBytes(dll,old);
+  foreach(var bad in new[]{null,Array.Empty<byte>(),new byte[]{(byte)'M',(byte)'Z'},new byte[DllSwap.Smallest]}){Check(!DllSwap.Replace(dll,bad),"broken download rejected");Check(File.ReadAllBytes(dll).SequenceEqual(old),"old file untouched");Eq(Directory.GetFiles(dir).Length,1,"no leftovers");}
+  File.WriteAllText(dll+".bak","older");Check(DllSwap.Replace(dll,good),"replaced");Check(File.ReadAllBytes(dll).SequenceEqual(good),"new file in place");Check(File.ReadAllBytes(dll+".bak").SequenceEqual(old),"old file kept as bak");Check(!File.Exists(dll+".new"),"temporary file gone");
+  File.Delete(dll+".bak");using(File.Open(dll,FileMode.Open,FileAccess.Read,FileShare.Read))Check(!DllSwap.Replace(dll,good),"locked file refused");
+  Check(File.ReadAllBytes(dll).SequenceEqual(good)&&!File.Exists(dll+".new")&&!File.Exists(dll+".bak"),"locked file untouched");
+ }finally{Directory.Delete(dir,true);}});
+ Case("removed slot is refilled",()=>{
+  var roles=Enum.GetValues<CustomRoles>();CustomRoles crew=roles[0],neutral=roles[1],unsure=roles[2];
+  var all=new[]{(crew,CustomRoleTypes.Crewmate,100),(unsure,CustomRoleTypes.Neutral,50),(neutral,CustomRoleTypes.Neutral,100)};
+  Eq(RoleAssignmentBudget.Substitute(all,CustomRoleTypes.Neutral,_=>true,n=>n-1),(CustomRoles?)neutral,"same team and certain first");
+  Eq(RoleAssignmentBudget.Substitute(all.Take(2),CustomRoleTypes.Neutral,_=>true,n=>0),(CustomRoles?)unsure,"same team before other team");
+  Eq(RoleAssignmentBudget.Substitute(all,CustomRoleTypes.Neutral,t=>t==CustomRoleTypes.Crewmate,n=>0),(CustomRoles?)crew,"other team when full");
+  Eq(RoleAssignmentBudget.Substitute(all,CustomRoleTypes.Neutral,_=>false,n=>0),(CustomRoles?)null,"no room");
+  Eq(RoleAssignmentBudget.Substitute(new[]{(crew,CustomRoleTypes.Crewmate,0)},CustomRoleTypes.Neutral,_=>true,n=>0),(CustomRoles?)null,"disabled role never used");
+ });
+ Case("role guide search",()=>{
+  void Hit(string q,string reading,params string[] names)=>Check(RoleSearch.Matches(q,reading,names),"hit "+q);
+  void Miss(string q,string reading,params string[] names)=>Check(!RoleSearch.Matches(q,reading,names),"miss "+q);
+  foreach(var q in new[]{"","  ",null,"シェリフ","しぇりふ","ｼｪﾘﾌ","リフ","SHER","sheriff"," しぇ りふ "})Hit(q,"しえりふ","<color=#f8cd46>シェリフ</color>","Sheriff");
+  foreach(var q in new[]{"しぇりふう","color","f8cd46","ー"})Miss(q,"しえりふ","<color=#f8cd46>シェリフ</color>","Sheriff");
+  foreach(var q in new[]{"火薬師","かやくし","がやく","Kayaku"})Hit(q,"かやくし","火薬師","Kayakushi");
+  foreach(var q in new[]{"けっとうしゃ","けつとう","決闘"})Hit(q,"けつとうしや","決闘者","Duelist");
+  Hit("ばーてんだー","はてんた","バーテンダー");Hit("ばてんだ","はてんた","バーテンダー");
+  Miss("はてんだ","","バーテンダー");Miss("かやくし","","火薬師");Miss("x",null,null,"火薬師");
+ });
  Console.WriteLine($"Assertions passed: {passed}; failed scenarios: {failed}");Environment.ExitCode=failed==0?0:1;
  }
 }

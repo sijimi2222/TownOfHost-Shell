@@ -357,6 +357,7 @@ namespace TownOfHost.Roles
                 if (AssignCount.TryGetValue(CustomRoleTypes.Neutral, out var neutralCount))
                     AssignCount[CustomRoleTypes.Neutral] = Math.Max(0, neutralCount - removedCount);
                 Logger.Info($"ラバーズ系役職が配役されなかったため爆ぜ師を{removedCount}人分除外", "AssignRoleList");
+                RefillRemovedSlots(removedCount);
             }
 
             AssignRoleList.Sort();
@@ -393,7 +394,7 @@ namespace TownOfHost.Roles
                     }
                 }
 
-            foreach (var role in AssignRoleList)
+            foreach (var role in AssignRoleList.ToArray()) // 中で一覧から消すので、写しを回す
             {
                 if (role.IsCombinationRole())
                 {
@@ -449,6 +450,31 @@ namespace TownOfHost.Roles
                 Logger.Info($"通常インポスターを配役しない設定のため、余ったインポスター枠に{pick}を追加", "AssignRoleList");
             }
         }
+        /// <summary>
+        /// 一度決めた役を外した分の枠を、ほかの有効な役で埋める(埋めないと、その人が素のクルーメイトになる)。
+        /// 外した役と同じニュートラルを先に選び、無ければ最大人数に空きのあるほかの陣営から選ぶ
+        /// </summary>
+        private static void RefillRemovedSlots(int count)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                var candidates = AllMainRoles.Where(role => role != CustomRoles.LoversBreaker && Event.CheckRole(role) && role.IsAssignable() && role.GetChance() > 0
+                    && role.GetAssignUnitRolesArray().Length == 1 && role.GetRealCount() < role.GetCount()
+                    && !UsesVanillaImpostorSlot(role) && !SlotRoleAssign.IsSeted(role))
+                    .Select(role => (role, role.GetAssignRoleType(), role.GetChance()));
+                var pick = RoleAssignmentBudget.Substitute(candidates, CustomRoleTypes.Neutral, HasRoom, IRandom.Instance.Next);
+                if (pick is null) return;
+                AssignRoleList.Add(ResolveRandomSlotRole(pick.Value));
+                var type = pick.Value.GetAssignRoleType();
+                AssignCount[type] = AssignCount.TryGetValue(type, out var current) ? current + 1 : 1;
+                Logger.Info($"外した役の枠に{pick}を追加", "AssignRoleList");
+            }
+
+            static bool HasRoom(CustomRoleTypes type)
+                => type is not CustomRoleTypes.Impostor && (AssignMode != AssignAlgorithm.Random
+                || (AssignCount.TryGetValue(type, out var now) ? now : 0) < EffectiveMax(type));
+        }
+
         ///<summary>
         ///役職の固定アサイン抽選
         ///chanceが10%以上の役職を全て追加

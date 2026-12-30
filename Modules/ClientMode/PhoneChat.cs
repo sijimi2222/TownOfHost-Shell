@@ -16,10 +16,10 @@ namespace TownOfHost.Modules;
 // クライアントモードの「スマホ」(2026-12-29 ユーザー指示)。会議中に、個人トークとグループトークができる。
 // ・だれと話せるかは、前からある秘匿チャットの設定 (インポスターなど) と「個人メッセージを有効にする」で決まる
 // ・ホストが全部を決めて、1人ずつに「見えるグループ」と届いた文だけを送る。関係ない人の画面には何も送らない
-// ・ホストモードでは何もしない (今までの秘匿チャットのまま)
-internal static class PhoneChat
+// ・ホストモードではスマホは出さない。個人秘匿モードの一覧に並べるグループだけを知らせる (PhoneChat.HostMode.cs)
+internal static partial class PhoneChat
 {
-    private enum Op : byte { State, Send, Message }
+    private enum Op : byte { State, Send, Message, Groups }
 
     private const float CheckInterval = 0.5f;
     private const int StatesAtOnce = 4;
@@ -47,6 +47,7 @@ internal static class PhoneChat
     internal static void EndMeeting()
     {
         State = null;
+        side = Array.Empty<PhoneThread>();
         sent.Clear();
         lastSaid.Clear();
         nextCheck = 0f;
@@ -201,15 +202,6 @@ internal static class PhoneChat
         var circle = Circles().FirstOrDefault(circle => circle.Speakers.Contains(from.PlayerId) && KindOf((CustomRoles)circle.Thread.Role) == kind);
         if (circle != null) Relay(from, circle.Thread, PhoneChatRules.Clean(body));
         return true;
-
-        static string KindOf(CustomRoles role) => role switch
-        {
-            CustomRoles.Twins or CustomRoles.Triplets => "tc",
-            CustomRoles.Connecting => "cc",
-            CustomRoles.Freeter => "fc",
-            CustomRoles.Romeo => "",
-            _ => role.IsLovers() ? "lc" : "sc"
-        };
     }
 
     /// <summary>ロミオとジュリエットの /rj</summary>
@@ -227,6 +219,7 @@ internal static class PhoneChat
             lastSaid[from.PlayerId] = Time.time;
             Deliver(to, PhoneThread.With(from.PlayerId), from.PlayerId, text);
             Deliver(from, thread, from.PlayerId, text);
+            PracticeDummy.Answer(from, to, text);
             return;
         }
         var circle = Circles().FirstOrDefault(circle => circle.Thread == thread);
@@ -279,6 +272,12 @@ internal static class PhoneChat
                 groups[i] = new(thread, canWrite, members);
             }
             Take(new(day, canPrivate, groups));
+        }
+        else if (op == Op.Groups)
+        {
+            var groups = new PhoneThread[reader.ReadByte()];
+            for (int i = 0; i < groups.Length; i++) groups[i] = ReadThread(reader);
+            side = groups;
         }
         else if (op == Op.Message)
         {

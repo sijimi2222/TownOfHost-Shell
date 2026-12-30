@@ -251,7 +251,9 @@ public abstract class RoleDescription
                     if (step == "0") step = i == OptionZeroNotation.Infinity ? "∞" : "ー";
                 }
 
-                val = $"{min}/{floatOption.Rule.MaxValue}/{step} ({opt.Value.GetFloat()})";
+                val = floatOption is OffFloatOptionItem off
+                    ? $"Off/0/{off.Rule.MaxValue}/{step} ({(off.IsOff ? "Off" : off.GetFloat())})"
+                    : $"{min}/{floatOption.Rule.MaxValue}/{step} ({opt.Value.GetFloat()})";
             }
             if (opt.Value is StringOptionItem stringOption)
             {

@@ -407,6 +407,7 @@ namespace TownOfHost
         public static OptionItem ExHideMeetingCommands;
         public static OptionItem ExHideLobbyCommands;
         public static OptionItem ExAllowCmdPrefix;
+        public static OptionItem BlackoutAutoRescue;
 
         public static OptionItem ExCsHideChat;
 
@@ -1807,6 +1808,10 @@ namespace TownOfHost
                 .SetTag(CustomOptionTags.Standard).SetParent(ExperimentalMode);
 
 
+
+            // 黒い画面のまま動けない人を見つけて戻す (Modules/BlackoutRescue.cs)
+            BlackoutAutoRescue = BooleanOptionItem.Create(105019, "BlackoutAutoRescue", true, TabGroup.Game, false)
+                .SetTooltip(() => Translator.GetString("BlackoutAutoRescueInfo"));
 
             //9人以上部屋で落ちる現象の対策
 
@@ -3783,6 +3788,7 @@ namespace TownOfHost
                         info.OptionCreator?.Invoke();
 
                         MonkeyBehaviorBanOption.Create(info);
+                        RoleKillCooldownOption.Create(info);
                         InitialKillCooldownOption.Create(info);
 
                     }

@@ -52,13 +52,13 @@ public interface IKiller
 
     /// キルクールダウンを計算する<br/>
 
-    /// デフォルト: <see cref="Options.DefaultKillCooldown"/>
+    /// デフォルト: 役の「キルクール」設定。無いかOFFなら <see cref="Options.DefaultKillCooldown"/>
 
     /// </summary>
 
     /// <returns>キルクールダウン(秒)</returns>
 
-    public float CalculateKillCooldown() => Options.DefaultKillCooldown;
+    public float CalculateKillCooldown() => RoleKillCooldownOption.Resolve(this, Options.DefaultKillCooldown);
 
     /// <summary>
 

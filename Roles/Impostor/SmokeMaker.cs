@@ -73,7 +73,7 @@ public sealed class SmokeMaker : RoleBase, IImpostor, IUsePhantomButton
             new(1, 20, 1), 5, false).SetValueFormat(OptionFormat.Pieces);
     }
 
-    public float CalculateKillCooldown() => 30f;
+    public float CalculateKillCooldown() => RoleKillCooldownOption.Resolve(this, 30f);
     public bool CanUseSabotageButton() => true;
     public bool CanUseImpostorVentButton() => true;
 

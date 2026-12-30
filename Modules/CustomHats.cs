@@ -136,6 +136,14 @@ public static class CustomHats
         view = null;
         return parent != null && TryGetView(parent.Hat, out view);
     }
+    /// <summary>本体の帽子と同じ材質の選び方。ComplexUI と ScrollingUI (チャットの吹き出しなど) は、枠からはみ出した分を隠す材質</summary>
+    internal static Material MaterialFor(PlayerMaterial.MaskType mask, bool playerColor)
+    {
+        var manager = HatManager.Instance;
+        return mask is PlayerMaterial.MaskType.ComplexUI or PlayerMaterial.MaskType.ScrollingUI
+            ? playerColor ? manager.MaskedPlayerMaterial : manager.MaskedMaterial
+            : playerColor ? manager.PlayerMaterial : manager.DefaultShader;
+    }
     internal static string GetName(string id) => id != null && names.TryGetValue(id, out var n) ? n : null;
 
     internal static bool IsCustom(ColorChip chip) => chip != null && (IsCustom(chip.ProductId) || chip.Tag?.TryCast<CosmeticData>() is { } item && IsCustom(item.ProductId));
@@ -324,7 +332,8 @@ public static class CustomHatPatches
     static bool UpdateMaterialPrefix(HatParent __instance)
     {
         if (!CustomHats.TryGetView(__instance, out var view)) return true;
-        var shader = view.MatchPlayerColor ? HatManager.Instance.PlayerMaterial : HatManager.Instance.DefaultShader;
+        // 本体の HatParent.UpdateMaterial と同じ決まり。チャットの吹き出しなどの枠の中では、はみ出した分を隠す材質を使う
+        var shader = CustomHats.MaterialFor(__instance.matProperties.MaskType, view.MatchPlayerColor);
         __instance.FrontLayer.sharedMaterial = shader;
         if (__instance.BackLayer) __instance.BackLayer.sharedMaterial = shader;
         var props = __instance.matProperties;
@@ -334,7 +343,7 @@ public static class CustomHatPatches
         if (__instance.BackLayer) __instance.BackLayer.material.SetInt(PlayerMaterial.MaskLayer, props.MaskLayer);
         var mask = props.MaskType switch
         {
-            PlayerMaterial.MaskType.ScrollingUI => SpriteMaskInteraction.VisibleInsideMask,
+            PlayerMaterial.MaskType.SimpleUI => SpriteMaskInteraction.VisibleInsideMask,
             PlayerMaterial.MaskType.Exile => SpriteMaskInteraction.VisibleOutsideMask,
             _ => SpriteMaskInteraction.None,
         };

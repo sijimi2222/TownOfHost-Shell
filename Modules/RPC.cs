@@ -153,6 +153,7 @@ namespace TownOfHost
         {
 
             RpcCalls rpcType = (RpcCalls)callId;
+            BlackoutRescue.OnRpc(__instance, callId, reader);
             // 調査用 (2026-12-20 MOD 入りの参加者のコマンドが効かない件): ホストに依頼が届いたか
             if (callId == (byte)CustomRPC.RequestCommandProcessing)
                 Logger.Info($"COMMAND_RELAY_ARRIVED from={__instance?.PlayerId} amHost={AmongUsClient.Instance.AmHost}", "CommandRelay");

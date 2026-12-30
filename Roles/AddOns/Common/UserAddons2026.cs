@@ -419,6 +419,7 @@ namespace TownOfHost.Roles.AddOns.Common
             Comorbidity.SetupCustomOption();
             Murder.SetupCustomOption();
             BetrayGuesser.SetupCustomOption();
+            GambleGuard.SetupCustomOption();
         }
         public static void Init()
         {
@@ -428,6 +429,7 @@ namespace TownOfHost.Roles.AddOns.Common
             Comorbidity.Init();
             Murder.Init();
             BetrayGuesser.Init();
+            GambleGuard.Init();
         }
         /// <summary>試合終了時の勝者調整(他の追加勝利の判定が終わった後)</summary>
         public static void CheckWin(GameOverReason reason)

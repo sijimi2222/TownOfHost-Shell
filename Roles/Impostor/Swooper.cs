@@ -71,7 +71,7 @@ public sealed class Swooper : RoleBase, IImpostor, IUsePhantomButton
             OptionName.SwooperVentNormallyOnCooldown, true, false);
     }
 
-    public float CalculateKillCooldown() => 30f;
+    public float CalculateKillCooldown() => RoleKillCooldownOption.Resolve(this, 30f);
     public bool CanUseKillButton() => Player.IsAlive();
     public bool CanUseSabotageButton() => true;
     public bool CanUseImpostorVentButton() => true;

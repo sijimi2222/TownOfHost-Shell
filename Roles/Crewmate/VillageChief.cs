@@ -590,6 +590,13 @@ public sealed class VillageChief : RoleBase, IKiller, ISelfVoter
         var previousRole = target.GetCustomRole();
 
         target.RpcSetCustomRole(CustomRoles.Sheriff, log: null);
+        (target.GetRoleClass() as Sheriff)?.OnAppointed();
+        if (target == PlayerControl.LocalPlayer)
+            // ホスト自身の画面では、役を替える処理が少し遅れて終わるので、終わった後にも合わせる
+            _ = new LateTask(() =>
+            {
+                if (target.IsAlive() && !GameStates.CalledMeeting) (target.GetRoleClass() as Sheriff)?.OnAppointed();
+            }, 0.5f, "VillageChief.AppointHost", true);
 
 
 
