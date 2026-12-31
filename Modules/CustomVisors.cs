@@ -22,6 +22,8 @@ public static class CustomVisors
         new("tohs_visor_glasses2027", "2027メガネ", "glasses2027.png", Left: "glasses2027_left.png"),
         new("tohs_visor_nobirumochi", "のびるおもち", "nobirumochi.png"),
         new("tohs_visor_daruma", "だるま", "daruma.png"),
+        new("tohs_visor_daikichi", "おみくじ 大吉", "daikichi.png", Left: "daikichi_left.png"),
+        new("tohs_visor_kyo", "おみくじ 凶", "kyo.png", Left: "kyo_left.png"),
     };
 
     const string ResourcePrefix = "TownOfHost.Resources.Cosmetics.Visors.";

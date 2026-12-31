@@ -17,21 +17,31 @@ namespace TownOfHost.Modules;
 public static class CustomSkins
 {
     // Climb: はしごを登るとき (後ろから見たとき) の絵。Left: 左を向いたときの絵。Icon: 一覧に出す部分 (左・下・幅・高さ)
-    internal sealed record SkinDef(string Id, string Name, string Resource, string Climb, Rect Icon, string Left = null);
+    // Paint: 体の色で変わるスキン。Resource は赤・青・黒だけで描き (赤=体の色、青=影の色)、色を変えない所は Paint の絵で上に重ねる
+    internal sealed record SkinDef(string Id, string Name, string Resource, string Climb, Rect Icon, string Left = null, PaintDef Paint = null);
+    // Preview: 一覧に出す絵 (色は変わらない)
+    internal sealed record PaintDef(string Main, string Left, string Climb, string Preview);
 
-    // 絵は AI (Claude) が描いたもの
+    // 絵は、「ます」が絵師のあいぬあさん、ほかは AI (Claude) が描いたもの
     static readonly SkinDef[] Defs =
     {
         new("tohs_skin_omochi", "おもち", "omochi.png", "omochi.png", new Rect(61, 50, 218, 116)),
         new("tohs_skin_miko", "巫女さん", "miko.png", "miko_climb.png", new Rect(61, 46, 216, 122)),
         new("tohs_skin_furisode", "振袖", "furisode.png", "furisode_climb.png", new Rect(57, 45, 228, 135)),
         new("tohs_skin_fukubukuro", "福袋", "fukubukuro.png", "fukubukuro_climb.png", new Rect(75, 38, 188, 122), Left: "fukubukuro_left.png"),
+        // 2026-12-31。「ます」のはしごは前の絵を使う (絵師さんの指定)
+        new("tohs_skin_masu", "ます", "masu.png", "masu.png", new Rect(52, 31, 206, 154)),
+        new("tohs_skin_kotatsu", "こたつむり", "kotatsu.png", "kotatsu_climb.png", new Rect(23, 53, 262, 311)),
+        new("tohs_skin_daruma", "まるごとだるま", "daruma.png", "daruma.png", new Rect(66, 32, 207, 250), Paint: new("daruma_detail.png", "daruma_detail_left.png", "daruma_detail_climb.png", "daruma_icon.png")),
+        new("tohs_skin_bell", "除夜の鐘", "bell.png", "bell_climb.png", new Rect(19, 86, 272, 278)),
+        new("tohs_skin_mochitsuki", "餅つき職人", "mochitsuki.png", "mochitsuki_climb.png", new Rect(63, 53, 226, 274)),
     };
 
     internal sealed class View
     {
         public string Name;
         public Sprite Main, Left, Climb, Icon;
+        public Sprite Detail, DetailLeft, DetailClimb; // 体の色で変わるスキンだけ。Detail があれば、下の絵を体の色で染める
     }
 
     // 着ている人 (CosmeticsLayer) ごとに1つ
@@ -40,10 +50,12 @@ public static class CustomSkins
         public SkinLayer Skin;
         public HatParent Hat;
         public GameObject Root;
-        public SpriteRenderer Renderer;
+        public SpriteRenderer Renderer, Detail;
+        public CosmeticsLayer Cosmetics;
         public SpriteAnimNodeSync Sync, HatSync;
         public View View;
-        public bool Climbing, Ghost, MaterialSet;
+        public bool Climbing, Ghost, MaterialSet, Painted;
+        public int Color = -1;
         public int MaskLayer;
         public PlayerMaterial.MaskType MaskType;
         public bool LocalPlayer;
@@ -51,7 +63,8 @@ public static class CustomSkins
 
     const string ResourcePrefix = "TownOfHost.Resources.Cosmetics.Skins.";
     const string ObjectName = "TOH-Shell Skin";
-    const float IconScale = 140f; // 一覧の枠からはみ出さない大きさ
+    // 一覧の枠からはみ出さない大きさ。背の高い絵は縮める
+    const float IconScale = 140f, IconHeight = 1.15f;
     static readonly Dictionary<string, View> views = new();
     static readonly Dictionary<IntPtr, Overlay> bySkin = new();
     static readonly Dictionary<IntPtr, Overlay> byHat = new();
@@ -89,13 +102,18 @@ public static class CustomSkins
                 if (list.Any(s => s != null && s.ProductId == def.Id)) continue;
                 var main = CustomHats.LoadSprite(ResourcePrefix + def.Resource);
                 if (main == null) continue;
+                var detail = def.Paint == null ? null : CustomHats.LoadSprite(ResourcePrefix + def.Paint.Main);
+                var preview = def.Paint == null ? main : CustomHats.LoadSprite(ResourcePrefix + def.Paint.Preview) ?? main;
                 var view = new View
                 {
                     Name = def.Name,
                     Main = main,
                     Left = def.Left == null ? null : CustomHats.LoadSprite(ResourcePrefix + def.Left),
                     Climb = CustomHats.LoadSprite(ResourcePrefix + def.Climb, true) ?? main,
-                    Icon = Sprite.Create(main.texture, def.Icon, new Vector2(0.5f, 0.5f), IconScale),
+                    Icon = Sprite.Create(preview.texture, def.Icon, new Vector2(0.5f, 0.5f), Mathf.Max(IconScale, def.Icon.height / IconHeight)),
+                    Detail = detail,
+                    DetailLeft = detail == null || def.Paint.Left == null ? null : CustomHats.LoadSprite(ResourcePrefix + def.Paint.Left),
+                    DetailClimb = detail == null ? null : CustomHats.LoadSprite(ResourcePrefix + def.Paint.Climb, true) ?? detail,
                 };
                 view.Icon.hideFlags |= HideFlags.HideAndDontSave | HideFlags.DontUnloadUnusedAsset;
                 var skin = ScriptableObject.CreateInstance<SkinData>();
@@ -158,7 +176,11 @@ public static class CustomSkins
                 drawn.transform.localRotation = front.localRotation;
                 drawn.transform.localScale = front.localScale;
             }
-            var overlay = new Overlay { Skin = skin, Hat = hat, Root = root, View = view, Renderer = drawn.AddComponent<SpriteRenderer>() };
+            var overlay = new Overlay { Skin = skin, Hat = hat, Root = root, View = view, Renderer = drawn.AddComponent<SpriteRenderer>(), Cosmetics = cosmetics };
+            var detail = new GameObject("Detail") { layer = root.layer };
+            detail.transform.SetParent(drawn.transform, false);
+            overlay.Detail = detail.AddComponent<SpriteRenderer>();
+            overlay.Detail.enabled = false;
             overlay.HatSync = hat.SpriteSyncNode ? hat.SpriteSyncNode : hat.GetComponent<SpriteAnimNodeSync>();
             if (overlay.HatSync)
             {
@@ -219,6 +241,9 @@ public static class CustomSkins
 
         bool visible = !worn.Ghost && layer.enabled && layer.gameObject.activeInHierarchy && (!body || body.enabled);
         if (renderer.enabled != visible) renderer.enabled = visible;
+        var detail = worn.Detail;
+        bool painted = worn.View.Detail && detail;
+        if (detail && detail.enabled != (visible && painted)) detail.enabled = visible && painted;
         if (!visible) return;
 
         var root = worn.Root.transform;
@@ -255,16 +280,40 @@ public static class CustomSkins
         renderer.maskInteraction = layer.maskInteraction;
         renderer.sortingLayerID = layer.sortingLayerID;
         renderer.sortingOrder = layer.sortingOrder;
+        if (painted)
+        {
+            detail.sprite = worn.Climbing ? worn.View.DetailClimb : flip && worn.View.DetailLeft ? worn.View.DetailLeft : worn.View.Detail;
+            detail.flipX = flip;
+            detail.color = renderer.color;
+            detail.maskInteraction = renderer.maskInteraction;
+            detail.sortingLayerID = renderer.sortingLayerID;
+            detail.sortingOrder = renderer.sortingOrder;
+            // 染めた絵のすぐ前 (バイザーとハットより後ろ)
+            var above = detail.transform.position;
+            above.z = front < back ? Mathf.Lerp(back, front, 0.2f) : back - 0.00002f;
+            detail.transform.position = above;
+        }
 
         var props = worn.Skin.matProperties;
-        if (worn.MaterialSet && worn.MaskLayer == props.MaskLayer && worn.MaskType == props.MaskType && worn.LocalPlayer == props.IsLocalPlayer || !HatManager.InstanceExists) return;
+        int color = !painted ? -1 : worn.Cosmetics ? worn.Cosmetics.ColorId : props.ColorId;
+        if (worn.MaterialSet && worn.Painted == painted && worn.Color == color && worn.MaskLayer == props.MaskLayer && worn.MaskType == props.MaskType && worn.LocalPlayer == props.IsLocalPlayer || !HatManager.InstanceExists) return;
         worn.MaterialSet = true;
         worn.MaskLayer = props.MaskLayer;
         worn.MaskType = props.MaskType;
         worn.LocalPlayer = props.IsLocalPlayer;
-        renderer.sharedMaterial = CustomHats.MaterialFor(props.MaskType, false);
-        renderer.material.SetInt(PlayerMaterial.MaskLayer, props.MaskLayer);
-        if (props.MaskLayer <= 0) PlayerMaterial.SetMaskLayerBasedOnLocalPlayer(renderer, props.IsLocalPlayer);
+        worn.Painted = painted;
+        worn.Color = color;
+        SetMaterial(renderer, props.MaskType, props.MaskLayer, props.IsLocalPlayer, painted);
+        if (!painted) return;
+        if (color >= 0 && color < Palette.PlayerColors.Length) PlayerMaterial.SetColors(color, renderer);
+        SetMaterial(detail, props.MaskType, props.MaskLayer, props.IsLocalPlayer, false);
+    }
+
+    static void SetMaterial(SpriteRenderer renderer, PlayerMaterial.MaskType maskType, int maskLayer, bool localPlayer, bool playerColor)
+    {
+        renderer.sharedMaterial = CustomHats.MaterialFor(maskType, playerColor);
+        renderer.material.SetInt(PlayerMaterial.MaskLayer, maskLayer);
+        if (maskLayer <= 0) PlayerMaterial.SetMaskLayerBasedOnLocalPlayer(renderer, localPlayer);
     }
 }
 

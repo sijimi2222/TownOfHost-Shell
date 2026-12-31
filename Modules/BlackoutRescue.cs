@@ -103,6 +103,11 @@ internal static class BlackoutRescue
         }
     }
 
+    /// <summary>エアシップで、本人の画面から湧く場所が届いた (見張りの始まる少し前に届く人もいる)</summary>
+    internal static void OnSpawnChosen(PlayerControl pc)
+    {
+        if (Enabled && Target(pc)) watch.Arrived(pc.PlayerId, Time.realtimeSinceStartup);
+    }
     /// <summary>参加者から届いた通信。動いている印になる物だけを見る</summary>
     internal static void OnRpc(PlayerControl pc, byte callId, MessageReader reader)
     {

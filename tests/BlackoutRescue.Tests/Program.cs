@@ -59,6 +59,41 @@ watch = new BlackoutWatch();
 watch.Begin(0f, Ids(8), true);
 Check(Run(watch, 0f, 34f).Count == 0 && Run(watch, 34f, 36f).Count == 8, "エアシップは10秒長い");
 
+// エアシップで湧く場所が決まった人は、画面が動いている。放置していても助けない。決まらない人だけ助ける (2026-12-31)
+watch = new BlackoutWatch();
+watch.Arrived(1, 99f); // 見張りの始まる少し前に選んだ
+watch.Begin(100f, Ids(4), true);
+watch.Arrived(2, 101f); // すぐ選んだ
+watch.Arrived(3, 110f); // 時間切れで決まった
+log = Run(watch, 100f, 300f);
+Check(log.Count == 3 && log.All(x => x.Id == 4) && Near(log[0].At, 135f), "場所の決まらない人だけ助ける");
+// 選んだ人も、本人が訴えたら助ける。助けた後に場所が決まれば、もう助けない
+Check(watch.Chat(1, "暗転した", 301f) && Near(Run(watch, 301f, 303f)[0].At, 301.5f), "選んだ人の訴え");
+watch.Arrived(1, 312f);
+Check(!watch.Waits(1) && Run(watch, 312f, 400f).Count == 0, "助けた後に場所が決まったら終わり");
+watch.End();
+// 前の会議の始めに遅れて届いた物は、次のターンでは数えない。放置していても次のターンの見張りは続く
+watch.Arrived(3, 401f);
+watch.Begin(500f, Ids(3), true);
+Check(Run(watch, 500f, 536f).Select(x => x.Id).SequenceEqual(new byte[] { 1, 2, 3 }), "前のターンの分は数えない");
+// 2026-12-31 の試合の記録。救助 (1回目) 22回の全部で、その前に湧く場所が届いていた。同じ秒数で、もう誰も巻き込まない
+// (見張りの始まりから届くまでの秒数。最後の 9.4 は「急に会議が終わる演出が入った」と報告した人)
+foreach (var chosen in new[] { 10f, 5.8f, 10f, 9.6f, 9.8f, 1.5f, 0.5f, 7.8f, 9.9f, 9.7f, 9.8f, 10.2f, 9.7f, 9.7f, 0.6f, 9.9f, 9.8f, 1f, 2f, 7.7f, 9.5f, 9.4f })
+    foreach (var firstTurn in new[] { true, false })
+    {
+        watch = new BlackoutWatch();
+        if (!firstTurn) { watch.Begin(0f, Ids(1), true); watch.Active(1); watch.End(); }
+        watch.Begin(100f, Ids(1), true);
+        Check(Run(watch, 100f, 100f + chosen).Count == 0, $"場所が決まる前 {chosen}");
+        watch.Arrived(1, 100f + chosen);
+        Check(Run(watch, 100f + chosen, 400f).Count == 0, $"記録の誤作動 {chosen}");
+    }
+// ほかのマップには場所を選ぶ画面が無いので、数えない
+watch = new BlackoutWatch();
+watch.Arrived(1, 99f);
+watch.Begin(100f, Ids(1), false);
+Check(Near(Run(watch, 100f, 126f)[0].At, 125f), "ほかのマップは今までどおり");
+
 // 暗転を訴えた人
 foreach (var word in new[] { "暗転した", "画面真っ暗なんだけど", "まっくら", "Black Screen", "BLACKOUT!" }) Check(BlackoutWatch.Complains(word), "訴え " + word);
 foreach (var word in new[] { "こんにちは", "", null, "黒は白", "暗い" }) Check(!BlackoutWatch.Complains(word), "訴えでない " + word);

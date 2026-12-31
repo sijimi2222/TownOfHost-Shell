@@ -43,6 +43,24 @@ Check(!SecretChatText.TryRead("うぃーん", "[個人] A : b", out _, out _, ou
 Check(!SecretChatText.TryRead(title, "試合の設定 [個人] A : b", out _, out _, out _), "文の途中");
 Check(!SecretChatText.TryRead(title, "個人メッセージは現在OFFです。", out _, out _, out _) && !SecretChatText.TryRead(null, null, out _, out _, out _), "ほかの文");
 
+// 陣営チャット: 前からある全部の形 (ホストが打った時・参加者が打った時) が、公式サーバーでもほかのサーバーでも読める
+foreach (var (left, right) in new[] { ("★", "★"), ("☆", "☆"), ("Φ", "Φ"), ("O", "O"), ("$", "$"), ("%", "%"), ("&", "&"), ("♥", "♥"), ("∈", "∈"), ("∈", "∋"), ("Ψ", "Ψ"), ("#", "#"), ("♡", "♡") })
+    foreach (var name in new[] { "うぃーん", "アチド 元硫化水素", "O$#", "Φ" })
+        foreach (var said in new[] { "うん", "1\n2", "a : b", "<b>x</b>" })
+            foreach (var (open, close) in new[] { ("<#00b4ebff>", "</color>"), ("<#00b4eb>", "</line-height>"), ("<#00b4ebff>", "</line-height></color>") })
+            {
+                var head = $"<align=\"left\">{open}{left}<#c61111ff>{name}</color>{right}{close}";
+                foreach (var (n, b) in new[] { ($"{head}\n<size=70%><#ffffff><mark=#00C3FF20>{said}</mark>", " "), (head, $"<align=\"left\"><size=70%><mark=#00C3FF20>{said}</mark>") })
+                {
+                    Check(SecretChatText.TryReadGroup(n, b, out var line) && line == new SecretChatText.GroupLine(left[0], name, "00b4eb", "c61111", said), $"陣営の文 {left}{name}{said}");
+                    Check(SecretChatText.IsSecret(n, b), "送り直す文");
+                }
+            }
+Check(!SecretChatText.TryReadGroup("Φうぃーん\nΦ", "<mark=#00C3FF20>うん</mark>", out _) && !SecretChatText.TryReadGroup("<#00b4eb>Φあ</color>Φ", "<mark=#00C3FF20>うん</mark>", out _), "陣営の真似");
+Check(!SecretChatText.TryReadGroup("<align=\"left\"><#00b4eb>【あなたの役職】</color>\n<size=70%><#ffffff><mark=#00C3FF20>ジャッカル</mark>", " ", out _)
+    && !SecretChatText.TryReadGroup("<align=\"left\"><#00b4eb>Φあ</color>Φ\n<size=70%><#ffffff>うん", " ", out _) && !SecretChatText.TryReadGroup(null, null, out _), "陣営でないシステムの文");
+Check(SecretChatText.IsSecret(title, SecretChatText.Sent("A", "b")) && !SecretChatText.IsSecret(title, "役職の説明") && !SecretChatText.IsSecret(title + "\n役職の説明", " "), "説明の文は今までどおり");
+
 // 一覧: 全員分の枠があり、15人の部屋でも3列5段まで
 for (int people = 0; people <= 14; people++)
 {

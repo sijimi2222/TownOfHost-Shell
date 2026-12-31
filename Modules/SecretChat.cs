@@ -482,14 +482,18 @@ public static class SecretChat
 
     // ---- 届いた吹き出し (MOD 入りの人の画面だけ紫にする。MOD の無い人には、いつもの文で届く) ----
 
-    private static readonly Dictionary<IntPtr, Color> painted = new();
+    private static readonly Dictionary<IntPtr, (Color Before, Color Now)> painted = new();
     private static bool rewriting;
 
     internal static void Decorate(ChatBubble bubble, string text)
     {
         if (rewriting || bubble == null || bubble.Background == null) return;
-        if (painted.Remove(bubble.Pointer, out var before) && bubble.Background.color == Lavender) bubble.Background.color = before;
-        if (!SecretChatText.TryRead(bubble.NameText.text, text, out var sent, out var other, out var message)) return;
+        if (painted.Remove(bubble.Pointer, out var old) && bubble.Background.color == old.Now) bubble.Background.color = old.Before;
+        if (!SecretChatText.TryRead(bubble.NameText.text, text, out var sent, out var other, out var message))
+        {
+            if (SecretChatText.TryReadGroup(bubble.NameText.text, text, out var line)) DecorateGroup(bubble, line);
+            return;
+        }
         rewriting = true;
         try
         {
@@ -497,11 +501,60 @@ public static class SecretChat
             if (sent) bubble.SetRight();
             if (Present(from)) bubble.SetCosmetics(from.Data);
             bubble.NameText.text = $"<#7a22cc>{string.Format(Translator.GetString(sent ? "SecretChatTo" : "SecretChatFrom"), other)}</color>";
-            painted[bubble.Pointer] = bubble.Background.color;
-            bubble.Background.color = Lavender;
+            Paint(bubble, Lavender);
             bubble.SetText(message);
         }
         finally { rewriting = false; }
+    }
+
+    // 陣営チャット。陣営の色で塗り、自分の文は右に出す。前はホストの絵と「Φ名前Φ」で左に出て、自分の文だと分からなかった (2026-12-31 報告)
+    private static void DecorateGroup(ChatBubble bubble, SecretChatText.GroupLine line)
+    {
+        rewriting = true;
+        try
+        {
+            // 同じ名前の人がいる時は、名前の色で選ぶ
+            var named = PlayerCatch.AllPlayerControls.Where(pc => Present(pc) && NameOf(pc) == line.Name).ToArray();
+            var from = named.FirstOrDefault(pc => Main.PlayerColors.TryGetValue(pc.PlayerId, out var own) && Hex(own) == line.NameColor) ?? named.FirstOrDefault();
+            bool sent = from != null && from == PlayerControl.LocalPlayer;
+            var (group, color) = GroupOf(line);
+            if (sent) bubble.SetRight();
+            if (from != null) bubble.SetCosmetics(from.Data);
+            var title = string.Format(Translator.GetString(sent ? "SecretChatToGroup" : "SecretChatFromGroup"), group, line.Name);
+            bubble.NameText.text = $"<#{Hex(Color.Lerp(color, Color.black, 0.45f))}>{title}</color>"; // 薄い色の陣営でも読めるように濃くする
+            Paint(bubble, Color.Lerp(Color.white, color, 0.28f));
+            bubble.SetText(line.Message);
+        }
+        finally { rewriting = false; }
+    }
+
+    private static void Paint(ChatBubble bubble, Color color)
+    {
+        painted[bubble.Pointer] = (bubble.Background.color, color);
+        bubble.Background.color = color;
+    }
+
+    private static string Hex(Color32 color) => $"{color.r:x2}{color.g:x2}{color.b:x2}";
+
+    // 印と色から、どの陣営か。同じ印を使う役 (ラバーズの種類、双子と三つ子) は色で見分ける
+    private static (string Name, Color Color) GroupOf(SecretChatText.GroupLine line)
+    {
+        var roles = line.Mark switch
+        {
+            'Φ' => new[] { Roles.Core.CustomRoles.Jackal },
+            'O' => new[] { Roles.Core.CustomRoles.Onmyoji },
+            '$' => new[] { Roles.Core.CustomRoles.PavlovDog },
+            '%' => new[] { Roles.Core.CustomRoles.StandMaster },
+            '&' => new[] { Roles.Core.CustomRoles.RaccoonParent },
+            '♥' => Enum.GetValues<Roles.Core.CustomRoles>().Where(role => role.IsLovers()).Prepend(Roles.Core.CustomRoles.Lovers).ToArray(),
+            '∈' => new[] { Roles.Core.CustomRoles.Twins, Roles.Core.CustomRoles.Triplets },
+            'Ψ' => new[] { Roles.Core.CustomRoles.Connecting },
+            '#' => new[] { Roles.Core.CustomRoles.Freeter },
+            '♡' => new[] { Roles.Core.CustomRoles.Romeo },
+            _ => new[] { Roles.Core.CustomRoles.Impostor },
+        };
+        var found = roles.Where(role => Hex(UtilsRoleText.GetRoleColor(role)) == line.GroupColor).DefaultIfEmpty(roles[0]).First();
+        return (UtilsRoleText.GetRoleName(found).RemoveHtmlTags(), UtilsRoleText.GetRoleColor(found));
     }
 }
 

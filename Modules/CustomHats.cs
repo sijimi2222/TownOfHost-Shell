@@ -28,6 +28,7 @@ public static class CustomHats
         new("tohs_hat_alice", "アリス", "花鳥風月", "alice.png"),
         new("tohs_hat_kitsune", "狐", "花鳥風月", "kitsune.png", Climb: "kitsune_climb.png", Adaptive: true),
         new("tohs_hat_wiener", "ウインナー", "花鳥風月", "wiener.png", Climb: "wiener_climb.png", Adaptive: true),
+        new("tohs_hat_possess", "POSSESS", "あいぬあ", "possess.png", Climb: "possess_climb.png", Adaptive: true),
         // 正月 (2026-12-27)。絵は AI (Claude) が描いたもの
         new("tohs_hat_kagamimochi", "鏡もち", "AI", "kagamimochi.png", Climb: "kagamimochi.png", ClimbShift: true),
         new("tohs_hat_hitsuji", "ひつじ", "AI", "hitsuji.png", Climb: "hitsuji.png", ClimbShift: true),

@@ -28,6 +28,11 @@ internal sealed class BlackoutWatch
     private readonly Dictionary<byte, Seat> waiting = new();
     private readonly Dictionary<byte, (float X, float Y, int Steps)> places = new();
     private readonly HashSet<byte> idle = new(); // 助けても動かなかった人。放置とみて、次に何か届くまで見張らない
+    // エアシップで湧く場所が決まった時刻。黒い画面のまま止まっている人には場所を選ぶ画面が出ないので、これが届いた人の画面は動いている
+    // (選ばずに時間切れになった人の分も届く。前は数えていなかったので、放置しているだけの人の画面まで戻していた 2026-12-31)
+    private readonly Dictionary<byte, float> arrived = new();
+    internal const float ArrivedBefore = 6f; // 見張りが始まる少し前に選び終わる人もいる。前の会議の始めに遅れて届いた物は数えない
+    private const float OnlyIfAsked = float.MaxValue; // 時間では助けない。本人がチャットで訴えた時だけ
     private bool first = true;
     private int crowd;
     private float crowdAt, nextStep;
@@ -43,7 +48,8 @@ internal sealed class BlackoutWatch
         nextStep = 0f;
         float quiet = (first ? FirstQuiet : Quiet) + (airship ? AirshipExtra : 0f);
         foreach (var id in players)
-            if (!idle.Contains(id)) waiting[id] = new Seat { At = now + quiet, MoveFrom = now + Settle };
+            if (!idle.Contains(id)) waiting[id] = new Seat { At = airship && arrived.TryGetValue(id, out var at) && now - at <= ArrivedBefore ? OnlyIfAsked : now + quiet, MoveFrom = now + Settle };
+        arrived.Clear();
         crowd = first && !airship ? waiting.Count : 0; // エアシップは湧く場所を選ぶ時間が人ごとに違う
         crowdAt = now + CrowdAfter;
         first = false;
@@ -65,6 +71,14 @@ internal sealed class BlackoutWatch
     }
 
     internal void Forget(byte id) => waiting.Remove(id);
+    /// <summary>エアシップで、本人の画面から湧く場所が届いた</summary>
+    internal void Arrived(byte id, float now)
+    {
+        arrived[id] = now;
+        if (!waiting.TryGetValue(id, out var seat)) return;
+        if (seat.Tries > 0) waiting.Remove(id); // 助けた後に届いた。画面は戻っている
+        else seat.At = OnlyIfAsked;
+    }
 
     /// <summary>今は判断できない (足止めされている・乗り物の中など)</summary>
     internal void Postpone(byte id, float now)

@@ -280,6 +280,10 @@ namespace TownOfHost.Modules.ChatManager
                 }
             }
         }
+        // 人が打った秘匿の文 (個人・陣営) は、途中で消えたら送り直す。消えても、だれにも分からなかったため。
+        // 役職の説明などのたくさん続く文は、通信を増やさないよう今までどおり送り直さない
+        private static SendOption HowToSend(string title, string msg)
+            => TownOfHost.Modules.SecretChatText.IsSecret(title, msg) ? SendOption.Reliable : SendOption.None;
         public static bool IsForceSend;
         public static void SendMessageInGame(ChatController chatController)
         {
@@ -333,7 +337,7 @@ namespace TownOfHost.Modules.ChatManager
 
                                 GameDataSerializePatch.SerializeMessageCount++;
                                 serializing = true;
-                                var Nwriter = CustomRpcSender.Create("MessagesToSend", SendOption.None);
+                                var Nwriter = CustomRpcSender.Create("MessagesToSend", HowToSend(title, msg));
                                 Nwriter.StartMessage(seerclientid);
                                 if (seer.IsAlive())
                                 {
@@ -419,8 +423,10 @@ namespace TownOfHost.Modules.ChatManager
                     senderplayer = PlayerControl.LocalPlayer;
                     name = senderplayer.Data.GetLogPlayerName();
                     Main.MessagesToSend.RemoveAt(0);
-                    // ホスト視点でのチャット送信
-                    if (sendTo == byte.MaxValue)
+                    // ホスト視点でのチャット送信。ホスト宛ての文も、サーバーを通さずにその場で出す (ホスト死亡時と同じ)。
+                    // 前は自分に送って戻って来るのを待っていたので、通信が落ちると、自分の陣営チャットが自分に出なかった (2026-12-31)
+                    bool toHost = sendTo == senderplayer.PlayerId;
+                    if (sendTo == byte.MaxValue || toHost)
                     {
                         senderplayer.SetName(title);
                         DestroyableSingleton<HudManager>.Instance.Chat.AddChat(senderplayer, msg);
@@ -428,31 +434,34 @@ namespace TownOfHost.Modules.ChatManager
                         if (chatController is not null)
                             chatController.timeSinceLastMessage = 0;
                     }
-                    var Nwriter = CustomRpcSender.Create("MessagesToSend", SendOption.None);
-                    Nwriter.StartMessage(clientId);
-                    Nwriter.StartRpc(senderplayer.NetId, (byte)RpcCalls.SetName)
-                    .Write(senderplayer.Data.NetId)
-                    .Write(title)
-                    .EndRpc();
-                    if (ChatControllerUpdatePatch.IsQuickChatOnly)
+                    if (!toHost)
                     {
-                        Nwriter.StartRpc(senderplayer.NetId, (byte)RpcCalls.SendQuickChat)
-                        .Write((byte)QuickChatPhraseType.SimplePhrase)
-                        .Write((uint)StringNames.QCGG)
+                        var Nwriter = CustomRpcSender.Create("MessagesToSend", sendTo == byte.MaxValue ? SendOption.None : HowToSend(title, msg));
+                        Nwriter.StartMessage(clientId);
+                        Nwriter.StartRpc(senderplayer.NetId, (byte)RpcCalls.SetName)
+                        .Write(senderplayer.Data.NetId)
+                        .Write(title)
                         .EndRpc();
-                    }
-                    else
-                    {
-                        Nwriter.StartRpc(senderplayer.NetId, (byte)RpcCalls.SendChat)
-                        .Write(msg)
+                        if (ChatControllerUpdatePatch.IsQuickChatOnly)
+                        {
+                            Nwriter.StartRpc(senderplayer.NetId, (byte)RpcCalls.SendQuickChat)
+                            .Write((byte)QuickChatPhraseType.SimplePhrase)
+                            .Write((uint)StringNames.QCGG)
+                            .EndRpc();
+                        }
+                        else
+                        {
+                            Nwriter.StartRpc(senderplayer.NetId, (byte)RpcCalls.SendChat)
+                            .Write(msg)
+                            .EndRpc();
+                        }
+                        Nwriter.StartRpc(senderplayer.NetId, (byte)RpcCalls.SetName)
+                        .Write(senderplayer.Data.NetId)
+                        .Write(senderplayer.Data.GetLogPlayerName())
                         .EndRpc();
+                        Nwriter.EndMessage();
+                        Nwriter.SendMessage();
                     }
-                    Nwriter.StartRpc(senderplayer.NetId, (byte)RpcCalls.SetName)
-                    .Write(senderplayer.Data.NetId)
-                    .Write(senderplayer.Data.GetLogPlayerName())
-                    .EndRpc();
-                    Nwriter.EndMessage();
-                    Nwriter.SendMessage();
                     if (GameStates.CalledMeeting && Main.MessagesToSend.Count < 1)
                     {
                         _ = new LateTask(() =>

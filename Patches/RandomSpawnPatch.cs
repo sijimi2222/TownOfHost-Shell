@@ -172,7 +172,10 @@ namespace TownOfHost
                 Logger.Info($"RPC ENTER: Player={__instance.myPlayer?.GetRealName()} Id={__instance.myPlayer?.PlayerId} Call={(RpcCalls)callId}", "RpcDebug");
 
                 if ((RpcCalls)callId == RpcCalls.SnapTo && (MapNames)Main.NormalOptions.MapId == MapNames.Airship)
+                {
                     Logger.Info($"SnapTo ENTER: PlayerId={__instance.myPlayer?.PlayerId} Active={__instance.isActiveAndEnabled}", "SnapToDebug");
+                    TownOfHost.Modules.BlackoutRescue.OnSpawnChosen(__instance.myPlayer);
+                }
 
                 if (AntiBlackout.isRoleCache.Contains(__instance?.myPlayer?.PlayerId ?? byte.MaxValue) && (MapNames)Main.NormalOptions.MapId is MapNames.Airship && (RpcCalls)callId == RpcCalls.SnapTo)
 

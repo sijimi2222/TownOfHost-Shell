@@ -10,4 +10,12 @@ Test("restriction and dead host skip disconnected clients",()=>{Utils.Restrictio
 Test("broadcast lobby message remains broadcast",()=>{Dispatch(1,byte.MaxValue);Check(CustomRpcSender.SentTargets.SequenceEqual(new[]{-1})&&HudManager.Instance.Chat.Count==1,"broadcast");});
 Test("task broadcast uses valid per-client envelopes only",()=>{GameStates.CalledMeeting=false;target.ClientId=-1;Dispatch(0,byte.MaxValue);Check(CustomRpcSender.SentTargets.SequenceEqual(new[]{0}),"per-client broadcast");});
 Test("local private message never becomes broadcast",()=>{Dispatch(1,0);Check(CustomRpcSender.SentTargets.SequenceEqual(new[]{0}),"local private target");});
+foreach(var alive in new[]{true,false})foreach(var where in new[]{"living","dead"}){if((where=="living")!=alive)continue;
+Test($"own private message to a {where} host is shown at once, not sent to the server",()=>{Utils.Restriction=true;host.Alive=alive;Dispatch(0,0);Check(CustomRpcSender.SentTargets.Count==0&&HudManager.Instance.Chat.Count==1&&TownOfHost.Main.MessagesToSend.Count==0,"own copy");});
+Test($"{where} host sends faction chat reliably and help text as before",()=>{Utils.Restriction=true;host.Alive=alive;CustomRpcSender.SentHow.Clear();
+TownOfHost.Main.MessagesToSend.Add((" ",1,"<align=\"left\"><#00b4ebff>Φ<#c61111ff>A</color>Φ</color>\n<size=70%><#ffffff><mark=#00C3FF20>hi</mark>"));ChatManager.SendMessageInGame(new());
+TownOfHost.Main.MessagesToSend.Add((" ",1,"<align=\"left\"><#aa00ff>system</color>\n<size=70%><#ffffff>[個人] A : hi"));host.Alive=alive;ChatManager.SendMessageInGame(new());
+TownOfHost.Main.MessagesToSend.Add((" ",1,"<align=\"left\"><#aa00ff>system</color>\n<size=70%><#ffffff>role help"));host.Alive=alive;ChatManager.SendMessageInGame(new());
+Check(CustomRpcSender.SentTargets.SequenceEqual(new[]{41,41,41})&&CustomRpcSender.SentHow.SequenceEqual(new[]{SendOption.Reliable,SendOption.Reliable,SendOption.None}),"how to send");});}
+Test("broadcast in restriction still reaches everyone once and shows locally",()=>{Utils.Restriction=true;CustomRpcSender.SentHow.Clear();Dispatch(0,byte.MaxValue);Check(CustomRpcSender.SentTargets.SequenceEqual(new[]{-1})&&HudManager.Instance.Chat.Count==1&&CustomRpcSender.SentHow[0]==SendOption.None,"broadcast");});
 Console.WriteLine($"RESULT {passed} passed, 0 failed");}}

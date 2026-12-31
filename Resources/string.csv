@@ -9784,6 +9784,8 @@
 "SecretChatLost","Private mode was turned off because the message could not be delivered. Nothing was sent.","相手に送れなくなったので、個人秘匿モードを終わりました。今の文は送っていません。","","","","",""
 "SecretChatTo","Private to {0}","{0} さんへの秘匿","","","","",""
 "SecretChatFrom","Private from {0}","{0} さんからの秘匿","","","","",""
+"SecretChatToGroup","To {0}","{0}へ","","","","",""
+"SecretChatFromGroup","{1} ({0})","{1}（{0}）","","","","",""
 "KillBattle","Kill Battle","キルバトル","","","","",""
 "KillBattler","Kill Battler","キルバトラー","","","","",""
 "KillBattlerInfo","Get more kills than anyone else","だれよりも多くキルしよう","","","","",""

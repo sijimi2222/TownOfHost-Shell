@@ -46,6 +46,39 @@ public static class SecretChatText
         return other.Length > 0 && message.Length > 0;
     }
 
+    // ---- 陣営チャット (/sc /lc /tc /cc /fc /rj) ----
+
+    /// <summary>前からある陣営チャットの、名前の両側の印。ホストが打った時と参加者が打った時で違う印がある</summary>
+    public const string GroupMarks = "★☆ΦO$%&♥∈Ψ#♡";
+
+    /// <summary>届いた陣営チャット。GroupColor と NameColor は「00b4eb」のような色の番号 (無ければ空)</summary>
+    public readonly record struct GroupLine(char Mark, string Name, string GroupColor, string NameColor, string Message);
+
+    // 公式サーバーは全部が名前の欄、ほかは名前と本文が別に届く。左寄せの印と、塗った文字 (mark) の両方がある物だけを見る
+    static readonly Regex GroupForm = new(@"^<align=""left"">(?<title>[^\n]+)\n(?:<align=""left"">)?(?:<size=70%>)?(?:<#ffffff>)?<mark=#[0-9A-Fa-f]{6,8}>(?<body>.*)</mark>\s*$",
+        RegexOptions.Compiled | RegexOptions.Singleline);
+    static readonly Regex ColorTag = new(@"<(?:color=)?#(?<rgb>[0-9A-Fa-f]{6})(?:[0-9A-Fa-f]{2})?>", RegexOptions.Compiled);
+
+    /// <summary>届いた吹き出しが陣営チャットか</summary>
+    public static bool TryReadGroup(string name, string body, out GroupLine line)
+    {
+        line = default;
+        if (string.IsNullOrEmpty(name)) return false;
+        var match = GroupForm.Match($"{name}\n{body}".Replace("\r", ""));
+        if (!match.Success) return false;
+        var title = match.Groups["title"].Value;
+        var plain = Tags.Replace(title, "").Trim();
+        // 双子は、参加者が打った時だけ右の印が ∋
+        if (plain.Length < 3 || GroupMarks.IndexOf(plain[0]) < 0 || !(plain[^1] == plain[0] || plain[0] == '∈' && plain[^1] == '∋')) return false;
+        var colors = ColorTag.Matches(title);
+        line = new(plain[0], plain[1..^1].Trim(), colors.Count > 0 ? colors[0].Groups["rgb"].Value.ToLowerInvariant() : "",
+            colors.Count > 1 ? colors[1].Groups["rgb"].Value.ToLowerInvariant() : "", match.Groups["body"].Value.Trim());
+        return line.Name.Length > 0 && line.Message.Length > 0;
+    }
+
+    /// <summary>人が打った秘匿の文か (個人・陣営)。途中で消えたら送り直す。役職の説明などの長い文は、今までどおりの送り方のまま</summary>
+    public static bool IsSecret(string title, string body) => TryRead(title, body, out _, out _, out _) || TryReadGroup(title, body, out _);
+
     /// <summary>相手の一覧の列と段。8人までは2列、それより多ければ3列</summary>
     public static (int Columns, int Rows) Grid(int people)
     {
