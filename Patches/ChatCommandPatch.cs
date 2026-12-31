@@ -878,6 +878,13 @@ namespace TownOfHost
                 return false;
             }
 
+            // お正月の役 (福袋・年賀状・かるた)
+            if (NewYearCommands.TryHandleLocal(text))
+            {
+                __instance.freeChatField.textArea.Clear();
+                return false;
+            }
+
             // Candy replies use the existing host-only command RPC for modded clients.
             if (Prankster.TryParseCandyCommand(text, out _))
             {
@@ -4784,6 +4791,18 @@ namespace TownOfHost
                 return;
             }
 
+            // のどに餅がつまっている人の文と、お正月の役 (福袋・年賀状・かるた)
+            if (TownOfHost.Roles.Impostor.MochiMaker.StopsReceived(player, text))
+            {
+                canceled = true;
+                SendMessage(GetString("MochiMakerNoChat"), player.PlayerId);
+                return;
+            }
+            if (NewYearCommands.TryHandle(player, text))
+            {
+                canceled = true;
+                return;
+            }
             // Handle both Vanilla chat and the existing mod-client command RPC before route filters.
             if (Prankster.TryHandleCandyCommand(player, text))
             {

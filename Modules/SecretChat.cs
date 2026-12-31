@@ -563,7 +563,7 @@ public static class SecretChat
 [HarmonyPriority(900)]
 static class SecretChatSendPatch
 {
-    static bool Prefix(ChatController __instance) => !SecretChat.TrySend(__instance);
+    static bool Prefix(ChatController __instance) => !Roles.Impostor.MochiMaker.StopsTyping(__instance) && !SecretChat.TrySend(__instance);
 }
 
 [HarmonyPatch(typeof(ChatController), nameof(ChatController.Update))]

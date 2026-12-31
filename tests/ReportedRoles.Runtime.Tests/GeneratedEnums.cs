@@ -781,6 +781,12 @@ public enum CustomRoles
     Satan = 418, // ルシファーが堕ちた姿 (最初からは配られない)
     ChainShifter = 419,
     Yamikai = 420,
+    NiceFukubukuro = 421,
+    EvilFukubukuro = 422,
+    MochiMaker = 423,
+    JoyaBell = 424,
+    Nengajo = 425,
+    KarutaMaster = 426,
     Notice = 1073,
     // Added without changing any existing Shell role/add-on IDs.
     MadKind = 377,
@@ -1155,9 +1161,10 @@ public enum CustomWinner
         AllGambler = CustomRoles.AllGambler,
         Satan = CustomRoles.Satan,
         BombPasser = CustomRoles.BombPasser,
+        KarutaMaster = CustomRoles.KarutaMaster,
 
         SuddenDeathRed = 1000, SuddenDeathBlue = 1001, SuddenDeathYellow = 1002, SuddenDeathGreen = 1003, SuddenDeathPurple = 1004
 
     }
-internal static class EnumFixture {public const string Hash="e54457f8e0646d7f540c4f50bc7a6545a8dbd7d12bbda3940313df551f4d791c";}
+internal static class EnumFixture {public const string Hash="f4a4150fca68eaa355e72c86044c6cea955ce933b9d129f0a0b014bcf09d7505";}
 }

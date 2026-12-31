@@ -2517,6 +2517,12 @@ public enum CustomRoles
     Satan = 418, // ルシファーが堕ちた姿 (最初からは配られない)
     ChainShifter = 419,
     Yamikai = 420,
+    NiceFukubukuro = 421,
+    EvilFukubukuro = 422,
+    MochiMaker = 423,
+    JoyaBell = 424,
+    Nengajo = 425,
+    KarutaMaster = 426,
     Notice = 1073,
     // Added without changing any existing Shell role/add-on IDs.
     MadKind = 377,

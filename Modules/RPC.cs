@@ -164,7 +164,7 @@ namespace TownOfHost
 
             MessageReader subReader = MessageReader.Get(reader);
             // コマンド隠しの間は、客の定型文もホストにしか見えないので送り直す (TownOfHost_L を参考)
-            if (rpcType == RpcCalls.SendQuickChat && ChatShield.Active && AmongUsClient.Instance.AmHost)
+            if (rpcType == RpcCalls.SendQuickChat && ChatShield.Active && AmongUsClient.Instance.AmHost && !TownOfHost.Roles.Impostor.MochiMaker.BlocksChat(__instance.PlayerId))
             {
                 var copy = MessageReader.Get(reader);
                 try

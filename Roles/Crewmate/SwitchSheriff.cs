@@ -217,6 +217,11 @@ public sealed class SwitchSheriff : RoleBase, IKiller, ISchrodingerCatOwner
             if (Event.CheckRole(neutral) is false) continue;
 
             if (neutral is CustomRoles.SchrodingerCat) continue;
+            if (neutral is CustomRoles.KarutaMaster)
+            {
+                SetUpKillTargetOption(neutral, Neutral.KarutaMaster.SwitchSheriffOptionId - RoleInfo.ConfigId, true, CanKillNeutrals);
+                continue;
+            }
             if (neutral is CustomRoles.ChainShifter)
             {
                 SetUpKillTargetOption(neutral, Neutral.ChainShifter.SwitchSheriffOptionId - RoleInfo.ConfigId, true, CanKillNeutrals);

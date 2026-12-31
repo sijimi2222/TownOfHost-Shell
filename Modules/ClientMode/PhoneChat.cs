@@ -210,7 +210,7 @@ internal static partial class PhoneChat
     // ホスト: 送ってよい人かを確かめて、読んでよい人だけに届ける
     internal static void Relay(PlayerControl from, PhoneThread thread, string text)
     {
-        if (!Serving || !CanTalk(MeetingHud.Instance) || !Present(from) || !from.IsAlive() || Monika.IsTrashed(from) || text == "") return;
+        if (!Serving || !CanTalk(MeetingHud.Instance) || !Present(from) || !from.IsAlive() || Monika.IsTrashed(from) || Roles.Impostor.MochiMaker.BlocksChat(from.PlayerId) || text == "") return;
         if (lastSaid.TryGetValue(from.PlayerId, out var last) && Time.time - last < PhoneChatRules.SendInterval * 0.5f) return;
         if (thread.IsPrivate)
         {

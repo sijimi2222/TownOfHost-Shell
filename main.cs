@@ -145,13 +145,13 @@ namespace TownOfHost
 
         public const string PluginGuid = "com.rar006.TownOfHost-Shell";
 
-        public const string BepInExPluginVersion = "2.5.0";
+        public const string BepInExPluginVersion = "2.5.2";
 
         public const string PluginVersion = "4.00.40.00";//ほんとはx.y.z表記にしたかったけどx.y.z.km.ks表記だと警告だされる
 
-        public const string PluginShowVersion = "2.5.0";
+        public const string PluginShowVersion = "2.5.2";
 
-        public const string PluginReleaseVersion = "2.5.0";
+        public const string PluginReleaseVersion = "2.5.2";
 
         public const string ModVersion = ".00.21";//リリースver用バージョン変更dc9b79
 
@@ -947,6 +947,8 @@ namespace TownOfHost
         Sacrifice = 39,
         RunOver = 40,
         Snowball = 41,
+        LuckyBag = 43,
+        Mochi = 44,
         // 42: 剣士の「斬殺」(Slashed)で使っていた番号。剣士は削除したので、ほかの死因には使わない
 
 
@@ -1140,6 +1142,7 @@ namespace TownOfHost
         AllGambler = CustomRoles.AllGambler,
         Satan = CustomRoles.Satan,
         BombPasser = CustomRoles.BombPasser,
+        KarutaMaster = CustomRoles.KarutaMaster,
 
         SuddenDeathRed = 1000, SuddenDeathBlue = 1001, SuddenDeathYellow = 1002, SuddenDeathGreen = 1003, SuddenDeathPurple = 1004
 

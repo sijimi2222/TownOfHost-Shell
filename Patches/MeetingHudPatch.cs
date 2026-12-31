@@ -332,6 +332,7 @@ public static class MeetingHudPatch
 
             postDayMeetingSends.Clear();
             TownOfHost.Roles.Crewmate.Respawner.OnMeetingOpened();
+            LuckyBag.MeetingOpened();
 
             Logger.Info($"------------会議開始　day:{UtilsGameLog.day}------------", "Phase");
 

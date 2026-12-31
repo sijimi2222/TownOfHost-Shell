@@ -26,6 +26,7 @@ public static class RoleKillCooldownOption
         CustomRoles.SelfBomber, CustomRoles.ShapeKiller, CustomRoles.ShapeMaster, CustomRoles.SmokeMaker, CustomRoles.Sniper,
         CustomRoles.Spider, CustomRoles.Stealth, CustomRoles.StepBomber, CustomRoles.Swooper, CustomRoles.Tairou,
         CustomRoles.Teleporter, CustomRoles.TimeSleeper, CustomRoles.Warlock, CustomRoles.Witch, CustomRoles.Yamikai,
+        CustomRoles.EvilFukubukuro, CustomRoles.MochiMaker, CustomRoles.JoyaBell,
     };
 
     private static readonly Dictionary<Type, OptionItem> ByClass = new();

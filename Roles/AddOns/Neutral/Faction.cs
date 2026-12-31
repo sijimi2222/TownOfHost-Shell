@@ -45,7 +45,7 @@ class Faction
 
         List<CustomRoles> AddWinners = [CustomRoles.Amanojaku];
 
-        foreach (var role in EnumHelper.GetAllValues<CustomRoles>().Where(role => role.IsNeutral() && role != CustomRoles.LessThan && role is not CustomRoles.Romeo and not CustomRoles.Juliet and not CustomRoles.Eliminator and not CustomRoles.Informant and not CustomRoles.LifeSaver and not CustomRoles.Germaphobia and not CustomRoles.AllGambler and not CustomRoles.Lucifer and not CustomRoles.Satan and not CustomRoles.ChainShifter).OrderBy(x => x.GetRoleInfo()?.ConfigId ?? 100000))
+        foreach (var role in EnumHelper.GetAllValues<CustomRoles>().Where(role => role.IsNeutral() && role != CustomRoles.LessThan && role is not CustomRoles.Romeo and not CustomRoles.Juliet and not CustomRoles.Eliminator and not CustomRoles.Informant and not CustomRoles.LifeSaver and not CustomRoles.Germaphobia and not CustomRoles.AllGambler and not CustomRoles.Lucifer and not CustomRoles.Satan and not CustomRoles.ChainShifter and not CustomRoles.KarutaMaster).OrderBy(x => x.GetRoleInfo()?.ConfigId ?? 100000))
 
         {
 

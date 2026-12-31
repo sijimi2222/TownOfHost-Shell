@@ -103,6 +103,7 @@ namespace TownOfHost
             }
             AfterMeetingTasks();
             Prankster.MeetingEnded();
+            LuckyBag.MeetingEnded();
         }
         public static void AfterMeetingTasks()
         {

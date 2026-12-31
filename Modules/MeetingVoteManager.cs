@@ -164,7 +164,7 @@ public class MeetingVoteManager
             numVotes += PlusVote.AdditionalVote.GetInt();
 
         //ノットヴォウター
-        if (player.Is(CustomRoles.Notvoter) || data.GiveNotvoter.GetBool())
+        if (player.Is(CustomRoles.Notvoter) || data.GiveNotvoter.GetBool() || TownOfHost.Roles.Impostor.MochiMaker.BlocksVote(voter))
         {
             logger.Info($"{player.GetNameWithRole().RemoveHtmlTags()} の {player.GetNameWithRole().RemoveHtmlTags()} の投票数を 0 に変更します");
             numVotes = 0;

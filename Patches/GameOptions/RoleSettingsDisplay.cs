@@ -164,6 +164,11 @@ internal static class RoleSettingsDisplay
     private static int RecentRank(CustomRoles role) => role.ToString() switch
     {
         "Butcher" => -3,
+        "KarutaMaster" => -32,
+        "Nengajo" => -31,
+        "JoyaBell" => -30,
+        "MochiMaker" => -29,
+        "NiceFukubukuro" => -28, "EvilFukubukuro" => -28,
         "GambleGuard" => -27,
         "Yamikai" => -26,
         "ChainShifter" => -25,

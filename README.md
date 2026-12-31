@@ -26,10 +26,10 @@ TOH-Shellで起きたバグは本家や他MODには報告しないでまずはTO
 
 
 
-**現在のバージョン v2.5.0**<br>
-製品バージョン: `2.5.0`<br>
-[v2.5.0 リリースノート](docs/releases/v2.5.0.md) / [配布ページ](https://github.com/sijimi2222/TownOfHost-Shell/releases/tag/v2.5.0)<br>
-お正月のスキン・ハット・バイザーの追加と、暗転した人を自動で助ける機能の誤作動、陣営チャットの不具合の修正を含みます。<br>
+**現在のバージョン v2.5.2**<br>
+製品バージョン: `2.5.2`<br>
+[v2.5.2 リリースノート](docs/releases/v2.5.2.md) / [配布ページ](https://github.com/sijimi2222/TownOfHost-Shell/releases/tag/v2.5.2)<br>
+お正月の新しい役を6つ（ナイス福袋屋・イビル福袋屋・餅つき職人・除夜の鐘つき・年賀状屋・かるた名人）追加しました。<br>
 過去の変更記録は既存のリリースノートを参照してください。<br>
 マッチメイキング機能は現在メンテナンス中です。<re><br>
 過去バージョンは[こちら](https://github.com/sijimi2222/TownOfHost-Shell/releases)<re>
